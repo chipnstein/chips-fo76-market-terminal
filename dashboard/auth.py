@@ -1,0 +1,459 @@
+import hashlib
+import hmac
+import os
+import secrets
+import time
+from urllib.parse import unquote, urlencode
+
+import requests
+import streamlit as st
+
+from database.listings_db import ListingsDB
+
+DISCORD_API = "https://discord.com/api/v10"
+sessionCookieName = "market76_session"
+cookieAckName = "market76_cookie_ack"
+sessionTTLDays = 30
+sessionMaxAgeSeconds = sessionTTLDays * 86400
+cookieAckMaxAgeSeconds = 365 * 86400
+oauthStateTTLSeconds = 900  # 15 minutes
+
+
+def isInviteGateEnabled() -> bool:
+    """
+    Controls whether Closed Beta invite code approval is required to access Listings.
+    Defaults to True for safety; set REQUIRE_INVITE_CODE=false in .env for open public launch.
+    """
+    return os.getenv("REQUIRE_INVITE_CODE", "true").strip().lower() in ("1", "true", "yes")
+
+
+def getAdminDiscordIDs() -> set[str]:
+    """
+    Reads comma-separated site owner / Admin Discord IDs from ADMIN_DISCORD_IDS in .env.
+    Admins hold permanent moderation + Approver-management privileges that cannot be locked out.
+    """
+    rawIDs = os.getenv("ADMIN_DISCORD_IDS", "")
+    return {part.strip() for part in rawIDs.split(",") if part.strip()}
+
+
+def isAdminUser(userDict: dict | None) -> bool:
+    """Returns True if the signed-in user's Discord ID is listed in ADMIN_DISCORD_IDS."""
+    if not userDict or not userDict.get("discord_id"):
+        return False
+    return str(userDict["discord_id"]) in getAdminDiscordIDs()
+
+
+def isApproverUser(userDict: dict | None) -> bool:
+    """Returns True if the signed-in user is an Admin or has DB-granted Approver access."""
+    if not userDict:
+        return False
+    return isAdminUser(userDict) or bool(userDict.get("is_approver"))
+
+# Native Streamlit v2 component that sets/deletes document.cookie on the main DOM
+# (no third-party cookie packages needed; lightweight and cross-platform compatible).
+cookieBridgeJS = """
+export default function(component) {
+    const { data, setTriggerValue } = component;
+    if (!data || !data.opID) return;
+    if (window.__m76LastCookieOpID === data.opID) return;
+    window.__m76LastCookieOpID = data.opID;
+
+    const secureFlag = window.location.protocol === "https:" ? "; Secure" : "";
+    if (data.action === "set") {
+        document.cookie = `${data.name}=${encodeURIComponent(data.value)}; Path=/; Max-Age=${data.maxAge}; SameSite=Lax${secureFlag}`;
+    } else if (data.action === "delete") {
+        document.cookie = `${data.name}=; Path=/; Max-Age=0; SameSite=Lax${secureFlag}`;
+    }
+    setTriggerValue("ackedOpID", data.opID);
+}
+"""
+
+cookieBridgeComponent = st.components.v2.component(
+    "market76_cookie_bridge",
+    js=cookieBridgeJS,
+)
+
+
+def getSessionSigningSecret() -> bytes:
+    """
+    Returns the HMAC-SHA256 key used to sign session cookies and OAuth state tokens.
+    Prefers [session].secret_key in secrets.toml; falls back deterministically to
+    the Discord client secret so existing configs work immediately without edits.
+    """
+    sessionCfg = st.secrets.get("session") if hasattr(st, "secrets") else None
+    if sessionCfg and sessionCfg.get("secret_key"):
+        return str(sessionCfg["secret_key"]).encode("utf-8")
+
+    discordSecret = str(st.secrets["discord"]["client_secret"]).encode("utf-8")
+    return hmac.new(b"market76-session-key-v1", discordSecret, hashlib.sha256).digest()
+
+
+def hashSessionToken(rawToken: str) -> str:
+    """Computes SHA-256 hex digest stored in SQLite (plaintext tokens are never stored)."""
+    return hashlib.sha256(rawToken.encode("utf-8")).hexdigest()
+
+
+def signSessionToken(rawToken: str, signingSecret: bytes | None = None) -> str:
+    secretKey = signingSecret if signingSecret is not None else getSessionSigningSecret()
+    sigHex = hmac.new(secretKey, rawToken.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+    return f"{rawToken}.{sigHex}"
+
+
+def verifySignedSessionToken(
+    cookieVal: str | None, signingSecret: bytes | None = None
+) -> str | None:
+    """Verifies HMAC signature on a signed cookie value and returns rawToken if valid."""
+    if not cookieVal or "." not in cookieVal:
+        return None
+    decodedVal = unquote(str(cookieVal)).strip()
+    parts = decodedVal.rsplit(".", 1)
+    if len(parts) != 2:
+        return None
+    rawToken, providedSig = parts
+    if not rawToken or not providedSig:
+        return None
+
+    secretKey = signingSecret if signingSecret is not None else getSessionSigningSecret()
+    expectedSig = hmac.new(secretKey, rawToken.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+    if not hmac.compare_digest(providedSig, expectedSig):
+        return None
+    return rawToken
+
+
+def buildOAuthState(
+    providerName: str,
+    inviteCodeID: int | None = None,
+    signingSecret: bytes | None = None,
+) -> str:
+    """
+    Creates a stateless, HMAC-signed OAuth state parameter tagged with the auth provider
+    ('discord' or 'reddit') and an optional validated inviteCodeID for Closed Beta activation.
+    Survives full-page browser redirects cleanly without relying on in-memory session_state.
+    """
+    secretKey = signingSecret if signingSecret is not None else getSessionSigningSecret()
+    issuedEpoch = int(time.time())
+    nonceVal = secrets.token_urlsafe(8)
+    inviteTag = str(int(inviteCodeID)) if inviteCodeID is not None else "0"
+    payloadStr = f"{providerName}:{issuedEpoch}:{nonceVal}:{inviteTag}"
+    sigHex = hmac.new(secretKey, payloadStr.encode("utf-8"), hashlib.sha256).hexdigest()[:20]
+    return f"{payloadStr}:{sigHex}"
+
+
+def verifyOAuthState(
+    stateVal: str | None,
+    signingSecret: bytes | None = None,
+    maxAgeSeconds: int = oauthStateTTLSeconds,
+) -> tuple[str, int | None] | None:
+    """
+    Validates an OAuth state token and returns (providerName, inviteCodeID_or_None).
+    Returns None if missing, tampered, or expired.
+    """
+    if not stateVal:
+        return None
+    parts = str(stateVal).split(":")
+    if len(parts) == 4:
+        providerName, epochStr, nonceVal, providedSig = parts
+        inviteTag = None
+        payloadStr = f"{providerName}:{epochStr}:{nonceVal}"
+    elif len(parts) == 5:
+        providerName, epochStr, nonceVal, inviteTag, providedSig = parts
+        payloadStr = f"{providerName}:{epochStr}:{nonceVal}:{inviteTag}"
+    else:
+        return None
+
+    if providerName not in ("discord", "reddit"):
+        return None
+    try:
+        issuedEpoch = int(epochStr)
+    except ValueError:
+        return None
+
+    nowEpoch = int(time.time())
+    if issuedEpoch > nowEpoch + 60 or (nowEpoch - issuedEpoch) > maxAgeSeconds:
+        return None
+
+    secretKey = signingSecret if signingSecret is not None else getSessionSigningSecret()
+    expectedSig = hmac.new(secretKey, payloadStr.encode("utf-8"), hashlib.sha256).hexdigest()[:20]
+    if not hmac.compare_digest(providedSig, expectedSig):
+        return None
+
+    inviteCodeID: int | None = None
+    if inviteTag is not None and inviteTag != "0":
+        try:
+            inviteCodeID = int(inviteTag)
+        except ValueError:
+            return None
+
+    return providerName, inviteCodeID
+
+
+def _enqueueCookieOp(cookieOp: dict) -> None:
+    """Appends a cookie write/delete op to a FIFO queue so concurrent ops never clobber each other."""
+    opsQueue = list(st.session_state.get("pendingCookieOps") or [])
+    opsQueue.append(cookieOp)
+    st.session_state["pendingCookieOps"] = opsQueue
+
+
+def _queueCookieSet(signedCookieVal: str) -> None:
+    _enqueueCookieOp(
+        {
+            "opID": secrets.token_hex(8),
+            "action": "set",
+            "name": sessionCookieName,
+            "value": signedCookieVal,
+            "maxAge": sessionMaxAgeSeconds,
+        }
+    )
+
+
+def _queueCookieDelete() -> None:
+    _enqueueCookieOp(
+        {
+            "opID": secrets.token_hex(8),
+            "action": "delete",
+            "name": sessionCookieName,
+            "value": "",
+            "maxAge": 0,
+        }
+    )
+
+
+def hasAcknowledgedCookies() -> bool:
+    """Returns True if the user has already accepted the strictly necessary cookie notice."""
+    if st.session_state.get("cookieNoticeAcked"):
+        return True
+    return str(st.context.cookies.get(cookieAckName) or "") == "1"
+
+
+def acknowledgeEssentialCookies() -> None:
+    """Persists the essential cookie notice acknowledgment for 1 year via the native cookie bridge."""
+    st.session_state["cookieNoticeAcked"] = True
+    _enqueueCookieOp(
+        {
+            "opID": secrets.token_hex(8),
+            "action": "set",
+            "name": cookieAckName,
+            "value": "1",
+            "maxAge": cookieAckMaxAgeSeconds,
+        }
+    )
+
+
+def flushPendingCookieOp() -> None:
+    """
+    Mounts the invisible v2 cookie bridge whenever one or more cookie ops are queued,
+    advancing the queue as each op is acknowledged by the browser DOM.
+    """
+    opsQueue = list(st.session_state.get("pendingCookieOps") or [])
+    if not opsQueue:
+        return
+
+    activeOp = opsQueue[0]
+    bridgeResult = cookieBridgeComponent(
+        data=activeOp,
+        key="m76CookieBridge",
+        on_ackedOpID_change=lambda: None,
+    )
+    if bridgeResult and bridgeResult.ackedOpID == activeOp["opID"]:
+        remainingOps = opsQueue[1:]
+        st.session_state["pendingCookieOps"] = remainingOps
+        if activeOp["action"] == "delete" and activeOp["name"] == sessionCookieName:
+            st.session_state["justLoggedOut"] = False
+        if remainingOps:
+            st.rerun()
+
+
+def restoreSessionFromCookie() -> dict | None:
+    """Restores a logged-in user natively from st.context.cookies + SQLite sessions table."""
+    if st.session_state.get("justLoggedOut"):
+        return None
+    if "discord_user" in st.session_state and st.session_state["discord_user"]:
+        return st.session_state["discord_user"]
+
+    cookieVal = st.context.cookies.get(sessionCookieName)
+    rawToken = verifySignedSessionToken(cookieVal)
+    if not rawToken:
+        return None
+
+    tokenHash = hashSessionToken(rawToken)
+    userData = ListingsDB().getUserBySessionTokenHash(tokenHash)
+    if not userData:
+        return None
+    if isInviteGateEnabled() and not int(userData.get("is_beta_approved") or 0):
+        return None
+
+    st.session_state["discord_user"] = userData
+    st.session_state["activeSessionTokenHash"] = tokenHash
+    return userData
+
+
+def get_discord_login_url(inviteCodeID: int | None = None) -> str:
+    cfg = st.secrets["discord"]
+    params = {
+        "client_id": cfg["client_id"],
+        "redirect_uri": cfg["redirect_uri"],
+        "response_type": "code",
+        "scope": "identify",
+        "state": buildOAuthState("discord", inviteCodeID=inviteCodeID),
+    }
+    return f"https://discord.com/api/oauth2/authorize?{urlencode(params)}"
+
+
+def _completeDiscordOAuth(authCode: str, inviteCodeID: int | None = None) -> dict | None:
+    cfg = st.secrets["discord"]
+    tokenResp = requests.post(
+        f"{DISCORD_API}/oauth2/token",
+        data={
+            "client_id": cfg["client_id"],
+            "client_secret": cfg["client_secret"],
+            "grant_type": "authorization_code",
+            "code": authCode,
+            "redirect_uri": cfg["redirect_uri"],
+        },
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        timeout=15,
+    )
+    if not tokenResp.ok:
+        st.session_state["authErrorMessage"] = "Discord login failed. Please try again."
+        st.query_params.clear()
+        st.rerun()
+        return None
+
+    accessToken = tokenResp.json()["access_token"]
+    userResp = requests.get(
+        f"{DISCORD_API}/users/@me",
+        headers={"Authorization": f"Bearer {accessToken}"},
+        timeout=15,
+    )
+    if not userResp.ok:
+        st.session_state["authErrorMessage"] = "Could not fetch Discord profile. Please try again."
+        st.query_params.clear()
+        st.rerun()
+        return None
+
+    profileJSON = userResp.json()
+    avatarHash = profileJSON.get("avatar")
+    avatarURL = (
+        f"https://cdn.discordapp.com/avatars/{profileJSON['id']}/{avatarHash}.png"
+        if avatarHash
+        else None
+    )
+
+    userData = {
+        "discord_id": profileJSON["id"],
+        "username": profileJSON["username"],
+        "global_name": profileJSON.get("global_name") or profileJSON["username"],
+        "avatar_url": avatarURL,
+        "auth_provider": "discord",
+    }
+
+    listingsDB = ListingsDB()
+    listingsDB.upsert_user(
+        discord_id=userData["discord_id"],
+        username=userData["username"],
+        global_name=userData["global_name"],
+        avatar_url=userData["avatar_url"],
+        authProvider="discord",
+    )
+    # Hydrate saved profile fields & beta approval status into the active session
+    hydratedUser = listingsDB.getUserByID(userData["discord_id"]) or userData
+
+    # Enforce Closed Beta Invite Gate when enabled:
+    # - Already-approved users sign right in without consuming any invite code.
+    # - Unapproved users must carry a valid, unused inviteCodeID to redeem atomically.
+    if isInviteGateEnabled() and not int(hydratedUser.get("is_beta_approved") or 0):
+        redeemedOK = (
+            inviteCodeID is not None
+            and listingsDB.redeemInviteCodeForUser(inviteCodeID, hydratedUser["discord_id"])
+        )
+        if not redeemedOK:
+            st.session_state.pop("discord_user", None)
+            st.session_state["authErrorMessage"] = "You do not have access to this page yet."
+            st.session_state["routeToListingAfterAuth"] = True
+            st.query_params.clear()
+            st.rerun()
+            return None
+
+        hydratedUser = listingsDB.getUserByID(hydratedUser["discord_id"]) or hydratedUser
+        st.session_state["betaWelcomeToast"] = True
+
+    # Mint a fresh persistent server-side session and queue the signed browser cookie
+    rawToken = secrets.token_urlsafe(32)
+    tokenHash = hashSessionToken(rawToken)
+    listingsDB.createSession(hydratedUser["discord_id"], tokenHash, ttlDays=sessionTTLDays)
+    listingsDB.purgeExpiredSessions()
+
+    st.session_state["discord_user"] = hydratedUser
+    st.session_state["activeSessionTokenHash"] = tokenHash
+    st.session_state["justLoggedOut"] = False
+    st.session_state["routeToListingAfterAuth"] = True
+    _queueCookieSet(signSessionToken(rawToken))
+
+    st.query_params.clear()
+    st.rerun()
+
+
+def handleAuthSession() -> dict | None:
+    """
+    Central auth entry point (called once per run in dashboard/app.py before pg.run()):
+    1. Flushes any queued login/logout cookie write to the browser DOM.
+    2. Completes incoming OAuth2 redirects (?code=...&state=...).
+    3. Restores an existing session cleanly from the signed browser cookie.
+    """
+    flushPendingCookieOp()
+
+    authCode = st.query_params.get("code")
+    if authCode:
+        stateParam = st.query_params.get("state")
+        if stateParam:
+            verifiedState = verifyOAuthState(stateParam)
+            if verifiedState is None:
+                st.session_state["authErrorMessage"] = "Login session expired or invalid. Please sign in again."
+                st.session_state["routeToListingAfterAuth"] = True
+                st.query_params.clear()
+                st.rerun()
+                return None
+            providerName, inviteCodeID = verifiedState
+        else:
+            providerName, inviteCodeID = "discord", None
+
+        if providerName == "discord":
+            return _completeDiscordOAuth(authCode, inviteCodeID=inviteCodeID)
+
+    return restoreSessionFromCookie()
+
+
+def getCurrentUser() -> dict | None:
+    """Returns the currently authenticated user dict (or None) without remounting the cookie bridge."""
+    if st.session_state.get("justLoggedOut"):
+        return None
+    if "discord_user" in st.session_state and st.session_state["discord_user"]:
+        return st.session_state["discord_user"]
+    return restoreSessionFromCookie()
+
+
+def handle_discord_callback() -> dict | None:
+    """Backward-compatible wrapper for pages calling the original auth helper."""
+    return getCurrentUser()
+
+
+def logoutUser() -> None:
+    """Revokes the server-side SQLite session immediately and expires the browser cookie."""
+    tokenHash = st.session_state.pop("activeSessionTokenHash", None)
+    if not tokenHash:
+        cookieVal = st.context.cookies.get(sessionCookieName)
+        rawToken = verifySignedSessionToken(cookieVal)
+        if rawToken:
+            tokenHash = hashSessionToken(rawToken)
+
+    if tokenHash:
+        ListingsDB().deleteSessionByTokenHash(tokenHash)
+
+    st.session_state.pop("discord_user", None)
+    st.session_state["justLoggedOut"] = True
+    _queueCookieDelete()
+    st.rerun()
+
+
+def logout_discord() -> None:
+    logoutUser()

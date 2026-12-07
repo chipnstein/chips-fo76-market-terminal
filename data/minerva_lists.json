@@ -1,0 +1,1666 @@
+{
+  "synced_at": "2026-12-06T00:04:33.712029+00:00",
+  "source": "https://fallout.wiki/wiki/Minerva%27s_Emporium",
+  "lists": {
+    "1": [
+      {
+        "name": "Plan: Cattle Prod",
+        "wiki_title": "Plan: Cattle Prod",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 1
+      },
+      {
+        "name": "Plan: Chemist's Backpack Mod",
+        "wiki_title": "Plan: Chemist's Backpack Mod",
+        "base_price": 350,
+        "minerva_price": 263,
+        "base_list": 1
+      },
+      {
+        "name": "Plan: Face Breaker",
+        "wiki_title": "Plan: Face Breaker",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 1
+      },
+      {
+        "name": "Plan: Farmable Dirt Tiles",
+        "wiki_title": "Plan: Farmable Dirt Tiles",
+        "base_price": 500,
+        "minerva_price": 375,
+        "base_list": 1
+      },
+      {
+        "name": "Plan: Gauss Minigun Gunner Sights",
+        "wiki_title": "Plan: Gauss Minigun Gunner Sights",
+        "base_price": 50,
+        "minerva_price": 38,
+        "base_list": 1
+      },
+      {
+        "name": "Plan: Gauss Minigun Tesla Capacitor",
+        "wiki_title": "Plan: Gauss Minigun Tesla Capacitor",
+        "base_price": 100,
+        "minerva_price": 75,
+        "base_list": 1
+      },
+      {
+        "name": "Plan: Gauss Minigun Tesla Dynamo",
+        "wiki_title": "Plan: Gauss Minigun Tesla Dynamo",
+        "base_price": 100,
+        "minerva_price": 75,
+        "base_list": 1
+      },
+      {
+        "name": "Plan: Secret Service Chest Piece",
+        "wiki_title": "Plan: Secret Service Chest Piece",
+        "base_price": 1250,
+        "minerva_price": 938,
+        "base_list": 1
+      },
+      {
+        "name": "Plan: Secret Service Helmet",
+        "wiki_title": "Plan: Secret Service Helmet",
+        "base_price": 1650,
+        "minerva_price": 1238,
+        "base_list": 1
+      },
+      {
+        "name": "Plan: Secret Service Left Arm",
+        "wiki_title": "Plan: Secret Service Left Arm",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 1
+      },
+      {
+        "name": "Plan: Secret Service Left Leg",
+        "wiki_title": "Plan: Secret Service Left Leg",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 1
+      },
+      {
+        "name": "Plan: Secret Service Right Arm",
+        "wiki_title": "Plan: Secret Service Right Arm",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 1
+      },
+      {
+        "name": "Plan: Secret Service Right Leg",
+        "wiki_title": "Plan: Secret Service Right Leg",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 1
+      },
+      {
+        "name": "Plan: Super Reactor",
+        "wiki_title": "Plan: Super Reactor",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 1
+      },
+      {
+        "name": "Plan: Sympto-Matic",
+        "wiki_title": "Plan: Sympto-Matic",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 1
+      },
+      {
+        "name": "Plan: War Glaive",
+        "wiki_title": "Plan: War Glaive",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 1
+      }
+    ],
+    "2": [
+      {
+        "name": "Plan: Auto Grenade Launcher Blood Eagle Paint",
+        "wiki_title": "Plan: Auto Grenade Launcher Blood Eagle Paint",
+        "base_price": 350,
+        "minerva_price": 263,
+        "base_list": 2
+      },
+      {
+        "name": "Plan: Dynamite",
+        "wiki_title": "Plan: Dynamite",
+        "base_price": 100,
+        "minerva_price": 75,
+        "base_list": 2
+      },
+      {
+        "name": "Plan: Floater Gnasher Grenade",
+        "wiki_title": "Plan: Floater Gnasher Grenade",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 2
+      },
+      {
+        "name": "Plan: Gauss Pistol",
+        "wiki_title": "Plan: Gauss Pistol",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 2
+      },
+      {
+        "name": "Plan: Grocer's Backpack Mod",
+        "wiki_title": "Plan: Grocer's Backpack Mod",
+        "base_price": 350,
+        "minerva_price": 263,
+        "base_list": 2
+      },
+      {
+        "name": "Plan: Resistant Lining Secret Service Underarmor",
+        "wiki_title": "Plan: Resistant Lining Secret Service Underarmor",
+        "base_price": 100,
+        "minerva_price": 75,
+        "base_list": 2
+      },
+      {
+        "name": "Plan: Scavenged Solar Panel",
+        "wiki_title": "Plan: Scavenged Solar Panel",
+        "base_price": 1500,
+        "minerva_price": 1125,
+        "base_list": 2
+      },
+      {
+        "name": "Plan: Strangler Heart Chest Piece",
+        "wiki_title": "Plan: Strangler Heart Chest Piece",
+        "base_price": 1250,
+        "minerva_price": 938,
+        "base_list": 2
+      },
+      {
+        "name": "Plan: Strangler Heart Helmet",
+        "wiki_title": "Plan: Strangler Heart Helmet",
+        "base_price": 1650,
+        "minerva_price": 1238,
+        "base_list": 2
+      },
+      {
+        "name": "Plan: Strangler Heart Left Arm",
+        "wiki_title": "Plan: Strangler Heart Left Arm",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 2
+      },
+      {
+        "name": "Plan: Strangler Heart Left Leg",
+        "wiki_title": "Plan: Strangler Heart Left Leg",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 2
+      },
+      {
+        "name": "Plan: Strangler Heart Right Arm",
+        "wiki_title": "Plan: Strangler Heart Right Arm",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 2
+      },
+      {
+        "name": "Plan: Strangler Heart Right Leg",
+        "wiki_title": "Plan: Strangler Heart Right Leg",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 2
+      },
+      {
+        "name": "Plan: Treated Lining Secret Service Underarmor",
+        "wiki_title": "Plan: Treated Lining Secret Service Underarmor",
+        "base_price": 50,
+        "minerva_price": 38,
+        "base_list": 2
+      }
+    ],
+    "3": [
+      {
+        "name": "Plan: Chicken Coop",
+        "wiki_title": "Plan: Chicken Coop",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 3
+      },
+      {
+        "name": "Plan: Chinese Stealth Armor",
+        "wiki_title": "Plan: Chinese Stealth Armor",
+        "base_price": 4000,
+        "minerva_price": 3000,
+        "base_list": 3
+      },
+      {
+        "name": "Plan: Chinese Stealth Helmet",
+        "wiki_title": "Plan: Chinese Stealth Helmet",
+        "base_price": 1650,
+        "minerva_price": 1238,
+        "base_list": 3
+      },
+      {
+        "name": "Plan: Gauntlet",
+        "wiki_title": "Plan: Gauntlet",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 3
+      },
+      {
+        "name": "Plan: Secret Service Jet Pack Armor",
+        "wiki_title": "Plan: Secret Service Jet Pack Armor",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 3
+      },
+      {
+        "name": "Plan: Secret Service Pocketed Armor Limb",
+        "wiki_title": "Plan: Secret Service Pocketed Armor Limb",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 3
+      },
+      {
+        "name": "Plan: Secret Service Pocketed Armor Torso",
+        "wiki_title": "Plan: Secret Service Pocketed Armor Torso",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 3
+      },
+      {
+        "name": "Plan: T-65 Medic Pump",
+        "wiki_title": "Plan: T-65 Medic Pump",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 3
+      },
+      {
+        "name": "Plan: T-65 Overdrive Servos",
+        "wiki_title": "Plan: T-65 Overdrive Servos",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 3
+      },
+      {
+        "name": "Plan: T-65 Stealth Boy",
+        "wiki_title": "Plan: T-65 Stealth Boy",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 3
+      },
+      {
+        "name": "Plan: War Glaive Cryo Blade",
+        "wiki_title": "Plan: War Glaive Cryo Blade",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 3
+      },
+      {
+        "name": "Plan: War Glaive Plasma Blade",
+        "wiki_title": "Plan: War Glaive Plasma Blade",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 3
+      }
+    ],
+    "5": [
+      {
+        "name": "Plan: Gauss Minigun",
+        "wiki_title": "Plan: Gauss Minigun",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 5
+      },
+      {
+        "name": "Plan: Gauss Pistol Aligned Short Barrel",
+        "wiki_title": "Plan: Gauss Pistol Aligned Short Barrel",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 5
+      },
+      {
+        "name": "Plan: Gauss Pistol Drum Magazine",
+        "wiki_title": "Plan: Gauss Pistol Drum Magazine",
+        "base_price": 100,
+        "minerva_price": 75,
+        "base_list": 5
+      },
+      {
+        "name": "Plan: Gauss Pistol Refined Receiver",
+        "wiki_title": "Plan: Gauss Pistol Refined Receiver",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 5
+      },
+      {
+        "name": "Plan: Protective Lining Secret Service Underarmor",
+        "wiki_title": "Plan: Protective Lining Secret Service Underarmor",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 5
+      },
+      {
+        "name": "Plan: Shielded Lining Secret Service Underarmor",
+        "wiki_title": "Plan: Shielded Lining Secret Service Underarmor",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 5
+      },
+      {
+        "name": "Plan: Thorn Armor Chest Piece",
+        "wiki_title": "Plan: Thorn Armor Chest Piece",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 5
+      },
+      {
+        "name": "Plan: Thorn Armor Left Arm",
+        "wiki_title": "Plan: Thorn Armor Left Arm",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 5
+      },
+      {
+        "name": "Plan: Thorn Armor Left Leg",
+        "wiki_title": "Plan: Thorn Armor Left Leg",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 5
+      },
+      {
+        "name": "Plan: Thorn Armor Right Arm",
+        "wiki_title": "Plan: Thorn Armor Right Arm",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 5
+      },
+      {
+        "name": "Plan: Thorn Armor Right Leg",
+        "wiki_title": "Plan: Thorn Armor Right Leg",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 5
+      }
+    ],
+    "6": [
+      {
+        "name": "Plan: Lighter Build Secret Service Armor Limbs",
+        "wiki_title": "Plan: Lighter Build Secret Service Armor Limbs",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 6
+      },
+      {
+        "name": "Plan: Plasma Caster",
+        "wiki_title": "Plan: Plasma Caster",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 6
+      },
+      {
+        "name": "Plan: Secret Service Underarmor",
+        "wiki_title": "Plan: Secret Service Underarmor",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 6
+      },
+      {
+        "name": "Plan: T-65 Calibrated Shocks",
+        "wiki_title": "Plan: T-65 Calibrated Shocks",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 6
+      },
+      {
+        "name": "Plan: T-65 Jet Pack",
+        "wiki_title": "Plan: T-65 Jet Pack",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 6
+      },
+      {
+        "name": "Plan: T-65 Rusty Knuckles",
+        "wiki_title": "Plan: T-65 Rusty Knuckles",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 6
+      },
+      {
+        "name": "Plan: The Gutter",
+        "wiki_title": "Plan: The Gutter",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 6
+      },
+      {
+        "name": "Plan: Ultra-Light Build Secret Service Armor Limbs",
+        "wiki_title": "Plan: Ultra-Light Build Secret Service Armor Limbs",
+        "base_price": 500,
+        "minerva_price": 375,
+        "base_list": 6
+      },
+      {
+        "name": "Plan: War Glaive Flaming Blade",
+        "wiki_title": "Plan: War Glaive Flaming Blade",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 6
+      },
+      {
+        "name": "Plan: War Glaive Shock Blade",
+        "wiki_title": "Plan: War Glaive Shock Blade",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 6
+      },
+      {
+        "name": "Plan: Water Well",
+        "wiki_title": "Plan: Water Well",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 6
+      },
+      {
+        "name": "Plan: Whistle in the Dark",
+        "wiki_title": "Plan: Whistle in the Dark",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 6
+      }
+    ],
+    "7": [
+      {
+        "name": "Plan: Ammo Converter",
+        "wiki_title": "Plan: Ammo Converter",
+        "base_price": 1250,
+        "minerva_price": 938,
+        "base_list": 7
+      },
+      {
+        "name": "Plan: Brotherhood Recon Chest Piece",
+        "wiki_title": "Plan: Brotherhood Recon Chest Piece",
+        "base_price": 1500,
+        "minerva_price": 1125,
+        "base_list": 7
+      },
+      {
+        "name": "Plan: Brotherhood Recon Helmet",
+        "wiki_title": "Plan: Brotherhood Recon Helmet",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 7
+      },
+      {
+        "name": "Plan: Brotherhood Recon Left Arm",
+        "wiki_title": "Plan: Brotherhood Recon Left Arm",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 7
+      },
+      {
+        "name": "Plan: Brotherhood Recon Left Leg",
+        "wiki_title": "Plan: Brotherhood Recon Left Leg",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 7
+      },
+      {
+        "name": "Plan: Brotherhood Recon Right Arm",
+        "wiki_title": "Plan: Brotherhood Recon Right Arm",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 7
+      },
+      {
+        "name": "Plan: Brotherhood Recon Right Leg",
+        "wiki_title": "Plan: Brotherhood Recon Right Leg",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 7
+      },
+      {
+        "name": "Plan: Floater Flamer Grenade",
+        "wiki_title": "Plan: Floater Flamer Grenade",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 7
+      },
+      {
+        "name": "Plan: Gauss Shotgun",
+        "wiki_title": "Plan: Gauss Shotgun",
+        "base_price": 500,
+        "minerva_price": 375,
+        "base_list": 7
+      },
+      {
+        "name": "Plan: Gauss Shotgun Extended Barrel",
+        "wiki_title": "Plan: Gauss Shotgun Extended Barrel",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 7
+      },
+      {
+        "name": "Plan: Gauss Shotgun Extended Magazine",
+        "wiki_title": "Plan: Gauss Shotgun Extended Magazine",
+        "base_price": 100,
+        "minerva_price": 75,
+        "base_list": 7
+      },
+      {
+        "name": "Plan: Gauss Shotgun Hardened Receiver",
+        "wiki_title": "Plan: Gauss Shotgun Hardened Receiver",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 7
+      },
+      {
+        "name": "Plan: Kids Truck Bed",
+        "wiki_title": "Plan: Kids Truck Bed",
+        "base_price": 500,
+        "minerva_price": 375,
+        "base_list": 7
+      },
+      {
+        "name": "Plan: Umbrella Hat",
+        "wiki_title": "Plan: Umbrella Hat",
+        "base_price": 100,
+        "minerva_price": 75,
+        "base_list": 7
+      }
+    ],
+    "9": [
+      {
+        "name": "Plan: Asylum Light",
+        "wiki_title": "Plan: Asylum Light",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 9
+      },
+      {
+        "name": "Plan: Crusader Pistol",
+        "wiki_title": "Plan: Crusader Pistol",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 9
+      },
+      {
+        "name": "Plan: Dynamite Bundle",
+        "wiki_title": "Plan: Dynamite Bundle",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 9
+      },
+      {
+        "name": "Plan: Meat Bag Stash Box",
+        "wiki_title": "Plan: Meat Bag Stash Box",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 9
+      },
+      {
+        "name": "Plan: Plasma Caster Aligned Sniper Barrel",
+        "wiki_title": "Plan: Plasma Caster Aligned Sniper Barrel",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 9
+      },
+      {
+        "name": "Plan: Plasma Caster Calibrated Capacitor",
+        "wiki_title": "Plan: Plasma Caster Calibrated Capacitor",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 9
+      },
+      {
+        "name": "Plan: Plasma Caster Pulse Capacitor",
+        "wiki_title": "Plan: Plasma Caster Pulse Capacitor",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 9
+      },
+      {
+        "name": "Plan: T-65 helm",
+        "wiki_title": "Plan: T-65 helm",
+        "base_price": 1650,
+        "minerva_price": 1238,
+        "base_list": 9
+      },
+      {
+        "name": "Plan: T-65 left arm",
+        "wiki_title": "Plan: T-65 left arm",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 9
+      },
+      {
+        "name": "Plan: T-65 left leg",
+        "wiki_title": "Plan: T-65 left leg",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 9
+      },
+      {
+        "name": "Plan: T-65 right arm",
+        "wiki_title": "Plan: T-65 right arm",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 9
+      },
+      {
+        "name": "Plan: T-65 right leg",
+        "wiki_title": "Plan: T-65 right leg",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 9
+      },
+      {
+        "name": "Plan: T-65 torso",
+        "wiki_title": "Plan: T-65 torso",
+        "base_price": 1250,
+        "minerva_price": 938,
+        "base_list": 9
+      }
+    ],
+    "10": [
+      {
+        "name": "Plan: Brotherhood recon pocketed armor limb",
+        "wiki_title": "Plan: Brotherhood recon pocketed armor limb",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 10
+      },
+      {
+        "name": "Plan: Brotherhood recon pocketed armor torso",
+        "wiki_title": "Plan: Brotherhood recon pocketed armor torso",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 10
+      },
+      {
+        "name": "Plan: Cowboy Chaps",
+        "wiki_title": "Plan: Cowboy Chaps",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 10
+      },
+      {
+        "name": "Plan: Cowboy Duster",
+        "wiki_title": "Plan: Cowboy Duster",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 10
+      },
+      {
+        "name": "Plan: Cowboy Hat",
+        "wiki_title": "Plan: Cowboy Hat",
+        "base_price": 100,
+        "minerva_price": 75,
+        "base_list": 10
+      },
+      {
+        "name": "Plan: Flare",
+        "wiki_title": "Plan: Flare",
+        "base_price": 50,
+        "minerva_price": 38,
+        "base_list": 10
+      },
+      {
+        "name": "Plan: Gauntlet",
+        "wiki_title": "Plan: Gauntlet",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 10
+      },
+      {
+        "name": "Plan: Gauss minigun triple barrel",
+        "wiki_title": "Plan: Gauss minigun triple barrel",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 10
+      },
+      {
+        "name": "Plan: Gauss shotgun precise stock",
+        "wiki_title": "Plan: Gauss shotgun precise stock",
+        "base_price": 100,
+        "minerva_price": 75,
+        "base_list": 10
+      },
+      {
+        "name": "Plan: Gauss Shotgun Refined Receiver",
+        "wiki_title": "Plan: Gauss Shotgun Refined Receiver",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 10
+      },
+      {
+        "name": "Plan: Gauss shotgun vicious receiver",
+        "wiki_title": "Plan: Gauss shotgun vicious receiver",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 10
+      },
+      {
+        "name": "Plan: Hellstorm Missile Launcher",
+        "wiki_title": "Plan: Hellstorm Missile Launcher",
+        "base_price": 2667,
+        "minerva_price": 2000,
+        "base_list": 10
+      },
+      {
+        "name": "Plan: Turbo-Fert Fertilizer",
+        "wiki_title": "Plan: Turbo-Fert Fertilizer",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 10
+      },
+      {
+        "name": "Plan: Unstoppable Monster",
+        "wiki_title": "Plan: Unstoppable Monster",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 10
+      }
+    ],
+    "11": [
+      {
+        "name": "Plan: Brotherhood recon pocketed armor limb",
+        "wiki_title": "Plan: Brotherhood recon pocketed armor limb",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 11
+      },
+      {
+        "name": "Plan: Brotherhood recon pocketed armor torso",
+        "wiki_title": "Plan: Brotherhood recon pocketed armor torso",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 11
+      },
+      {
+        "name": "Plan: Flare",
+        "wiki_title": "Plan: Flare",
+        "base_price": 50,
+        "minerva_price": 38,
+        "base_list": 11
+      },
+      {
+        "name": "Plan: Gauss minigun triple barrel",
+        "wiki_title": "Plan: Gauss minigun triple barrel",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 11
+      },
+      {
+        "name": "Plan: Gauss shotgun precise stock",
+        "wiki_title": "Plan: Gauss shotgun precise stock",
+        "base_price": 100,
+        "minerva_price": 75,
+        "base_list": 11
+      },
+      {
+        "name": "Plan: Gauss Shotgun Refined Receiver",
+        "wiki_title": "Plan: Gauss Shotgun Refined Receiver",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 11
+      },
+      {
+        "name": "Plan: Gauss shotgun vicious receiver",
+        "wiki_title": "Plan: Gauss shotgun vicious receiver",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 11
+      },
+      {
+        "name": "Plan: Hellstorm Missile Launcher",
+        "wiki_title": "Plan: Hellstorm Missile Launcher",
+        "base_price": 2667,
+        "minerva_price": 2000,
+        "base_list": 11
+      },
+      {
+        "name": "Plan: Turbo-Fert Fertilizer",
+        "wiki_title": "Plan: Turbo-Fert Fertilizer",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 11
+      },
+      {
+        "name": "Plan: Unstoppable Monster",
+        "wiki_title": "Plan: Unstoppable Monster",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 11
+      }
+    ],
+    "13": [
+      {
+        "name": "Plan: BoS Medallion",
+        "wiki_title": "Plan: BoS Medallion",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 13
+      },
+      {
+        "name": "Plan: Brotherhood Recon Jet Pack",
+        "wiki_title": "Plan: Brotherhood Recon Jet Pack",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 13
+      },
+      {
+        "name": "Plan: Emmett Mountain Disposal Signs",
+        "wiki_title": "Plan: Emmett Mountain Disposal Signs",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 13
+      },
+      {
+        "name": "Plan: Foundry Smelter",
+        "wiki_title": "Plan: Foundry Smelter",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 13
+      },
+      {
+        "name": "Plan: Gauss Minigun",
+        "wiki_title": "Plan: Gauss Minigun",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 13
+      },
+      {
+        "name": "Plan: Gauss Pistol hardened receiver",
+        "wiki_title": "Plan: Gauss Pistol hardened receiver",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 13
+      },
+      {
+        "name": "Plan: Gauss Pistol suppressed barrel",
+        "wiki_title": "Plan: Gauss Pistol suppressed barrel",
+        "base_price": 113,
+        "minerva_price": 85,
+        "base_list": 13
+      },
+      {
+        "name": "Plan: Gauss Pistol vicious receiver",
+        "wiki_title": "Plan: Gauss Pistol vicious receiver",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 13
+      },
+      {
+        "name": "Plan: Hello neon sign",
+        "wiki_title": "Plan: Hello neon sign",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 13
+      },
+      {
+        "name": "Plan: Plasma cutter",
+        "wiki_title": "Plan: Plasma cutter",
+        "base_price": 2667,
+        "minerva_price": 2000,
+        "base_list": 13
+      },
+      {
+        "name": "Plan: Steel Bust",
+        "wiki_title": "Plan: Steel Bust",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 13
+      }
+    ],
+    "14": [
+      {
+        "name": "Plan: Enclave Medallion",
+        "wiki_title": "Plan: Enclave Medallion",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 14
+      },
+      {
+        "name": "Plan: Flatwoods Monster Tube",
+        "wiki_title": "Plan: Flatwoods Monster Tube",
+        "base_price": null,
+        "minerva_price": 1500,
+        "base_list": 14
+      },
+      {
+        "name": "Plan: Floater Flamer Grenade",
+        "wiki_title": "Plan: Floater Flamer Grenade",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 14
+      },
+      {
+        "name": "Plan: Hellstorm Missile Launcher Cryo Payload",
+        "wiki_title": "Plan: Hellstorm Missile Launcher Cryo Payload",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 14
+      },
+      {
+        "name": "Plan: Hellstorm Missile Launcher Napalm Payload",
+        "wiki_title": "Plan: Hellstorm Missile Launcher Napalm Payload",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 14
+      },
+      {
+        "name": "Plan: Hellstorm Missile Launcher Plasma Payload",
+        "wiki_title": "Plan: Hellstorm Missile Launcher Plasma Payload",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 14
+      },
+      {
+        "name": "Plan: Medical Malpractice",
+        "wiki_title": "Plan: Medical Malpractice",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 14
+      },
+      {
+        "name": "Plan: War Glaive",
+        "wiki_title": "Plan: War Glaive",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 14
+      },
+      {
+        "name": "Plan: Water Well",
+        "wiki_title": "Plan: Water Well",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 14
+      },
+      {
+        "name": "Plan: Wendigo tube",
+        "wiki_title": "Plan: Wendigo tube",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 14
+      }
+    ],
+    "15": [
+      {
+        "name": "Plan: Covert scout armor chest piece",
+        "wiki_title": "Plan: Covert scout armor chest piece",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 15
+      },
+      {
+        "name": "Plan: Covert scout armor left arm",
+        "wiki_title": "Plan: Covert scout armor left arm",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 15
+      },
+      {
+        "name": "Plan: Covert scout armor left leg",
+        "wiki_title": "Plan: Covert scout armor left leg",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 15
+      },
+      {
+        "name": "Plan: Covert scout armor mask",
+        "wiki_title": "Plan: Covert scout armor mask",
+        "base_price": 2667,
+        "minerva_price": 2000,
+        "base_list": 15
+      },
+      {
+        "name": "Plan: Covert scout armor right arm",
+        "wiki_title": "Plan: Covert scout armor right arm",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 15
+      },
+      {
+        "name": "Plan: Covert scout armor right leg",
+        "wiki_title": "Plan: Covert scout armor right leg",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 15
+      },
+      {
+        "name": "Plan: Crusader pistol cryo receiver",
+        "wiki_title": "Plan: Crusader pistol cryo receiver",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 15
+      },
+      {
+        "name": "Plan: Crusader pistol fusion receiver",
+        "wiki_title": "Plan: Crusader pistol fusion receiver",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 15
+      },
+      {
+        "name": "Plan: Crusader pistol pyro receiver",
+        "wiki_title": "Plan: Crusader pistol pyro receiver",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 15
+      },
+      {
+        "name": "Plan: Open Neon Sign",
+        "wiki_title": "Plan: Open Neon Sign",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 15
+      }
+    ],
+    "17": [
+      {
+        "name": "Plan: Cattle Prod",
+        "wiki_title": "Plan: Cattle Prod",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 17
+      },
+      {
+        "name": "Plan: Chemist's Backpack Mod",
+        "wiki_title": "Plan: Chemist's Backpack Mod",
+        "base_price": 350,
+        "minerva_price": 263,
+        "base_list": 17
+      },
+      {
+        "name": "Plan: Farmable Dirt Tiles",
+        "wiki_title": "Plan: Farmable Dirt Tiles",
+        "base_price": 500,
+        "minerva_price": 375,
+        "base_list": 17
+      },
+      {
+        "name": "Plan: Gauss Minigun Gunner Sights",
+        "wiki_title": "Plan: Gauss Minigun Gunner Sights",
+        "base_price": 50,
+        "minerva_price": 38,
+        "base_list": 17
+      },
+      {
+        "name": "Plan: Gauss Minigun Tesla Capacitor",
+        "wiki_title": "Plan: Gauss Minigun Tesla Capacitor",
+        "base_price": 100,
+        "minerva_price": 75,
+        "base_list": 17
+      },
+      {
+        "name": "Plan: Gauss Minigun Tesla Dynamo",
+        "wiki_title": "Plan: Gauss Minigun Tesla Dynamo",
+        "base_price": 100,
+        "minerva_price": 75,
+        "base_list": 17
+      },
+      {
+        "name": "Plan: Secret Service Chest Piece",
+        "wiki_title": "Plan: Secret Service Chest Piece",
+        "base_price": 1250,
+        "minerva_price": 938,
+        "base_list": 17
+      },
+      {
+        "name": "Plan: Secret Service Helmet",
+        "wiki_title": "Plan: Secret Service Helmet",
+        "base_price": 1650,
+        "minerva_price": 1238,
+        "base_list": 17
+      },
+      {
+        "name": "Plan: Secret Service Left Arm",
+        "wiki_title": "Plan: Secret Service Left Arm",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 17
+      },
+      {
+        "name": "Plan: Secret Service Left Leg",
+        "wiki_title": "Plan: Secret Service Left Leg",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 17
+      },
+      {
+        "name": "Plan: Secret Service Right Arm",
+        "wiki_title": "Plan: Secret Service Right Arm",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 17
+      },
+      {
+        "name": "Plan: Secret Service Right Leg",
+        "wiki_title": "Plan: Secret Service Right Leg",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 17
+      },
+      {
+        "name": "Plan: Super Reactor",
+        "wiki_title": "Plan: Super Reactor",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 17
+      },
+      {
+        "name": "Plan: Sympto-Matic",
+        "wiki_title": "Plan: Sympto-Matic",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 17
+      },
+      {
+        "name": "Plan: War Glaive",
+        "wiki_title": "Plan: War Glaive",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 17
+      }
+    ],
+    "18": [
+      {
+        "name": "Plan: Dynamite",
+        "wiki_title": "Plan: Dynamite",
+        "base_price": 100,
+        "minerva_price": 75,
+        "base_list": 18
+      },
+      {
+        "name": "Plan: Floater Gnasher Grenade",
+        "wiki_title": "Plan: Floater Gnasher Grenade",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 18
+      },
+      {
+        "name": "Plan: Gauss Pistol",
+        "wiki_title": "Plan: Gauss Pistol",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 18
+      },
+      {
+        "name": "Plan: Grocer's Backpack Mod",
+        "wiki_title": "Plan: Grocer's Backpack Mod",
+        "base_price": 350,
+        "minerva_price": 263,
+        "base_list": 18
+      },
+      {
+        "name": "Plan: Resistant Lining Secret Service Underarmor",
+        "wiki_title": "Plan: Resistant Lining Secret Service Underarmor",
+        "base_price": 100,
+        "minerva_price": 75,
+        "base_list": 18
+      },
+      {
+        "name": "Plan: Scavenged Solar Panel",
+        "wiki_title": "Plan: Scavenged Solar Panel",
+        "base_price": 1500,
+        "minerva_price": 1125,
+        "base_list": 18
+      },
+      {
+        "name": "Plan: Sole Survivor",
+        "wiki_title": "Plan: Sole Survivor",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 18
+      },
+      {
+        "name": "Plan: Strangler Heart Chest Piece",
+        "wiki_title": "Plan: Strangler Heart Chest Piece",
+        "base_price": 1250,
+        "minerva_price": 938,
+        "base_list": 18
+      },
+      {
+        "name": "Plan: Strangler Heart Helmet",
+        "wiki_title": "Plan: Strangler Heart Helmet",
+        "base_price": 1650,
+        "minerva_price": 1238,
+        "base_list": 18
+      },
+      {
+        "name": "Plan: Strangler Heart Left Arm",
+        "wiki_title": "Plan: Strangler Heart Left Arm",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 18
+      },
+      {
+        "name": "Plan: Strangler Heart Left Leg",
+        "wiki_title": "Plan: Strangler Heart Left Leg",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 18
+      },
+      {
+        "name": "Plan: Strangler Heart Right Arm",
+        "wiki_title": "Plan: Strangler Heart Right Arm",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 18
+      },
+      {
+        "name": "Plan: Strangler Heart Right Leg",
+        "wiki_title": "Plan: Strangler Heart Right Leg",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 18
+      },
+      {
+        "name": "Plan: Treated Lining Secret Service Underarmor",
+        "wiki_title": "Plan: Treated Lining Secret Service Underarmor",
+        "base_price": 50,
+        "minerva_price": 38,
+        "base_list": 18
+      }
+    ],
+    "19": [
+      {
+        "name": "Plan: Aquarium Signs",
+        "wiki_title": "Plan: Aquarium Signs",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 19
+      },
+      {
+        "name": "Plan: Atlantic Emblem",
+        "wiki_title": "Plan: Atlantic Emblem",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 19
+      },
+      {
+        "name": "Plan: Chinese Stealth Armor",
+        "wiki_title": "Plan: Chinese Stealth Armor",
+        "base_price": 4000,
+        "minerva_price": 3000,
+        "base_list": 19
+      },
+      {
+        "name": "Plan: Chinese Stealth Helmet",
+        "wiki_title": "Plan: Chinese Stealth Helmet",
+        "base_price": 1650,
+        "minerva_price": 1238,
+        "base_list": 19
+      },
+      {
+        "name": "Plan: Gauntlet",
+        "wiki_title": "Plan: Gauntlet",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 19
+      },
+      {
+        "name": "Plan: Hellfire prototype power armor paint",
+        "wiki_title": "Plan: Hellfire prototype power armor paint",
+        "base_price": 1500,
+        "minerva_price": 1125,
+        "base_list": 19
+      },
+      {
+        "name": "Plan: Long Aquarium Signs",
+        "wiki_title": "Plan: Long Aquarium Signs",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 19
+      },
+      {
+        "name": "Plan: Mirelurk king tube",
+        "wiki_title": "Plan: Mirelurk king tube",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 19
+      },
+      {
+        "name": "Plan: Secret Service Jet Pack Armor",
+        "wiki_title": "Plan: Secret Service Jet Pack Armor",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 19
+      },
+      {
+        "name": "Plan: Secret Service Pocketed Armor Limb",
+        "wiki_title": "Plan: Secret Service Pocketed Armor Limb",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 19
+      },
+      {
+        "name": "Plan: Secret Service Pocketed Armor Torso",
+        "wiki_title": "Plan: Secret Service Pocketed Armor Torso",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 19
+      },
+      {
+        "name": "Plan: T-65 Medic Pump",
+        "wiki_title": "Plan: T-65 Medic Pump",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 19
+      },
+      {
+        "name": "Plan: T-65 Overdrive Servos",
+        "wiki_title": "Plan: T-65 Overdrive Servos",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 19
+      },
+      {
+        "name": "Plan: T-65 Stealth Boy",
+        "wiki_title": "Plan: T-65 Stealth Boy",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 19
+      },
+      {
+        "name": "Plan: War Glaive Cryo Blade",
+        "wiki_title": "Plan: War Glaive Cryo Blade",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 19
+      },
+      {
+        "name": "Plan: War Glaive Plasma Blade",
+        "wiki_title": "Plan: War Glaive Plasma Blade",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 19
+      }
+    ],
+    "21": [
+      {
+        "name": "Plan: Gauss Minigun",
+        "wiki_title": "Plan: Gauss Minigun",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 21
+      },
+      {
+        "name": "Plan: Gauss Pistol Aligned Short Barrel",
+        "wiki_title": "Plan: Gauss Pistol Aligned Short Barrel",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 21
+      },
+      {
+        "name": "Plan: Gauss Pistol Drum Magazine",
+        "wiki_title": "Plan: Gauss Pistol Drum Magazine",
+        "base_price": 100,
+        "minerva_price": 75,
+        "base_list": 21
+      },
+      {
+        "name": "Plan: Gauss Pistol Refined Receiver",
+        "wiki_title": "Plan: Gauss Pistol Refined Receiver",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 21
+      },
+      {
+        "name": "Plan: Intergalactic Handmade Skin",
+        "wiki_title": "Plan: Intergalactic Handmade Skin",
+        "base_price": 125,
+        "minerva_price": 94,
+        "base_list": 21
+      },
+      {
+        "name": "Plan: Mechanic's Best Friend",
+        "wiki_title": "Plan: Mechanic's Best Friend",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 21
+      },
+      {
+        "name": "Plan: Medium Supply Crate",
+        "wiki_title": "Plan: Medium Supply Crate",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 21
+      },
+      {
+        "name": "Plan: Protective Lining Secret Service Underarmor",
+        "wiki_title": "Plan: Protective Lining Secret Service Underarmor",
+        "base_price": 150,
+        "minerva_price": 113,
+        "base_list": 21
+      },
+      {
+        "name": "Plan: Shielded Lining Secret Service Underarmor",
+        "wiki_title": "Plan: Shielded Lining Secret Service Underarmor",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 21
+      },
+      {
+        "name": "Plan: Thorn Armor Chest Piece",
+        "wiki_title": "Plan: Thorn Armor Chest Piece",
+        "base_price": 1000,
+        "minerva_price": 750,
+        "base_list": 21
+      },
+      {
+        "name": "Plan: Thorn Armor Left Arm",
+        "wiki_title": "Plan: Thorn Armor Left Arm",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 21
+      },
+      {
+        "name": "Plan: Thorn Armor Left Leg",
+        "wiki_title": "Plan: Thorn Armor Left Leg",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 21
+      },
+      {
+        "name": "Plan: Thorn Armor Right Arm",
+        "wiki_title": "Plan: Thorn Armor Right Arm",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 21
+      },
+      {
+        "name": "Plan: Thorn Armor Right Leg",
+        "wiki_title": "Plan: Thorn Armor Right Leg",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 21
+      }
+    ],
+    "22": [
+      {
+        "name": "Plan: Hot Rod Flames Handmade Skin",
+        "wiki_title": "Plan: Hot Rod Flames Handmade Skin",
+        "base_price": null,
+        "minerva_price": 350,
+        "base_list": 22
+      },
+      {
+        "name": "Plan: Lighter Build Secret Service Armor Limbs",
+        "wiki_title": "Plan: Lighter Build Secret Service Armor Limbs",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 22
+      },
+      {
+        "name": "Plan: Plasma Caster",
+        "wiki_title": "Plan: Plasma Caster",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 22
+      },
+      {
+        "name": "Plan: Secret Service Underarmor",
+        "wiki_title": "Plan: Secret Service Underarmor",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 22
+      },
+      {
+        "name": "Plan: T-65 Calibrated Shocks",
+        "wiki_title": "Plan: T-65 Calibrated Shocks",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 22
+      },
+      {
+        "name": "Plan: T-65 Jet Pack",
+        "wiki_title": "Plan: T-65 Jet Pack",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 22
+      },
+      {
+        "name": "Plan: T-65 Rusty Knuckles",
+        "wiki_title": "Plan: T-65 Rusty Knuckles",
+        "base_price": 250,
+        "minerva_price": 188,
+        "base_list": 22
+      },
+      {
+        "name": "Plan: The Gutter",
+        "wiki_title": "Plan: The Gutter",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 22
+      },
+      {
+        "name": "Plan: Ultra-Light Build Secret Service Armor Limbs",
+        "wiki_title": "Plan: Ultra-Light Build Secret Service Armor Limbs",
+        "base_price": 500,
+        "minerva_price": 375,
+        "base_list": 22
+      },
+      {
+        "name": "Plan: War Glaive Flaming Blade",
+        "wiki_title": "Plan: War Glaive Flaming Blade",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 22
+      },
+      {
+        "name": "Plan: War Glaive Shock Blade",
+        "wiki_title": "Plan: War Glaive Shock Blade",
+        "base_price": 200,
+        "minerva_price": 150,
+        "base_list": 22
+      },
+      {
+        "name": "Plan: Water Well",
+        "wiki_title": "Plan: Water Well",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 22
+      },
+      {
+        "name": "Plan: Whistle in the Dark",
+        "wiki_title": "Plan: Whistle in the Dark",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 22
+      }
+    ],
+    "23": [
+      {
+        "name": "Plan: Alien Backpack",
+        "wiki_title": "Plan: Alien Backpack",
+        "base_price": 375,
+        "minerva_price": 281,
+        "base_list": 23
+      },
+      {
+        "name": "Plan: Arctic Marine Armor Helmet",
+        "wiki_title": "Plan: Arctic Marine Armor Helmet",
+        "base_price": 2667,
+        "minerva_price": 2000,
+        "base_list": 23
+      },
+      {
+        "name": "Plan: Arctic Marine Left Arm",
+        "wiki_title": "Plan: Arctic Marine Left Arm",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 23
+      },
+      {
+        "name": "Plan: Arctic marine left leg",
+        "wiki_title": "Plan: Arctic marine left leg",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 23
+      },
+      {
+        "name": "Plan: Arctic marine right arm",
+        "wiki_title": "Plan: Arctic marine right arm",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 23
+      },
+      {
+        "name": "Plan: Arctic marine right leg",
+        "wiki_title": "Plan: Arctic marine right leg",
+        "base_price": 1333,
+        "minerva_price": 1000,
+        "base_list": 23
+      },
+      {
+        "name": "Plan: Arctic marine torso",
+        "wiki_title": "Plan: Arctic marine torso",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 23
+      },
+      {
+        "name": "Plan: Brotherhood of Steel minigun paint",
+        "wiki_title": "Plan: Brotherhood of Steel minigun paint",
+        "base_price": 1334,
+        "minerva_price": 1001,
+        "base_list": 23
+      },
+      {
+        "name": "Plan: Crusader Pistol",
+        "wiki_title": "Plan: Crusader Pistol",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 23
+      },
+      {
+        "name": "Plan: Gauss Minigun",
+        "wiki_title": "Plan: Gauss Minigun",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 23
+      },
+      {
+        "name": "Plan: Meat Bag Stash Box",
+        "wiki_title": "Plan: Meat Bag Stash Box",
+        "base_price": 750,
+        "minerva_price": 563,
+        "base_list": 23
+      },
+      {
+        "name": "Plan: Slocum's Joe Power Armor Paint",
+        "wiki_title": "Plan: Slocum's Joe Power Armor Paint",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 23
+      },
+      {
+        "name": "Plan: Wendigo tube",
+        "wiki_title": "Plan: Wendigo tube",
+        "base_price": 2000,
+        "minerva_price": 1500,
+        "base_list": 23
+      }
+    ]
+  }
+}

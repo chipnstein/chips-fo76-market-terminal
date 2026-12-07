@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 476 56" width="476" height="56" role="img" aria-label="Market76.trade">
+  <defs>
+    <linearGradient id="vaultGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffd56b"/>
+      <stop offset="100%" stop-color="#e5a935"/>
+    </linearGradient>
+  </defs>
+  <!-- Vault-Tec Gold Gear Emblem -->
+  <g transform="translate(28, 28)">
+    <!-- 8 precision gear teeth -->
+    <g fill="url(#vaultGold)">
+      <rect x="-4.5" y="-24" width="9" height="8" rx="1.8"/>
+      <rect x="-4.5" y="16" width="9" height="8" rx="1.8"/>
+      <rect x="-24" y="-4.5" width="8" height="9" rx="1.8"/>
+      <rect x="16" y="-4.5" width="8" height="9" rx="1.8"/>
+      <rect x="-4.5" y="-24" width="9" height="8" rx="1.8" transform="rotate(45)"/>
+      <rect x="-4.5" y="16" width="9" height="8" rx="1.8" transform="rotate(45)"/>
+      <rect x="-24" y="-4.5" width="8" height="9" rx="1.8" transform="rotate(45)"/>
+      <rect x="16" y="-4.5" width="8" height="9" rx="1.8" transform="rotate(45)"/>
+    </g>
+    <circle cx="0" cy="0" r="18.5" fill="url(#vaultGold)"/>
+    <circle cx="0" cy="0" r="13.5" fill="#0d141c"/>
+    <!-- Rising market chart arrow inside gear -->
+    <polyline points="-8,6 -2.5,0.5 1.5,4 8,-5" fill="none" stroke="#f2c14e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="3.5,-5.2 8.2,-5.2 8.2,-0.5" fill="none" stroke="#f2c14e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- Brand Wordmark scaled to match full height of the Vault-Tec gear icon -->
+  <text x="64" y="48.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800" letter-spacing="-1.2">
+    <tspan fill="#eef4fa">Market</tspan><tspan fill="#f2c14e">76</tspan><tspan fill="#9fb5cc" font-weight="600">.trade</tspan>
+  </text>
+</svg>

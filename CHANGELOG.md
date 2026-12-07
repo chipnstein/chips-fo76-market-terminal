@@ -1,0 +1,131 @@
+# Changelog
+
+All notable changes to the **FO76 Market Terminal** (`market76.trade`) are documented here.
+
+## [1.8.0] - 2026-12-07
+
+### Added
+- **Theme-Proof Duotone Fallout SVG Icon Pack (`dashboard/icons.py`):** Replaced generic OS emojis across the site with 15 custom parameterized duotone SVGs (`iconPaletteRegistry`, ready to auto-recolor for future themes):
+  - **Navigation & Page Titles:** Pip-Boy ECG Terminal (**Trading**), Leader Bobblehead (**Listing**), Stacked Gold Bullion (**Minerva**), Vault `76` Calendar (**Events**), Ogua Carapace Shield (**Moderation**), FO76 Plans Spiral Binder (**About & Credits**), Brotherhood of Steel Winged Gear-Sword (**Disclaimer & T&Cs**).
+  - **Utilities & Controls:** Radiation Trefoil (**Nuke Codes** & Brand), Vault Citizen ID (**Profile**), Serrated Nuka Bottle Cap (**Donate**), Fallout Radroach (**Report a Bug**), and Overseer Gear-Star (**Admin** badge).
+- **Color-Coded Platform Icons & Badges (`PC`, `PS`, `XB`):** Added custom duotone **PC** *(Cyan monitor)*, **PlayStation** *(Cobalt Blue controller)*, and **Xbox** *(Emerald Green X-sphere)* icons & colored pills (`buildPlatformPillHTML`) across **Trading**'s platform selector, **Listing** Active/Archived/Pending cards, and **Moderation** cards.
+
+### Changed
+- Attached custom SVG data-URIs via pure CSS `::before` rules in `dashboard/theme.py` for top-nav tabs, mobile sidebar menu, `Info` dropdown items, footer links, `Profile`, `Donate`, and Trading's platform segmented control (zero external image requests).
+- Added desktop-only (`≥ 1024px`) readability scaling (~125% chrome for nav/header/footer, ~110–115% core content, `1760px` max-width for 2K monitors) while keeping mobile layouts untouched.
+- Added **`✏️ Edit` (Edit & Resubmit)** and **`✖ Cancel`** actions on rejected listings (`resubmitRejectedListing` & `dismissRejectedListing`) so users can fix prices to publish immediately/re-queue for review or dismiss rejected cards cleanly.
+- Bumped Global Footer version to `v1.8.0`.
+
+## [1.7.0] - 2026-12-07
+
+### Added
+- **Three-Tier Price Integrity Engine (`utils/price_guard.py`):** Computes cached 90-day Tukey `1.5 × IQR`-cleaned market reference bounds (`median`, `safeMin`, `safeMax`, `sampleCount >= 5`) from `market_history.db` and verified `listings_archive.db` sales, validating both `Price Each` and effective bulk unit prices (`Price Lot / Qty`):
+  - **Soft Warning (`> ±40%` from median inside Min/Max):** Displays an amber *"Are you sure?"* notice requiring explicit checkbox confirmation before posting.
+  - **Hard Outlier (`< safeMin` or `> safeMax`):** Routes listings into `PENDING_APPROVAL` (completely isolated from public Active feeds and Trading analytics until approved), while letting posters view status, read moderator notes, or withdraw pending listings cleanly.
+- **In-App `🛡️ Moderation` Console (`dashboard/views/moderation.py`):** Dynamically exposed in top navigation **only** to authenticated Admins (`ADMIN_DISCORD_IDS` in `.env`) and DB-delegated Approvers (`users.is_approver`), with a live pending count badge, FIFO **Pending Queue** (Approve & Publish / Reject with optional note), **Review Log** audit trail, and Admin-only **Manage Approvers** user promotion/revocation panel.
+- **Anti-Spam Posting Quotas & Trading Analytics Protection:**
+  - Enforces **max 3 concurrent Active + Pending listings** and **max 15 listings created per rolling 24h** for regular users (counting cancelled/archived/withdrawn listings so cancellations stay unrestricted without bypassing the 24h cap; Admins/Approvers exempt).
+  - Added vectorized **IQR Outlier Filtering** (`Filter Outliers` toggle, enabled by default) and a **2/day per-user analytics cap** per item on **Trading** Market Summary stats (`dashboard/views/trading.py`).
+
+### Changed
+- Added non-destructive SQLite migrations to `database/listings_db.py` (`users.is_approver`, `listings.flag_reason`, `reviewed_by`, `reviewed_at`, `review_note`) and read-only `countListingsCreatedSince()` to `database/archive_db.py`.
+- Bumped Global Footer version to `v1.7.0`.
+
+## [1.6.1] - 2026-12-07
+
+### Fixed
+- **Cold-Boot Subpage Refresh Error (`ModuleNotFoundError: No module named 'dashboard'`):** Renamed `dashboard/pages/` to `dashboard/views/` and updated `st.Page(...)` paths in `dashboard/app.py`. Removing the legacy `pages/` folder prevents Streamlit's Multipage v1 fallback (`PagesManager.uses_pages_directory`) from executing subpages directly and bypassing `dashboard/app.py` when a browser tab refreshes `/listing`, `/minerva`, or `/events` immediately after a server restart.
+- Bumped Global Footer version to `v1.6.1`.
+
+## [1.6.0] - 2026-12-07
+
+### Added
+- **Seasons & Community Events Collector (`collectors/sync_seasons_calendar.py`):** Lightweight daily HTTP sync from Bethesda's official Fallout 76 Seasons page (`fallout.bethesda.net`) saving atomically to local gitignored `data/seasons_calendar.json` (zero extra dependencies or headless browser). Parses active Season metadata (`latestModule`) and deduplicates multi-month `<event-card>` entries across month boundaries with Base64 `.ics` fallback parsing.
+- **Dedicated `🗓️ Events` Page (`dashboard/pages/events.py`):** Added a new top-nav tab displaying:
+  - **Active Season Hero Card** with season badge, summary, official Bethesda Seasons link, and last-synced UTC timestamp.
+  - **Live Now & Starting Next Highlights** using US Eastern DST-aware `12:00 PM ET` event windows (`easternNoonToUTC`) for exact live countdowns.
+  - **Interactive Community Calendar** with gold-pill month selector, mobile-aware collapsible filter drawer (`Event Type` & `Show concluded events`), tailored Vault-Tec event icons/descriptions, and one-click RFC 5545 **`.ics`** calendar invite downloads.
+
+### Changed
+- Wired `/events` into `dashboard/app.py` next to `Minerva` and added `.m76-event-*` / `.m76-season-*` typography styles in `dashboard/theme.py`.
+- Added `data/seasons_calendar.json` to `.gitignore` and bumped Global Footer version to `v1.6.0`.
+
+## [1.5.0] - 2026-12-07
+
+### Added
+- **Modern Vault-Tec Terminal Theme (`dashboard/theme.py`, `.streamlit/config.toml`):** Introduced a locked dark Vault-Tec palette (`#0d141c` navy, `#141e29` elevated cards, `#f2c14e` Vault-Tec Gold) driven by modular `--m76-*` CSS custom properties (`themeRegistry`, ready for future base & seasonal theme switchers), pure-CSS blueprint grid + radial spotlight, semantic KPI top-border accents, high-contrast gold buttons, and minimal client toolbar.
+- **Custom Market76.trade SVG Branding (`dashboard/assets/logo.svg`, `dashboard/assets/icon.svg`):** Added custom Vault-Tec gold gear + rising market trend emblem and full-height `Market76.trade` top-nav wordmark + browser tab favicon.
+- **Semantic Trade & Status Pill Badges (`buildPillHTML`):** Upgraded `WTS`, `WTB`, platform, currency, `Bundle All`, `COMPLETED`, `PARTIALLY COMPLETE`, `CANCELLED`, and live glowing Minerva banners across Listing cards and the Global Header.
+- **Mobile-Aware Collapsible Filter Drawers (`isMobileRequest`):** Added zero-JS HTTP `User-Agent` detection (`st.context.headers`) so **Trading** and **Listing** filters auto-expand in one horizontal row on Desktop and auto-collapse into a compact live-summary bar on Mobile.
+
+### Changed
+- **Responsive Mobile Layout Overhaul (`dashboard/theme.py`, `dashboard/layout.py`, `dashboard/pages/listing.py`):**
+  - Styled frosted top navigation bar with gold active underline and desktop-proportioned tabs + logo.
+  - Updated Global Header Nuke Codes to render inline on desktop and 1-silo-per-row on mobile without splitting codes, with non-wrapping Minerva countdown spans.
+  - Converted Active & Archived listing item tables to responsive CSS Grids (aligned tables on desktop, labeled mini-cards on mobile) with HTML-safe clickable Discord & Reddit poster links (`formatPosterAttributionHTML`).
+- Bumped Global Footer version to `v1.5.0`.
+
+## [1.4.0] - 2026-12-06
+
+### Added
+- **Global Header & Footer (`dashboard/layout.py`):** Added a consistent top utility bar across every page displaying live weekly **Nuke Codes** (`Alpha`, `Bravo`, `Charlie` with reset countdown) and a live **Minerva** location/sale/countdown pill, plus a global footer with Brand & Version, clickable **About & Credits** and **Disclaimer & T&Cs** links, a **Report a Bug** placeholder, and a **☕ Donate** button (`DONATION_URL` or friendly coming-soon modal).
+- **Weekly Nuke Codes Sync (`collectors/sync_nuke_codes.py`):** Lightweight HTTP sync from Nuka Knights (NukaCrypt feed) saving atomically to local gitignored `data/nuke_codes.json` with graceful reset fallback.
+- **Minerva Tracker Page (`dashboard/pages/minerva.py`):** Dedicated `🧭 Minerva` top-nav page backed by a pure-Python US-DST-aware 210-day rotation engine (`utils/minerva_schedule.py`) and a complete 232-plan `data/minerva_lists.json` catalog synced from `fallout.wiki` (`collectors/sync_minerva_lists.py`, 100% Gold Bullion price coverage including manual overrides for Daily Ops exclusives).
+- **About & Credits + Disclaimer & Fair Play Pages:** Added `/about` (`dashboard/pages/about.py`) and `/disclaimer` (`dashboard/pages/disclaimer.py`) under an `Info` top-nav dropdown and linked from the global footer.
+- **Forced Essential Cookie Notice:** Added a first-visit essential-cookie acknowledgment dialog (`market76_cookie_ack`) persisted via a FIFO upgrade to the native `st.components.v2` cookie bridge.
+
+### Changed
+- Removed the legacy sidebar disclaimer in favor of the global footer and dedicated Disclaimer & T&Cs page.
+- Added `data/nuke_codes.json` to `.gitignore`.
+
+## [1.3.0] - 2026-12-05
+
+### Added
+- **Persistent Signed-Cookie Sessions (`dashboard/auth.py`):** Implemented HMAC-SHA256 signed `market76_session` cookies using Streamlit's native `st.context.cookies` and a lightweight `st.components.v2` cookie bridge backed by a SQLite `sessions` table (30-day persistence across refreshes and server restarts, with immediate server-side revocation on logout).
+- **User Profile & Direct Contact Links:** Added Fallout 76 **IGN** and optional **Reddit username** settings (`👤 Profile` dialog) with automatic handle sanitization, archive snapshots, and clickable Discord (`discord.com/users/<id>`) + `(IGN: ...)` + Reddit (`reddit.com/u/<handle>`) attribution on listing cards.
+- **Closed Beta Invite Gate & Passphrase CLI (`generate_inv_codes.py`):** Added env-controlled `REQUIRE_INVITE_CODE` gate on Listings requiring a single-use 6–8 word (4–5 letter) passphrase paired with Discord OAuth2 (via signed OAuth `state`), atomically redeeming codes and permanently approving tester accounts across devices.
+
+### Changed
+- Wired `handleAuthSession()` into `dashboard/app.py` for cross-page session restoration and post-OAuth routing back to Listings.
+
+## [1.2.0] - 2026-12-04
+
+### Added
+- **Immutable Archive Database (`database/archive_db.py`):** Separate append-only `data/listings_archive.db` enforcing SQLite `BEFORE UPDATE` / `BEFORE DELETE` immutability triggers with `COMPLETED`, `PARTIALLY_COMPLETE`, and `CANCELLED` final status tags.
+- **30-Second Pre-Publish Circular Grace Timer:** Newly created listings stage in a floating bottom-right SVG countdown overlay (`Edit | Discard | Post now`) before committing to `listings.db`, allowing mistake fixes prior to publishing.
+- **Owner Trade Lifecycle Controls:** Added owner-only per-item **Partial Sale (Split)** (downward-only with soft bulk-price-cleared warning), **Mark Completed** (Unit / Bulk / Mix midpoint or custom total + strikethrough state), **Complete Entire Trade**, **Cancel Trade**, and a read-only **Archived** view with expandable Verified Sale Logs.
+- **Live Trading Page Integration:** Merged live `listings.db` (active + in-flight partial sales) and `listings_archive.db` (verified sales) into **Trading** on a 5-second cache alongside Reddit data, adding **Active Qty**, **Completed Qty**, and a **Source** filter (`All`, `Market76.trade`, `Reddit`, `Discord`).
+- **Listings Discovery & Timestamps:** Added free-text item search, Platform/Type/Currency filters, Price Each & Price Lot sorting, `updated_at` tracking, exact UTC timestamps, and top-right relative `Posted X ago` labels.
+- **Environment Toggle (`SHOW_LISTINGS_PAGE`):** Allows keeping Listings hidden in production while enabled locally via `.env`.
+- **Production Linux Server Migration:** Migrated to a dedicated, personally hosted Linux server with `systemd` services, `.streamlit/config.toml`, Cloudflare Tunnel, and nightly WAL-safe SQLite backups.
+
+### Changed
+- Deterministic SQLite connection closing (`contextlib.closing`) across `db_manager.py`, `listings_db.py`, and `archive_db.py`.
+- Pinned `requests>=2.31.0` in `requirements.txt` and added SQLite WAL sidecar ignores (`*.db-wal`, `*.db-shm`) + `discord_profile/` to `.gitignore`.
+
+## [1.1.0] - 2026-11-29
+
+### Added
+- **Unit-Price Normalization & Bulk Merging:** Automatically normalizes item casing, plurals, Market76 slang (`TFJ`, `FCJS`, `BTats`, `LL3`, etc.), bulk quantities (`500`, `1,000`, `1k`, `(400)`, `x500`), and Leader ratios (`10:1`, `10:1L`) into per-unit prices while leaving multi-item bundles untouched.
+- **Fallout Wiki Integration:** Added local item lookup (`data/fandom_cache.json`) for canonical item naming and turned Market Summary item names into direct clickable hyperlinks to `fallout.wiki`.
+- **Min / Max Price Columns & Best-Match Search:** Added sortable `Min` and `Max` unit-price columns to the Market Summary table and ranked exact/clean matches above multi-item bundles when searching.
+- **Sticky Cross-Platform Filters:** Filters now persist when switching between PC, PlayStation, and Xbox.
+
+### Changed
+- **Mobile & Safari Performance:** Switched platform navigation to `st.segmented_control` (loading only the active platform), isolated Recent Listings with `st.fragment`, and vectorized Market Summary aggregation.
+- **Database Performance:** Enabled SQLite WAL mode, added composite indexing (`idx_trades_platform_created`), and tuned connection timeouts.
+
+### Fixed
+- Fixed empty **Daily Median Price Trend** charts by switching to long-format grouping so lines render cleanly across non-consecutive days.
+
+## [1.0.0] - 2026-11-28
+
+### Added
+- Live production deployment at [market76.trade](https://market76.trade) on a personally hosted Linux server exposed securely through Cloudflare Tunnel.
+- Automated background `systemd` services (`fo76-dashboard` and `fo76-collector`) with unbuffered logging and auto-restart on failure.
+- Historical backfill scripts (`collectors/backfill_arctic.py` and `collectors/backfill_completed.py`) for populating past trade data and completed sales.
+- Streamlit reverse-proxy configuration (`.streamlit/config.toml`) for tunnel and WebSocket compatibility.
+
+### Changed
+- Updated `parser.py`, `reddit_collector.py`, `db_manager.py`, and `dashboard/app.py` for improved trade parsing, completed-sale tracking, and dashboard performance.
+- Hardened `.gitignore` to exclude local SQLite databases (`data/*.db`), environment files, and Playwright browser profiles.

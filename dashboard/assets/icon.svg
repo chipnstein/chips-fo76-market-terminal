@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Market76.trade">
+  <defs>
+    <linearGradient id="vaultGoldIcon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffd56b"/>
+      <stop offset="100%" stop-color="#e5a935"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0d141c" stroke="#243447" stroke-width="2"/>
+  <g transform="translate(32, 32)">
+    <g fill="url(#vaultGoldIcon)">
+      <rect x="-4.5" y="-23" width="9" height="8" rx="1.8"/>
+      <rect x="-4.5" y="15" width="9" height="8" rx="1.8"/>
+      <rect x="-23" y="-4.5" width="8" height="9" rx="1.8"/>
+      <rect x="15" y="-4.5" width="8" height="9" rx="1.8"/>
+      <rect x="-4.5" y="-23" width="9" height="8" rx="1.8" transform="rotate(45)"/>
+      <rect x="-4.5" y="15" width="9" height="8" rx="1.8" transform="rotate(45)"/>
+      <rect x="-23" y="-4.5" width="8" height="9" rx="1.8" transform="rotate(45)"/>
+      <rect x="15" y="-4.5" width="8" height="9" rx="1.8" transform="rotate(45)"/>
+    </g>
+    <circle cx="0" cy="0" r="18" fill="url(#vaultGoldIcon)"/>
+    <circle cx="0" cy="0" r="13" fill="#0d141c"/>
+    <polyline points="-7.5,5.5 -2,0.5 1.5,3.8 7.5,-4.8" fill="none" stroke="#f2c14e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="3,-5 7.8,-5 7.8,-0.2" fill="none" stroke="#f2c14e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
