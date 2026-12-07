@@ -228,6 +228,7 @@ data/*.db-wal
 data/*.db-shm
 data/nuke_codes.json
 data/seasons_calendar.json
+data/watchdog_state.json
 
 # Browser Scraper Profiles
 reddit_profile/

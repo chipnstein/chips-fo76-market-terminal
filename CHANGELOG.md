@@ -2,6 +2,12 @@
 
 All notable changes to the **FO76 Market Terminal** (`market76.trade`) are documented here.
 
+## [1.8.2] - 2026-12-07
+
+### Added
+- **Server Health Watchdog (`scripts/health_watchdog.py`):** Lightweight cron-ready monitoring script (zero extra dependencies; uses Python stdlib `smtplib`) checking `systemd` services, Streamlit `/_stcore/health`, disk usage, available RAM, CPU temperature, optional hardware throttling flags, and nightly SQLite backup freshness. Sends anti-spam `[ALERT]` (6h cooldown) and `[RECOVERED]` emails via SMTP (with `--dry-run`, `--test-email`, and optional `HEALTHCHECKS_PING_URL` heartbeat).
+- Added `data/watchdog_state.json` to `.gitignore`.
+
 ## [1.8.1] - 2026-12-07
 
 ### Changed

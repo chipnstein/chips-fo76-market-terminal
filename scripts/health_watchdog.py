@@ -1,0 +1,416 @@
+import argparse
+import json
+import os
+import shutil
+import smtplib
+import socket
+import subprocess
+import sys
+from datetime import datetime, timezone
+from email.message import EmailMessage
+from pathlib import Path
+
+import requests
+from dotenv import load_dotenv
+
+rootDir = Path(__file__).resolve().parent.parent
+if str(rootDir) not in sys.path:
+    sys.path.insert(0, str(rootDir))
+
+load_dotenv(rootDir / ".env")
+
+watchdogStatePath = rootDir / "data" / "watchdog_state.json"
+defaultServices = ("fo76-dashboard", "fo76-collector", "cloudflared")
+defaultHealthURL = "http://127.0.0.1:8501/_stcore/health"
+defaultMaxDiskPct = 85.0
+defaultMinAvailMemPct = 10.0
+defaultMaxTempC = 75.0
+defaultMaxBackupAgeHours = 30.0
+defaultReminderHours = 6.0
+
+
+def _getEnvFloat(envKey: str, fallbackVal: float) -> float:
+    rawVal = os.getenv(envKey, "").strip()
+    if not rawVal:
+        return fallbackVal
+    try:
+        return float(rawVal)
+    except ValueError:
+        return fallbackVal
+
+
+def checkSystemdServices(serviceNames: tuple[str, ...]) -> tuple[list[tuple[str, str]], dict[str, str]]:
+    """Checks systemd service states; skips cleanly on non-systemd hosts (e.g. local dev)."""
+    reportLines: list[tuple[str, str]] = []
+    alerts: dict[str, str] = {}
+
+    if not shutil.which("systemctl"):
+        reportLines.append(("Services", "SKIP (systemctl not available on this OS)"))
+        return reportLines, alerts
+
+    for svcName in serviceNames:
+        try:
+            proc = subprocess.run(
+                ["systemctl", "is-active", svcName],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            stateText = (proc.stdout or proc.stderr or "unknown").strip()
+            if proc.returncode == 0 and stateText == "active":
+                reportLines.append((f"Service: {svcName}", "OK (active)"))
+            else:
+                msg = f"Service '{svcName}' is NOT active (state: {stateText})"
+                reportLines.append((f"Service: {svcName}", f"ALERT ({stateText})"))
+                alerts[f"service:{svcName}"] = msg
+        except (OSError, subprocess.SubprocessError) as err:
+            msg = f"Failed to query service '{svcName}': {err}"
+            reportLines.append((f"Service: {svcName}", f"ALERT ({err})"))
+            alerts[f"service:{svcName}"] = msg
+
+    return reportLines, alerts
+
+
+def checkDashboardHealth(healthURL: str) -> tuple[tuple[str, str], dict[str, str]]:
+    """Probes Streamlit's lightweight /_stcore/health endpoint without starting a session."""
+    try:
+        resp = requests.get(healthURL, timeout=6)
+        bodyText = resp.text.strip().lower()
+        if resp.status_code == 200 and bodyText == "ok":
+            return ("Dashboard Health", f"OK (200 ok @ {healthURL})"), {}
+        msg = f"Dashboard health check returned HTTP {resp.status_code} (body: {bodyText[:80]!r})"
+        return ("Dashboard Health", f"ALERT (HTTP {resp.status_code})"), {"dashboard_http": msg}
+    except requests.RequestException as err:
+        msg = f"Dashboard health endpoint unreachable ({healthURL}): {err}"
+        return ("Dashboard Health", f"ALERT ({err})"), {"dashboard_http": msg}
+
+
+def checkDiskUsage(targetPath: Path, maxUsedPct: float) -> tuple[tuple[str, str], dict[str, str]]:
+    """Checks root filesystem usage to warn before SQLite/logs can run out of disk space."""
+    usage = shutil.disk_usage(targetPath)
+    usedPct = (usage.used / usage.total) * 100.0 if usage.total > 0 else 0.0
+    freeGB = usage.free / (1024**3)
+    if usedPct >= maxUsedPct:
+        msg = f"Disk usage is {usedPct:.1f}% (limit {maxUsedPct:.0f}%, only {freeGB:.2f} GB free)"
+        return ("Disk Usage", f"ALERT ({usedPct:.1f}% used, {freeGB:.2f} GB free)"), {"disk_usage": msg}
+    return ("Disk Usage", f"OK ({usedPct:.1f}% used, {freeGB:.2f} GB free)"), {}
+
+
+def checkMemoryUsage(minAvailPct: float) -> tuple[tuple[str, str], dict[str, str]]:
+    """Reads /proc/meminfo on Linux hosts to warn when available RAM drops critically low."""
+    memInfoPath = Path("/proc/meminfo")
+    if not memInfoPath.exists():
+        return ("Memory (RAM)", "SKIP (/proc/meminfo not available)"), {}
+
+    memValuesKB: dict[str, int] = {}
+    for line in memInfoPath.read_text(encoding="utf-8", errors="ignore").splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[1].isdigit():
+            memValuesKB[parts[0].rstrip(":")] = int(parts[1])
+
+    totalKB = memValuesKB.get("MemTotal", 0)
+    availKB = memValuesKB.get("MemAvailable", 0)
+    if totalKB <= 0:
+        return ("Memory (RAM)", "SKIP (unable to parse MemTotal)"), {}
+
+    availPct = (availKB / totalKB) * 100.0
+    availMB = availKB / 1024.0
+    totalMB = totalKB / 1024.0
+    if availPct < minAvailPct:
+        msg = (
+            f"Available RAM is critically low: {availPct:.1f}% "
+            f"({availMB:.0f} MB / {totalMB:.0f} MB free, threshold {minAvailPct:.0f}%)"
+        )
+        return ("Memory (RAM)", f"ALERT ({availPct:.1f}% free)"), {"memory_low": msg}
+    return ("Memory (RAM)", f"OK ({availPct:.1f}% free, {availMB:.0f}/{totalMB:.0f} MB)"), {}
+
+
+def checkCPUTemp(maxTempC: float) -> tuple[tuple[str, str], dict[str, str]]:
+    """Reads Linux thermal zone temperature (zero external tools required)."""
+    thermalPath = Path("/sys/class/thermal/thermal_zone0/temp")
+    if not thermalPath.exists():
+        return ("CPU Temp", "SKIP (no Linux thermal_zone0)"), {}
+
+    try:
+        rawMilliC = float(thermalPath.read_text(encoding="utf-8").strip())
+        tempC = rawMilliC / 1000.0 if rawMilliC > 200 else rawMilliC
+    except (OSError, ValueError) as err:
+        return ("CPU Temp", f"SKIP ({err})"), {}
+
+    if tempC >= maxTempC:
+        msg = f"CPU temperature is high: {tempC:.1f}°C (threshold {maxTempC:.1f}°C)"
+        return ("CPU Temp", f"ALERT ({tempC:.1f}°C)"), {"cpu_temp": msg}
+    return ("CPU Temp", f"OK ({tempC:.1f}°C)"), {}
+
+
+def checkThrottleStatus() -> tuple[tuple[str, str], dict[str, str]]:
+    """Checks hardware power/thermal throttling flags when vcgencmd is available."""
+    vcgenBin = shutil.which("vcgencmd") or ("/usr/bin/vcgencmd" if Path("/usr/bin/vcgencmd").exists() else None)
+    if not vcgenBin:
+        return ("Power/Throttle", "SKIP (vcgencmd not installed)"), {}
+
+    try:
+        proc = subprocess.run([vcgenBin, "get_throttled"], capture_output=True, text=True, timeout=5)
+        outText = (proc.stdout or "").strip()
+        if proc.returncode != 0 or "=" not in outText:
+            return ("Power/Throttle", f"SKIP ({outText or 'no permission'})"), {}
+        hexStr = outText.split("=", 1)[1].strip()
+        flagVal = int(hexStr, 16)
+        if flagVal != 0:
+            activeNow = bool(flagVal & 0xF)
+            scopeNote = "ACTIVE right now" if activeNow else "occurred since last boot"
+            msg = f"Hardware power/thermal throttling flag detected: {outText} ({scopeNote})"
+            return ("Power/Throttle", f"ALERT ({outText})"), {"hw_throttled": msg}
+        return ("Power/Throttle", f"OK ({outText})"), {}
+    except (OSError, ValueError, subprocess.SubprocessError) as err:
+        return ("Power/Throttle", f"SKIP ({err})"), {}
+
+
+def checkBackupFreshness(
+    backupDir: Path, maxAgeHours: float
+) -> tuple[tuple[str, str], dict[str, str]]:
+    """Verifies nightly SQLite backups exist and ran within maxAgeHours."""
+    if not backupDir.exists():
+        return ("SQLite Backups", f"SKIP ({backupDir} not found)"), {}
+
+    dbFiles = list(backupDir.glob("*.db"))
+    if not dbFiles:
+        msg = f"No .db backup files found inside {backupDir}"
+        return ("SQLite Backups", "ALERT (0 backups found)"), {"backup_stale": msg}
+
+    newestMtime = max(f.stat().st_mtime for f in dbFiles)
+    ageHours = (datetime.now(timezone.utc).timestamp() - newestMtime) / 3600.0
+    if ageHours > maxAgeHours:
+        msg = f"Latest SQLite backup is {ageHours:.1f}h old (threshold {maxAgeHours:.0f}h) in {backupDir}"
+        return ("SQLite Backups", f"ALERT (latest {ageHours:.1f}h ago)"), {"backup_stale": msg}
+    return ("SQLite Backups", f"OK (latest {ageHours:.1f}h ago, {len(dbFiles)} files)"), {}
+
+
+def runAllHealthChecks() -> tuple[list[tuple[str, str]], dict[str, str]]:
+    """Executes all configured health checks and returns (reportRows, activeAlertsDict)."""
+    rawServices = os.getenv("WATCHDOG_SERVICES", "").strip()
+    servicesTuple = (
+        tuple(s.strip() for s in rawServices.split(",") if s.strip())
+        if rawServices
+        else defaultServices
+    )
+    healthURL = os.getenv("WATCHDOG_HEALTH_URL", defaultHealthURL).strip() or defaultHealthURL
+    maxDiskPct = _getEnvFloat("WATCHDOG_MAX_DISK_PCT", defaultMaxDiskPct)
+    minAvailMemPct = _getEnvFloat("WATCHDOG_MIN_MEM_PCT", defaultMinAvailMemPct)
+    maxTempC = _getEnvFloat("WATCHDOG_MAX_TEMP_C", defaultMaxTempC)
+    maxBackupHours = _getEnvFloat("WATCHDOG_MAX_BACKUP_HOURS", defaultMaxBackupAgeHours)
+    backupDirStr = os.getenv("WATCHDOG_BACKUP_DIR", "").strip()
+    backupDir = Path(backupDirStr) if backupDirStr else (rootDir / "backups")
+
+    reportRows: list[tuple[str, str]] = []
+    activeAlerts: dict[str, str] = {}
+
+    svcRows, svcAlerts = checkSystemdServices(servicesTuple)
+    reportRows.extend(svcRows)
+    activeAlerts.update(svcAlerts)
+
+    for rowItem, alertDict in (
+        checkDashboardHealth(healthURL),
+        checkDiskUsage(rootDir, maxDiskPct),
+        checkMemoryUsage(minAvailMemPct),
+        checkCPUTemp(maxTempC),
+        checkThrottleStatus(),
+        checkBackupFreshness(backupDir, maxBackupHours),
+    ):
+        reportRows.append(rowItem)
+        activeAlerts.update(alertDict)
+
+    return reportRows, activeAlerts
+
+
+def loadWatchdogState(statePath: Path = watchdogStatePath) -> dict:
+    if not statePath.exists():
+        return {"activeAlerts": {}, "lastAlertSentAt": None}
+    try:
+        return json.loads(statePath.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"activeAlerts": {}, "lastAlertSentAt": None}
+
+
+def saveWatchdogState(stateDict: dict, statePath: Path = watchdogStatePath) -> None:
+    statePath.parent.mkdir(parents=True, exist_ok=True)
+    tmpPath = statePath.with_suffix(".tmp")
+    tmpPath.write_text(json.dumps(stateDict, indent=2), encoding="utf-8")
+    tmpPath.replace(statePath)
+
+
+def shouldSendAlertEmail(
+    prevState: dict,
+    currentAlerts: dict[str, str],
+    nowUTC: datetime,
+    reminderHours: float = defaultReminderHours,
+) -> tuple[str | None, str]:
+    """
+    Decides whether to send an ALERT, RECOVERED, or no email (prevents inbox spam).
+    Returns (eventType: 'ALERT' | 'RECOVERED' | None, reasonText).
+    """
+    prevAlerts = prevState.get("activeAlerts") or {}
+    if currentAlerts:
+        newKeys = set(currentAlerts.keys()) - set(prevAlerts.keys())
+        if newKeys:
+            return "ALERT", f"New alert(s): {', '.join(sorted(newKeys))}"
+
+        lastSentRaw = prevState.get("lastAlertSentAt")
+        if not lastSentRaw:
+            return "ALERT", "Initial alert notification"
+        try:
+            lastSentDT = datetime.fromisoformat(lastSentRaw)
+            if lastSentDT.tzinfo is None:
+                lastSentDT = lastSentDT.replace(tzinfo=timezone.utc)
+            hoursSinceLast = (nowUTC - lastSentDT).total_seconds() / 3600.0
+            if hoursSinceLast >= reminderHours:
+                return "ALERT", f"Ongoing alert reminder ({hoursSinceLast:.1f}h since last email)"
+        except ValueError:
+            return "ALERT", "Invalid prior timestamp"
+        return None, "Alert already active within cooldown window"
+
+    if prevAlerts:
+        return "RECOVERED", "All previously failing checks are now healthy"
+    return None, "All checks healthy"
+
+
+def sendAlertEmail(subjectText: str, bodyText: str) -> None:
+    """Sends a plain-text alert email via SMTP (supports STARTTLS 587 and SSL 465)."""
+    smtpHost = os.getenv("ALERT_SMTP_HOST", "smtp.gmail.com").strip()
+    smtpPort = int(os.getenv("ALERT_SMTP_PORT", "587").strip() or "587")
+    smtpUser = os.getenv("ALERT_SMTP_USER", "").strip()
+    # Gmail displays 16-char App Passwords with spaces; strip whitespace safely
+    smtpPassword = os.getenv("ALERT_SMTP_PASSWORD", "").replace(" ", "").strip()
+    emailFrom = os.getenv("ALERT_EMAIL_FROM", smtpUser).strip() or smtpUser
+    rawRecipients = os.getenv("ALERT_EMAIL_TO", smtpUser).strip() or smtpUser
+    recipients = [addr.strip() for addr in rawRecipients.split(",") if addr.strip()]
+
+    if not smtpHost or not smtpUser or not smtpPassword or not recipients:
+        raise RuntimeError(
+            "Missing SMTP settings in .env. Required: ALERT_SMTP_USER, ALERT_SMTP_PASSWORD "
+            "(and optional ALERT_SMTP_HOST, ALERT_SMTP_PORT, ALERT_EMAIL_TO)."
+        )
+
+    msg = EmailMessage()
+    msg["Subject"] = subjectText
+    msg["From"] = emailFrom
+    msg["To"] = ", ".join(recipients)
+    msg.set_content(bodyText)
+
+    if smtpPort == 465:
+        with smtplib.SMTP_SSL(smtpHost, smtpPort, timeout=15) as smtpConn:
+            smtpConn.login(smtpUser, smtpPassword)
+            smtpConn.send_message(msg)
+    else:
+        with smtplib.SMTP(smtpHost, smtpPort, timeout=15) as smtpConn:
+            smtpConn.ehlo()
+            smtpConn.starttls()
+            smtpConn.ehlo()
+            smtpConn.login(smtpUser, smtpPassword)
+            smtpConn.send_message(msg)
+
+
+def formatReportBody(
+    headline: str,
+    reportRows: list[tuple[str, str]],
+    activeAlerts: dict[str, str],
+    nowUTC: datetime,
+) -> str:
+    hostName = socket.gethostname()
+    lines = [
+        headline,
+        "",
+        f"Host: {hostName}",
+        f"Time: {nowUTC.strftime('%Y-%m-%d %H:%M:%S UTC')}",
+        "",
+    ]
+    if activeAlerts:
+        lines.append("Active Issues:")
+        for errMsg in activeAlerts.values():
+            lines.append(f"  - {errMsg}")
+        lines.append("")
+
+    lines.append("Full Health Snapshot:")
+    for labelText, statusText in reportRows:
+        lines.append(f"  - {labelText}: {statusText}")
+    lines.append("")
+    lines.append("-- Market76.trade Health Watchdog")
+    return "\n".join(lines)
+
+
+def pingOptionalHealthchecks() -> None:
+    """Optional dead-man's-switch heartbeat (e.g. Healthchecks.io) when all checks pass."""
+    pingURL = os.getenv("HEALTHCHECKS_PING_URL", "").strip()
+    if not pingURL:
+        return
+    try:
+        requests.get(pingURL, timeout=8)
+    except requests.RequestException:
+        pass
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Market76.trade Server Health Watchdog (Email Alerts)")
+    parser.add_argument("--dry-run", action="store_true", help="Print health report without sending email or saving state")
+    parser.add_argument("--test-email", action="store_true", help="Send a one-shot test email to verify SMTP settings")
+    args = parser.parse_args()
+
+    nowUTC = datetime.now(timezone.utc)
+    reportRows, activeAlerts = runAllHealthChecks()
+
+    if args.dry_run:
+        print(formatReportBody("Market76.trade Health Watchdog (Dry Run)", reportRows, activeAlerts, nowUTC))
+        return 1 if activeAlerts else 0
+
+    if args.test_email:
+        body = formatReportBody(
+            "This is a test notification from the Market76.trade Health Watchdog. SMTP alerts are configured properly!",
+            reportRows,
+            activeAlerts,
+            nowUTC,
+        )
+        sendAlertEmail("[TEST] Market76.trade Health Watchdog", body)
+        print("Test email sent successfully!")
+        return 0
+
+    reminderHours = _getEnvFloat("WATCHDOG_REMINDER_HOURS", defaultReminderHours)
+    prevState = loadWatchdogState()
+    eventType, _ = shouldSendAlertEmail(prevState, activeAlerts, nowUTC, reminderHours=reminderHours)
+
+    newState = {
+        "activeAlerts": activeAlerts,
+        "lastAlertSentAt": prevState.get("lastAlertSentAt"),
+        "lastCheckedAt": nowUTC.isoformat(),
+    }
+
+    if eventType == "ALERT":
+        subject = f"[ALERT] Market76.trade Server Health Issue ({len(activeAlerts)} active)"
+        body = formatReportBody(
+            "One or more server health checks failed on Market76.trade:",
+            reportRows,
+            activeAlerts,
+            nowUTC,
+        )
+        sendAlertEmail(subject, body)
+        newState["lastAlertSentAt"] = nowUTC.isoformat()
+    elif eventType == "RECOVERED":
+        subject = "[RECOVERED] Market76.trade Server Health OK"
+        body = formatReportBody(
+            "All previously failing health checks on Market76.trade have recovered:",
+            reportRows,
+            {},
+            nowUTC,
+        )
+        sendAlertEmail(subject, body)
+        newState["lastAlertSentAt"] = None
+
+    saveWatchdogState(newState)
+
+    if not activeAlerts:
+        pingOptionalHealthchecks()
+
+    return 1 if activeAlerts else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
