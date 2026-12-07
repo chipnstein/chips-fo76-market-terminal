@@ -1,19 +1,27 @@
 from html import escape
+import json
+from pathlib import Path
 import streamlit as st
 
 from dashboard.icons import buildIconDataURI, getIconSVG
 
+rootDir = Path(__file__).resolve().parent.parent
+seasonsCacheFile = rootDir / "data" / "seasons_calendar.json"
+
 # Modular theme registry driven by CSS custom properties (--m76-*).
-# Adding new base themes (Pip-Boy CRT, Wasteland Industrial) or rotating seasonal
-# themes (e.g. Season 27: You Are S.P.E.C.I.A.L.) later only requires adding a dict entry.
+# Base themes are permanently selectable; seasonal themes are cataloged by Season number
+# so expired seasons stay archived (inactive) for future reuse while the 'seasonal' slot
+# automatically displays the active Fallout 76 Season.
 defaultThemeKey = "vaultTec"
 
 themeRegistry: dict[str, dict[str, str]] = {
     "vaultTec": {
-        "label": "Modern Vault-Tec Terminal",
+        "label": "Modern Vault-Tec",
+        "tagline": "Sleek Vault navy, steel blueprint grid, and Vault-Tec Gold accents.",
         "bgBase": "#0d141c",
         "surface": "#141e29",
         "surfaceAlt": "#192634",
+        "surfaceHover": "#1f3042",
         "border": "#243447",
         "borderHover": "#3a5472",
         "textMain": "#e6edf3",
@@ -23,21 +31,234 @@ themeRegistry: dict[str, dict[str, str]] = {
         "accentInk": "#0d141c",
         "accentSoftBg": "rgba(242, 193, 78, 0.12)",
         "accentSoftBorder": "rgba(242, 193, 78, 0.30)",
+        "accentGlow": "rgba(242, 193, 78, 0.28)",
+        "codeText": "#f6d57a",
+        "headerBg": "rgba(13, 20, 28, 0.94)",
+        "cardBgTop": "rgba(20, 30, 41, 0.96)",
+        "cardBgBottom": "rgba(16, 25, 35, 0.96)",
+        "metricBottom": "#111a24",
+        "expanderBg": "rgba(20, 30, 41, 0.72)",
+        "dialogBgTop": "#162230",
+        "dialogBgBottom": "#101924",
+        "navHoverBg": "rgba(242, 193, 78, 0.06)",
+        "navHoverBorder": "rgba(242, 193, 78, 0.45)",
         "wtsColor": "#38d975",
         "wtbColor": "#4ea8de",
         "linkColor": "#6ec1f7",
         "gridLine": "rgba(78, 168, 222, 0.045)",
         "glowPrimary": "rgba(78, 168, 222, 0.10)",
         "glowAccent": "rgba(242, 193, 78, 0.06)",
+        "logoFilter": "none",
+        "extraCSS": "",
+    },
+    "pipBoy": {
+        "label": "Classic Pip-Boy CRT",
+        "tagline": "Retro RobCo phosphor emerald, subtle CRT scanlines, and glowing terminal borders.",
+        "bgBase": "#07100a",
+        "surface": "#0c1911",
+        "surfaceAlt": "#112418",
+        "surfaceHover": "#173322",
+        "border": "#1d422a",
+        "borderHover": "#327a4b",
+        "textMain": "#d7fbe3",
+        "textMuted": "#76b38b",
+        "accent": "#38e878",
+        "accentHover": "#66ff9c",
+        "accentInk": "#051109",
+        "accentSoftBg": "rgba(56, 232, 120, 0.13)",
+        "accentSoftBorder": "rgba(56, 232, 120, 0.36)",
+        "accentGlow": "rgba(56, 232, 120, 0.32)",
+        "codeText": "#7dffaa",
+        "headerBg": "rgba(7, 16, 10, 0.95)",
+        "cardBgTop": "rgba(12, 25, 17, 0.96)",
+        "cardBgBottom": "rgba(9, 19, 13, 0.96)",
+        "metricBottom": "#09140d",
+        "expanderBg": "rgba(12, 25, 17, 0.78)",
+        "dialogBgTop": "#0f2216",
+        "dialogBgBottom": "#09150d",
+        "navHoverBg": "rgba(56, 232, 120, 0.08)",
+        "navHoverBorder": "rgba(56, 232, 120, 0.50)",
+        "wtsColor": "#4bf58a",
+        "wtbColor": "#53d6c1",
+        "linkColor": "#62f59a",
+        "gridLine": "rgba(56, 232, 120, 0.055)",
+        "glowPrimary": "rgba(56, 232, 120, 0.11)",
+        "glowAccent": "rgba(31, 166, 83, 0.07)",
+        "logoFilter": "hue-rotate(84deg) saturate(1.25) brightness(1.04)",
+        "extraCSS": """
+        /* Subtle RobCo CRT scanlines overlay (pure CSS, zero pointer impact) */
+        .stApp::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.14) 0px,
+                rgba(0, 0, 0, 0.14) 1px,
+                transparent 1px,
+                transparent 4px
+            );
+            opacity: 0.42;
+        }
+        """,
+    },
+    "wasteland": {
+        "label": "Wasteland Industrial",
+        "tagline": "Weathered gunmetal charcoal, rusted Nuka-copper accents, and tarnished brass.",
+        "bgBase": "#131110",
+        "surface": "#1c1917",
+        "surfaceAlt": "#25211e",
+        "surfaceHover": "#302a25",
+        "border": "#3b322b",
+        "borderHover": "#635042",
+        "textMain": "#f0e8e0",
+        "textMuted": "#b09e8f",
+        "accent": "#e07a38",
+        "accentHover": "#f29455",
+        "accentInk": "#130d08",
+        "accentSoftBg": "rgba(224, 122, 56, 0.14)",
+        "accentSoftBorder": "rgba(224, 122, 56, 0.36)",
+        "accentGlow": "rgba(224, 122, 56, 0.30)",
+        "codeText": "#f5b07c",
+        "headerBg": "rgba(19, 17, 16, 0.95)",
+        "cardBgTop": "rgba(28, 25, 23, 0.96)",
+        "cardBgBottom": "rgba(22, 19, 17, 0.96)",
+        "metricBottom": "#171412",
+        "expanderBg": "rgba(28, 25, 23, 0.78)",
+        "dialogBgTop": "#241f1c",
+        "dialogBgBottom": "#181513",
+        "navHoverBg": "rgba(224, 122, 56, 0.08)",
+        "navHoverBorder": "rgba(224, 122, 56, 0.48)",
+        "wtsColor": "#7bc96f",
+        "wtbColor": "#c9a45c",
+        "linkColor": "#f0a268",
+        "gridLine": "rgba(201, 164, 92, 0.045)",
+        "glowPrimary": "rgba(224, 122, 56, 0.10)",
+        "glowAccent": "rgba(201, 164, 92, 0.07)",
+        "logoFilter": "hue-rotate(-18deg) saturate(1.12)",
+        "extraCSS": "",
+    },
+}
+
+# Archived & active seasonal themes keyed by Fallout 76 Season number.
+# When a season concludes, its preset stays archived here (inactive) for future reuse,
+# while users on the 'seasonal' slot automatically receive the active synced season.
+seasonalThemeCatalog: dict[int, dict[str, str]] = {
+    27: {
+        "seasonNumber": "27",
+        "label": "Season 27: You Are S.P.E.C.I.A.L.",
+        "tagline": "Vault-Tec Training Camp — midnight cobalt, sunlit gold, and obstacle-course turf green.",
+        "bgBase": "#0c1726",
+        "surface": "#122238",
+        "surfaceAlt": "#182d49",
+        "surfaceHover": "#203b5e",
+        "border": "#264266",
+        "borderHover": "#436fa6",
+        "textMain": "#eef5ff",
+        "textMuted": "#98b4d8",
+        "accent": "#f7c948",
+        "accentHover": "#ffda6b",
+        "accentInk": "#0b1524",
+        "accentSoftBg": "rgba(247, 201, 72, 0.14)",
+        "accentSoftBorder": "rgba(247, 201, 72, 0.36)",
+        "accentGlow": "rgba(247, 201, 72, 0.30)",
+        "codeText": "#ffe07d",
+        "headerBg": "rgba(12, 23, 38, 0.94)",
+        "cardBgTop": "rgba(18, 34, 56, 0.96)",
+        "cardBgBottom": "rgba(14, 27, 45, 0.96)",
+        "metricBottom": "#0f1d30",
+        "expanderBg": "rgba(18, 34, 56, 0.76)",
+        "dialogBgTop": "#162a45",
+        "dialogBgBottom": "#0f1e33",
+        "navHoverBg": "rgba(74, 222, 128, 0.08)",
+        "navHoverBorder": "rgba(247, 201, 72, 0.52)",
+        "wtsColor": "#4ade80",
+        "wtbColor": "#4f9cf9",
+        "linkColor": "#7bb6ff",
+        "gridLine": "rgba(79, 156, 249, 0.055)",
+        "glowPrimary": "rgba(79, 156, 249, 0.14)",
+        "glowAccent": "rgba(74, 222, 128, 0.08)",
+        "logoFilter": "saturate(1.12)",
+        "extraCSS": "",
     },
 }
 
 
-def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
-    """Generates pure-CSS custom properties and polished Vault-Tec component rules."""
-    tokens = themeRegistry.get(themeKey, themeRegistry[defaultThemeKey])
+def getActiveSeasonInfo() -> tuple[int, str]:
+    """Reads the live Fallout 76 season number & title from data/seasons_calendar.json."""
+    latestSeasonNum = max(seasonalThemeCatalog.keys())
+    fallbackTitle = seasonalThemeCatalog[latestSeasonNum]["label"]
+    if not seasonsCacheFile.exists():
+        return latestSeasonNum, fallbackTitle
+    try:
+        payload = json.loads(seasonsCacheFile.read_text(encoding="utf-8"))
+        seasonObj = payload.get("season") or {}
+        rawNum = seasonObj.get("season_number")
+        resolvedNum = int(rawNum) if rawNum is not None else latestSeasonNum
+        resolvedTitle = str(seasonObj.get("title") or "").strip() or fallbackTitle
+        return resolvedNum, resolvedTitle
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return latestSeasonNum, fallbackTitle
 
-    # Pre-encoded duotone Fallout SVG data-URIs for top-nav tabs, buttons & platform controls
+
+def resolveThemeTokens(themeKey: str = defaultThemeKey) -> dict[str, str]:
+    """Resolves CSS tokens for any base theme or the auto-rotating 'seasonal' slot."""
+    if themeKey == "seasonal":
+        liveSeasonNum, liveTitle = getActiveSeasonInfo()
+        if liveSeasonNum in seasonalThemeCatalog:
+            return dict(seasonalThemeCatalog[liveSeasonNum])
+        latestPreset = dict(seasonalThemeCatalog[max(seasonalThemeCatalog.keys())])
+        latestPreset["label"] = liveTitle
+        return latestPreset
+    return dict(themeRegistry.get(themeKey, themeRegistry[defaultThemeKey]))
+
+
+def listSelectableThemes() -> list[dict]:
+    """Returns the 3 base themes + the single currently active Seasonal slot for the Theme Picker."""
+    liveSeasonNum, liveSeasonTitle = getActiveSeasonInfo()
+    seasonalTokens = resolveThemeTokens("seasonal")
+    seasonalLabel = (
+        seasonalTokens["label"]
+        if liveSeasonNum in seasonalThemeCatalog
+        else f"{liveSeasonTitle} (Seasonal)"
+    )
+
+    entries: list[dict] = []
+    for baseKey in ("vaultTec", "pipBoy", "wasteland"):
+        t = themeRegistry[baseKey]
+        entries.append(
+            {
+                "key": baseKey,
+                "label": t["label"],
+                "tagline": t["tagline"],
+                "isSeasonal": False,
+                "swatches": [t["bgBase"], t["surface"], t["accent"], t["wtbColor"]],
+            }
+        )
+    entries.append(
+        {
+            "key": "seasonal",
+            "label": seasonalLabel,
+            "tagline": seasonalTokens["tagline"],
+            "isSeasonal": True,
+            "swatches": [
+                seasonalTokens["bgBase"],
+                seasonalTokens["surface"],
+                seasonalTokens["accent"],
+                seasonalTokens["wtsColor"],
+            ],
+        }
+    )
+    return entries
+
+
+def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
+    """Generates pure-CSS custom properties and themed Vault-Tec component rules."""
+    tokens = resolveThemeTokens(themeKey)
+
+    # Pre-encoded duotone Fallout SVG data-URIs recolored automatically for the active theme
     icoTrading = buildIconDataURI("trading", themeKey)
     icoListing = buildIconDataURI("listing", themeKey)
     icoMinerva = buildIconDataURI("minerva", themeKey)
@@ -47,6 +268,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
     icoDisclaimer = buildIconDataURI("disclaimer", themeKey)
     icoProfile = buildIconDataURI("profile", themeKey)
     icoDonate = buildIconDataURI("donate", themeKey)
+    icoTheme = buildIconDataURI("theme", themeKey)
     icoPC = buildIconDataURI("pc", themeKey)
     icoPS = buildIconDataURI("ps", themeKey)
     icoXB = buildIconDataURI("xb", themeKey)
@@ -57,6 +279,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         --m76-bg: {tokens['bgBase']};
         --m76-surface: {tokens['surface']};
         --m76-surface-alt: {tokens['surfaceAlt']};
+        --m76-surface-hover: {tokens['surfaceHover']};
         --m76-border: {tokens['border']};
         --m76-border-hover: {tokens['borderHover']};
         --m76-text: {tokens['textMain']};
@@ -66,6 +289,17 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         --m76-accent-ink: {tokens['accentInk']};
         --m76-accent-soft-bg: {tokens['accentSoftBg']};
         --m76-accent-soft-border: {tokens['accentSoftBorder']};
+        --m76-accent-glow: {tokens['accentGlow']};
+        --m76-code-text: {tokens['codeText']};
+        --m76-header-bg: {tokens['headerBg']};
+        --m76-card-bg-top: {tokens['cardBgTop']};
+        --m76-card-bg-bottom: {tokens['cardBgBottom']};
+        --m76-metric-bottom: {tokens['metricBottom']};
+        --m76-expander-bg: {tokens['expanderBg']};
+        --m76-dialog-top: {tokens['dialogBgTop']};
+        --m76-dialog-bottom: {tokens['dialogBgBottom']};
+        --m76-nav-hover-bg: {tokens['navHoverBg']};
+        --m76-nav-hover-border: {tokens['navHoverBorder']};
         --m76-wts: {tokens['wtsColor']};
         --m76-wtb: {tokens['wtbColor']};
         --m76-link: {tokens['linkColor']};
@@ -74,9 +308,10 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         --m76-glow-accent: {tokens['glowAccent']};
     }}
 
-    /* Subtle Vault-Tec radial spotlight + faint architectural blueprint grid */
+    /* Subtle radial spotlight + faint architectural blueprint grid */
     .stApp {{
         background-color: var(--m76-bg);
+        color: var(--m76-text);
         background-image:
             radial-gradient(ellipse 80% 45% at 50% -10%, var(--m76-glow-primary), transparent 70%),
             radial-gradient(ellipse 45% 35% at 88% 8%, var(--m76-glow-accent), transparent 65%),
@@ -86,9 +321,9 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         background-attachment: fixed;
     }}
 
-    /* Sleek frosted top navigation bar with Vault-Tec Gold active underline */
+    /* Sleek frosted top navigation bar with active theme underline */
     header[data-testid="stHeader"] {{
-        background: rgba(13, 20, 28, 0.94) !important;
+        background: var(--m76-header-bg) !important;
         backdrop-filter: blur(10px);
         border-bottom: 1px solid var(--m76-border);
         min-height: 4.35rem !important;
@@ -106,9 +341,73 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         max-width: 23.5rem !important;
         object-fit: contain;
         margin-right: 0.9rem;
+        filter: {tokens['logoFilter']} !important;
     }}
 
-    /* Top navigation tabs: larger desktop sizing with Vault-Tec Gold active underline */
+    /* Fixed top-right Theme Switcher button anchored cleanly inside the navbar left of the ⋮ menu */
+    .st-key-btnTopNavTheme {{
+        position: fixed !important;
+        top: 0.72rem;
+        right: 3.45rem;
+        z-index: 999995;
+        width: auto !important;
+    }}
+
+    .st-key-btnTopNavTheme button {{
+        background-color: var(--m76-surface) !important;
+        border: 1px solid var(--m76-border) !important;
+        color: var(--m76-text) !important;
+        border-radius: 999px !important;
+        padding: 0.34rem 0.82rem !important;
+        min-height: 2.15rem !important;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }}
+
+    .st-key-btnTopNavTheme button:hover {{
+        border-color: var(--m76-accent) !important;
+        background-color: var(--m76-surface-hover) !important;
+    }}
+
+    .st-key-btnTopNavTheme button [data-testid="stMarkdownContainer"] p,
+    .st-key-btnSidebarTheme button [data-testid="stMarkdownContainer"] p {{
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.42rem;
+        font-size: 0.92rem !important;
+        font-weight: 600 !important;
+    }}
+
+    .st-key-btnTopNavTheme button [data-testid="stMarkdownContainer"] p::before,
+    .st-key-btnSidebarTheme button [data-testid="stMarkdownContainer"] p::before {{
+        content: "";
+        display: inline-block;
+        width: 1.18rem;
+        height: 1.18rem;
+        flex-shrink: 0;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+        background-image: {icoTheme};
+    }}
+
+    /* Theme swatch dots inside the Choose Terminal Theme modal */
+    .m76-theme-swatches {{
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        margin-bottom: 0.35rem;
+    }}
+
+    .m76-swatch-dot {{
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        display: inline-block;
+    }}
+
+    /* Top navigation tabs: larger desktop sizing with active accent underline */
     header[data-testid="stHeader"] nav a,
     header[data-testid="stHeader"] [data-testid="stTopNavLink"] {{
         background: transparent !important;
@@ -129,8 +428,8 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
     header[data-testid="stHeader"] nav a:hover,
     header[data-testid="stHeader"] [data-testid="stTopNavLink"]:hover {{
         color: var(--m76-text) !important;
-        background: rgba(242, 193, 78, 0.06) !important;
-        border-bottom-color: rgba(242, 193, 78, 0.45) !important;
+        background: var(--m76-nav-hover-bg) !important;
+        border-bottom-color: var(--m76-nav-hover-border) !important;
     }}
 
     header[data-testid="stHeader"] nav a[aria-current="page"],
@@ -151,7 +450,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
 
     header[data-testid="stHeader"] [data-testid="stTopNavSection"] button:hover {{
         color: var(--m76-text) !important;
-        background: rgba(242, 193, 78, 0.06) !important;
+        background: var(--m76-nav-hover-bg) !important;
     }}
 
     /* Segmented controls (PC | PS | XB, Active | Archived): solid Vault-Tec Gold active pill */
@@ -290,6 +589,19 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
     a[href$="/disclaimer"]::before,
     .st-key-footerLinkDisclaimer a::before {{
         background-image: {icoDisclaimer};
+    }}
+
+    /* Align footer st.page_link items flush-left with uniform icon gap matching Brand & Bug Report */
+    .st-key-footerLinkAbout a,
+    .st-key-footerLinkDisclaimer a {{
+        padding-left: 0 !important;
+        gap: 0.45rem !important;
+        align-items: center !important;
+    }}
+
+    .st-key-footerLinkAbout a::before,
+    .st-key-footerLinkDisclaimer a::before {{
+        margin-right: 0 !important;
     }}
 
     /* Keyed Streamlit buttons with custom duotone SVGs centered right beside button text */
@@ -440,7 +752,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
 
     /* Elevated card surfaces for bordered containers (Header, Listings, Minerva, About) */
     [data-testid="stVerticalBlockBorderWrapper"] {{
-        background: linear-gradient(180deg, rgba(20, 30, 41, 0.96) 0%, rgba(16, 25, 35, 0.96) 100%);
+        background: linear-gradient(180deg, var(--m76-card-bg-top) 0%, var(--m76-card-bg-bottom) 100%);
         border: 1px solid var(--m76-border) !important;
         border-radius: 12px !important;
         box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
@@ -453,25 +765,25 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
 
     /* KPI metric cards with semantic top-border accents & tabular figures */
     [data-testid="stMetric"] {{
-        background: linear-gradient(180deg, var(--m76-surface) 0%, #111a24 100%);
+        background: linear-gradient(180deg, var(--m76-surface) 0%, var(--m76-metric-bottom) 100%);
         border: 1px solid var(--m76-border);
-        border-top: 2px solid rgba(148, 167, 188, 0.45);
+        border-top: 2px solid var(--m76-border-hover);
         border-radius: 10px;
         padding: 0.85rem 1rem;
         box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22);
     }}
 
-    /* Semantic column accents on 4-card KPI strips (Buy=Blue, Sell=Green, Ratio=Gold) */
+    /* Semantic column accents on 4-card KPI strips */
     [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2) [data-testid="stMetric"] {{
-        border-top-color: rgba(78, 168, 222, 0.72);
+        border-top-color: var(--m76-wtb);
     }}
 
     [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(3) [data-testid="stMetric"] {{
-        border-top-color: rgba(56, 217, 117, 0.72);
+        border-top-color: var(--m76-wts);
     }}
 
     [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(4) [data-testid="stMetric"] {{
-        border-top-color: rgba(242, 193, 78, 0.78);
+        border-top-color: var(--m76-accent);
     }}
 
     [data-testid="stMetricLabel"] {{
@@ -504,7 +816,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         background-color: var(--m76-accent-hover) !important;
         border-color: var(--m76-accent-hover) !important;
         color: var(--m76-accent-ink) !important;
-        box-shadow: 0 0 14px rgba(242, 193, 78, 0.28);
+        box-shadow: 0 0 14px var(--m76-accent-glow);
     }}
 
     button[kind="primary"] p,
@@ -514,7 +826,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         font-weight: 600 !important;
     }}
 
-    /* Secondary buttons with crisp steel-blue framing and subtle gold hover border */
+    /* Secondary buttons with crisp framing and subtle accent hover border */
     button[kind="secondary"],
     [data-testid="stBaseButton-secondary"],
     [data-testid="stLinkButton"] a[kind="secondary"] {{
@@ -529,13 +841,13 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
     [data-testid="stBaseButton-secondary"]:hover,
     [data-testid="stLinkButton"] a[kind="secondary"]:hover {{
         border-color: var(--m76-accent) !important;
-        background-color: #1f3042 !important;
+        background-color: var(--m76-surface-hover) !important;
     }}
 
     /* Inline code chips — elevates Nuke Codes (Alpha/Bravo/Charlie) & version tags */
     code {{
         background-color: var(--m76-accent-soft-bg) !important;
-        color: #f6d57a !important;
+        color: var(--m76-code-text) !important;
         border: 1px solid var(--m76-accent-soft-border);
         border-radius: 6px !important;
         padding: 0.12rem 0.42rem !important;
@@ -551,14 +863,14 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
     }}
 
     [data-testid="stExpander"] {{
-        background-color: rgba(20, 30, 41, 0.72);
+        background-color: var(--m76-expander-bg);
         border: 1px solid var(--m76-border) !important;
         border-radius: 10px !important;
     }}
 
     /* Polished modals / dialogs */
     [data-testid="stDialog"] [role="dialog"] {{
-        background: linear-gradient(180deg, #162230 0%, #101924 100%) !important;
+        background: linear-gradient(180deg, var(--m76-dialog-top) 0%, var(--m76-dialog-bottom) 100%) !important;
         border: 1px solid var(--m76-border-hover) !important;
         border-radius: 14px !important;
         box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55) !important;
@@ -674,7 +986,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
 
     .m76-nuke-code-chip {{
         background-color: var(--m76-accent-soft-bg);
-        color: #f6d57a;
+        color: var(--m76-code-text);
         border: 1px solid var(--m76-accent-soft-border);
         border-radius: 6px;
         padding: 0.14rem 0.48rem;
@@ -836,6 +1148,25 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
             height: 3.05rem !important;
             max-width: 27.5rem !important;
             margin-right: 1.15rem;
+        }}
+
+        .st-key-btnTopNavTheme {{
+            top: 1.05rem;
+            right: 3.8rem;
+        }}
+
+        .st-key-btnTopNavTheme button {{
+            padding: 0.45rem 1.05rem !important;
+            min-height: 2.65rem !important;
+        }}
+
+        .st-key-btnTopNavTheme button [data-testid="stMarkdownContainer"] p {{
+            font-size: 1.06rem !important;
+        }}
+
+        .st-key-btnTopNavTheme button [data-testid="stMarkdownContainer"] p::before {{
+            width: 1.48rem;
+            height: 1.48rem;
         }}
 
         header[data-testid="stHeader"] nav a,
@@ -1041,6 +1372,11 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
             max-width: min(15.8rem, calc(100vw - 6.5rem)) !important;
         }}
 
+        /* Mobile uses the clean sidebar nav drawer button; hide desktop overlay on narrow viewports */
+        .st-key-btnTopNavTheme {{
+            display: none !important;
+        }}
+
         .m76-desktop-only {{
             display: none !important;
         }}
@@ -1135,6 +1471,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
             padding: 0.65rem 0.8rem;
         }}
     }}
+    {tokens.get('extraCSS', '')}
     </style>
     """
 
@@ -1155,7 +1492,7 @@ def buildPillHTML(labelText: str, variant: str = "platform") -> str:
     return f"<span class='m76-pill m76-pill-{safeVariant}'>{escape(str(labelText))}</span>"
 
 
-def buildPlatformPillHTML(platformCode: str, themeKey: str = defaultThemeKey) -> str:
+def buildPlatformPillHTML(platformCode: str, themeKey: str | None = None) -> str:
     """Returns a color-coded Platform pill with its custom PC / PS / XB duotone SVG icon."""
     codeUpper = str(platformCode or "").strip().upper()
     platformStyleMap = {

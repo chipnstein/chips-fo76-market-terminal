@@ -2,6 +2,20 @@
 
 All notable changes to the **FO76 Market Terminal** (`market76.trade`) are documented here.
 
+## [1.9.0] - 2026-12-07
+
+### Added
+- **Multi-Theme Switcher & Auto-Rotating Seasonal Theme Engine (`dashboard/theme.py`, `dashboard/icons.py`, `dashboard/auth.py`, `dashboard/layout.py`):**
+  - Added cookie-persisted theme switching (`market76_theme`, 1-year functional cookie via native `st.components.v2` bridge; defaults to **Modern Vault-Tec** for first-time visitors).
+  - Implemented **3 permanent base themes** (**Modern Vault-Tec**, **Classic Pip-Boy CRT** with pure-CSS CRT scanlines and phosphor-green logo tint, **Wasteland Industrial**) plus an **auto-rotating 4th Seasonal slot** (`seasonalThemeCatalog`, currently **Season 27: You Are S.P.E.C.I.A.L.**, preserving inactive prior seasons cleanly for future reuse).
+  - Automatically recolors all **16 custom duotone Fallout SVGs** (including the new Vault-Tec palette dial icon) when switching themes.
+  - Added a 2×2 **Choose Terminal Theme** modal accessible from a sleek top-right navbar pill on **Desktop** and cleanly inside the pull-out navigation drawer (`>>`) on **Mobile**.
+
+### Changed
+- Updated Essential Cookie Notice and **Disclaimer & T&Cs** to transparently document the `market76_theme` functional cookie.
+- Aligned footer **About & Credits** and **Disclaimer & T&Cs** links flush-left with uniform icon spacing on both desktop and mobile.
+- Bumped Global Footer version to `v1.9.0`.
+
 ## [1.8.2] - 2026-12-07
 
 ### Added

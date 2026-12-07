@@ -1,11 +1,16 @@
 from html import escape
+import json
+from pathlib import Path
 from urllib.parse import quote
 
 import streamlit as st
 
+rootDir = Path(__file__).resolve().parent.parent
+seasonsCacheFile = rootDir / "data" / "seasons_calendar.json"
+
 # Theme-proof duotone icon palette registry.
-# Adding new themes (Pip-Boy CRT, Wasteland Industrial, seasonal themes) automatically
-# recolors all 12 Fallout SVGs with zero redrawing.
+# Base themes remain permanently available; seasonal palettes are archived by season number
+# so inactive seasons stay preserved for future reuse while the active 'seasonal' slot auto-rotates.
 defaultIconThemeKey = "vaultTec"
 
 iconPaletteRegistry: dict[str, dict[str, str]] = {
@@ -13,10 +18,67 @@ iconPaletteRegistry: dict[str, dict[str, str]] = {
         "primary": "#f2c14e",      # Vault-Tec Gold
         "primarySoft": "#ffd97d",  # Highlight gold bevel
         "secondary": "#4ea8de",    # Vault Blue steel/blueprint accent
-        "green": "#38d975",        # Pip-Boy green accent (Plans cover / live pulse)
+        "green": "#38d975",        # Pip-Boy green accent
         "surface": "#0d141c",      # Deep Vault navy cutout fill
     },
+    "pipBoy": {
+        "primary": "#38e878",      # Classic Pip-Boy phosphor emerald
+        "primarySoft": "#7effad",  # Bright CRT highlight
+        "secondary": "#1fa653",    # Deeper phosphor green accent
+        "green": "#6dff9e",        # Glowing CRT pulse
+        "surface": "#07100a",      # Deep CRT black-green cutout
+    },
+    "wasteland": {
+        "primary": "#e07a38",      # Rusted Nuka-copper / industrial orange
+        "primarySoft": "#f2aa6b",  # Warm brass highlight
+        "secondary": "#c9a45c",    # Tarnished brass / weathered steel
+        "green": "#84b86a",        # Muted wasteland olive-green
+        "surface": "#131110",      # Charcoal gunmetal cutout
+    },
 }
+
+# Archived & active seasonal duotone icon palettes indexed by Fallout 76 Season number.
+# When a season ends, its palette remains archived here (inactive) for potential reuse.
+seasonalIconPaletteCatalog: dict[int, dict[str, str]] = {
+    27: {
+        "primary": "#f7c948",      # Season 27 S.P.E.C.I.A.L. sunlit athletic gold
+        "primarySoft": "#ffe184",  # Bright gold highlight
+        "secondary": "#4f9cf9",    # Vibrant Vault-suit training cobalt
+        "green": "#4ade80",        # Fresh obstacle-course turf green
+        "surface": "#0c1726",      # Midnight Vault training blue cutout
+    },
+}
+
+
+def _getSyncedSeasonNumber() -> int | None:
+    """Reads the currently synced Fallout 76 season number from data/seasons_calendar.json."""
+    if not seasonsCacheFile.exists():
+        return None
+    try:
+        payload = json.loads(seasonsCacheFile.read_text(encoding="utf-8"))
+        rawNum = (payload.get("season") or {}).get("season_number")
+        return int(rawNum) if rawNum is not None else None
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+
+def _resolveCurrentThemeKey(explicitThemeKey: str | None) -> str:
+    if explicitThemeKey:
+        return explicitThemeKey
+    sessionKey = st.session_state.get("activeThemeKey")
+    return str(sessionKey) if sessionKey else defaultIconThemeKey
+
+
+def resolveIconPalette(themeKey: str | None = None) -> dict[str, str]:
+    """Resolves the duotone icon color palette for base themes or the active seasonal slot."""
+    activeKey = _resolveCurrentThemeKey(themeKey)
+    if activeKey == "seasonal":
+        seasonNum = _getSyncedSeasonNumber()
+        if seasonNum in seasonalIconPaletteCatalog:
+            return seasonalIconPaletteCatalog[seasonNum]
+        latestDefinedSeason = max(seasonalIconPaletteCatalog.keys())
+        return seasonalIconPaletteCatalog[latestDefinedSeason]
+    return iconPaletteRegistry.get(activeKey, iconPaletteRegistry[defaultIconThemeKey])
 
 
 # All icons share a crisp 24x24 vector grid so they stay razor-sharp from 18px tabs to 34px titles.
@@ -210,20 +272,30 @@ iconTemplates: dict[str, str] = {
         '<path d="M6.2 17.6c1.5-2.6 3.5-4.7 5.8-6.4 2.3 1.7 4.3 3.8 5.8 6.4" '
         'fill="none" stroke="#52ee8d" stroke-width="1.8" stroke-linecap="round"/>'
     ),
+    # 16. Theme Switcher — Vault-Tec Terminal Palette Swatch Dial
+    "theme": (
+        '<path d="M12 2.4c-5.4 0-9.6 4-9.6 9.1 0 4.6 3.5 8.1 8 8.1h1.5c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3'
+        '-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h1.9c2.7 0 4.8-2.1 4.8-4.8C21.6 5.6 17.3 2.4 12 2.4Z" '
+        'fill="{surface}" stroke="{primary}" stroke-width="1.65" stroke-linejoin="round"/>'
+        '<circle cx="7.4" cy="10.4" r="1.45" fill="{primary}"/>'
+        '<circle cx="10.8" cy="6.8" r="1.45" fill="{secondary}"/>'
+        '<circle cx="15.4" cy="7.4" r="1.45" fill="{green}"/>'
+        '<circle cx="17.2" cy="11.2" r="1.3" fill="{primarySoft}"/>'
+    ),
 }
 
 
 def getIconSVG(
     iconName: str,
     size: int = 20,
-    themeKey: str = defaultIconThemeKey,
+    themeKey: str | None = None,
     extraClass: str = "",
 ) -> str:
     """Returns a crisp inline duotone Fallout <svg> string sized to size x size px."""
     bodyTemplate = iconTemplates.get(iconName)
     if not bodyTemplate:
         return ""
-    palette = iconPaletteRegistry.get(themeKey, iconPaletteRegistry[defaultIconThemeKey])
+    palette = resolveIconPalette(themeKey)
     svgBody = bodyTemplate.format(**palette)
     clsAttr = f"m76-icon {extraClass}".strip()
     return (
@@ -233,7 +305,7 @@ def getIconSVG(
     )
 
 
-def buildIconDataURI(iconName: str, themeKey: str = defaultIconThemeKey) -> str:
+def buildIconDataURI(iconName: str, themeKey: str | None = None) -> str:
     """Encodes a duotone SVG icon as a lightweight CSS url('data:image/svg+xml,...') string."""
     rawSVG = getIconSVG(iconName, size=24, themeKey=themeKey)
     if not rawSVG:
@@ -246,9 +318,9 @@ def renderPageHeading(
     iconName: str,
     titleText: str,
     subtitleText: str | None = None,
-    themeKey: str = defaultIconThemeKey,
+    themeKey: str | None = None,
 ) -> None:
-    """Renders a bold Vault-Tec page title paired with a crisp 32px duotone Fallout icon."""
+    """Renders a bold Vault-Tec page title paired with a crisp 34px duotone Fallout icon."""
     iconHTML = getIconSVG(iconName, size=34, themeKey=themeKey, extraClass="m76-title-icon")
     st.markdown(
         f"<h1 class='m76-page-heading'>{iconHTML}<span>{escape(titleText)}</span></h1>",

@@ -9,11 +9,17 @@ from collectors.sync_nuke_codes import (
     getNextNukeResetUTC,
     loadNukeCodes,
 )
-from dashboard.auth import acknowledgeEssentialCookies, hasAcknowledgedCookies
+from dashboard.auth import (
+    acknowledgeEssentialCookies,
+    getActiveThemeKey,
+    hasAcknowledgedCookies,
+    setActiveThemeKey,
+)
 from dashboard.icons import getIconSVG
+from dashboard.theme import buildPillHTML, isMobileRequest, listSelectableThemes
 from utils.minerva_schedule import formatDurationCountdown, getMinervaStatus
 
-appVersion = "v1.8.1"
+appVersion = "v1.9.0"
 defaultGitHubRepoURL = "https://github.com/chipnstein/chips-fo76-market-terminal"
 defaultBugReportURL = f"{defaultGitHubRepoURL}/issues"
 
@@ -31,6 +37,7 @@ def essentialCookieDialog() -> None:
     )
     st.markdown(
         "- **`market76_session`** — keeps you signed in across page refreshes and server restarts.\n"
+        "- **`market76_theme`** — remembers your selected visual theme preference.\n"
         "- **`market76_cookie_ack`** — remembers that you acknowledged this notice."
     )
     st.caption(
@@ -55,6 +62,91 @@ def donationPlaceholderDialog() -> None:
     )
     if st.button("Got it!", type="primary", width="stretch", key="btnCloseDonatePlaceholder"):
         st.rerun()
+
+
+@st.dialog("Choose Terminal Theme", width="medium")
+def themePickerDialog() -> None:
+    """Interactive 2x2 theme selector modal (3 permanent base themes + auto-rotating seasonal slot)."""
+    currentThemeKey = getActiveThemeKey()
+    selectableThemes = listSelectableThemes()
+
+    st.caption(
+        "Pick your preferred Fallout 76 terminal look. Saved in a functional cookie across visits."
+    )
+
+    for rowStart in range(0, len(selectableThemes), 2):
+        rowCols = st.columns(2)
+        for colIdx, themeItem in enumerate(selectableThemes[rowStart : rowStart + 2]):
+            tKey = themeItem["key"]
+            isCurrent = tKey == currentThemeKey
+            swatchesHTML = "".join(
+                f"<span class='m76-swatch-dot' style='background:{escape(hexColor)};'></span>"
+                for hexColor in themeItem["swatches"]
+            )
+            badgesHTML = ""
+            if themeItem["isSeasonal"]:
+                badgesHTML += buildPillHTML("★ SEASONAL", "bundle") + " "
+            if isCurrent:
+                badgesHTML += buildPillHTML("✓ ACTIVE", "completed")
+
+            with rowCols[colIdx]:
+                with st.container(border=True):
+                    st.markdown(
+                        f"<div class='m76-theme-swatches'>{swatchesHTML}</div>"
+                        f"<div style='margin-bottom:0.35rem;'>{badgesHTML}</div>"
+                        f"<div style='font-weight:700; font-size:1.02rem; margin-bottom:0.2rem;'>"
+                        f"{escape(themeItem['label'])}</div>"
+                        f"<div style='opacity:0.78; font-size:0.84rem; min-height:2.6rem; margin-bottom:0.55rem;'>"
+                        f"{escape(themeItem['tagline'])}</div>",
+                        unsafe_allow_html=True,
+                    )
+                    if isCurrent:
+                        st.button(
+                            "Active Theme",
+                            disabled=True,
+                            width="stretch",
+                            key=f"btnThemeActive_{tKey}",
+                        )
+                    else:
+                        if st.button(
+                            "Apply Theme",
+                            type="primary",
+                            width="stretch",
+                            key=f"btnThemeApply_{tKey}",
+                        ):
+                            setActiveThemeKey(tKey)
+                            st.toast(f"Theme switched to {themeItem['label']}!")
+                            st.rerun()
+
+    st.caption(
+        "★ The Seasonal slot automatically updates to the newest Fallout 76 Season when a season changes."
+    )
+
+
+def renderTopNavThemeButton() -> None:
+    """
+    Renders the Theme Switcher button cleanly per form factor:
+    - Desktop: fixed pill in the top-right of the frosted navbar (left of ⋮).
+    - Mobile: placed inside the pull-out navigation drawer (st.sidebar) so the narrow
+      mobile header stays 100% clear with zero overlap on the logo or >> menu arrows.
+    """
+    if isMobileRequest():
+        with st.sidebar:
+            st.divider()
+            if st.button(
+                "Theme",
+                width="stretch",
+                help="Switch terminal theme (Vault-Tec, Pip-Boy CRT, Wasteland, or Seasonal)",
+                key="btnSidebarTheme",
+            ):
+                themePickerDialog()
+    else:
+        if st.button(
+            "Theme",
+            help="Switch terminal theme (Vault-Tec, Pip-Boy CRT, Wasteland, or Seasonal)",
+            key="btnTopNavTheme",
+        ):
+            themePickerDialog()
 
 
 def renderCookieNoticeIfNeeded() -> None:

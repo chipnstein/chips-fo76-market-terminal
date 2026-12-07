@@ -8,11 +8,12 @@ if str(ROOT_DIR) not in sys.path:
 
 from dotenv import load_dotenv
 import streamlit as st
-from dashboard.auth import handleAuthSession, isApproverUser
+from dashboard.auth import getActiveThemeKey, handleAuthSession, isApproverUser
 from dashboard.layout import (
     renderCookieNoticeIfNeeded,
     renderGlobalFooter,
     renderGlobalHeader,
+    renderTopNavThemeButton,
 )
 from dashboard.theme import applyActiveTheme
 from database.listings_db import ListingsDB
@@ -29,7 +30,8 @@ st.set_page_config(
 )
 
 st.logo(logoSVGPath, size="large")
-applyActiveTheme()
+activeThemeKey = getActiveThemeKey()
+applyActiveTheme(activeThemeKey)
 
 # Restore persistent signed-cookie session or complete incoming OAuth2 redirect across all pages
 currentUser = handleAuthSession()
@@ -109,4 +111,5 @@ if showListingsPage and st.session_state.pop("routeToListingAfterAuth", False):
 renderCookieNoticeIfNeeded()
 renderGlobalHeader()
 pg.run()
+renderTopNavThemeButton()
 renderGlobalFooter(creditsPage=aboutPage, disclaimerPage=disclaimerPage)

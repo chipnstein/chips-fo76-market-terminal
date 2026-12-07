@@ -13,10 +13,13 @@ from database.listings_db import ListingsDB
 DISCORD_API = "https://discord.com/api/v10"
 sessionCookieName = "market76_session"
 cookieAckName = "market76_cookie_ack"
+themeCookieName = "market76_theme"
 sessionTTLDays = 30
 sessionMaxAgeSeconds = sessionTTLDays * 86400
 cookieAckMaxAgeSeconds = 365 * 86400
+themeCookieMaxAgeSeconds = 365 * 86400
 oauthStateTTLSeconds = 900  # 15 minutes
+validThemeKeys = ("vaultTec", "pipBoy", "wasteland", "seasonal")
 
 
 def isInviteGateEnabled() -> bool:
@@ -237,6 +240,40 @@ def acknowledgeEssentialCookies() -> None:
             "maxAge": cookieAckMaxAgeSeconds,
         }
     )
+
+
+def getActiveThemeKey() -> str:
+    """
+    Returns the visitor's active theme key ('vaultTec', 'pipBoy', 'wasteland', or 'seasonal').
+    Defaults to 'vaultTec' for first-time visitors; restores smoothly from market76_theme cookie.
+    """
+    sessionChoice = st.session_state.get("activeThemeKey")
+    if sessionChoice in validThemeKeys:
+        return str(sessionChoice)
+    try:
+        cookieChoice = str(st.context.cookies.get(themeCookieName) or "").strip()
+    except Exception:
+        cookieChoice = ""
+    if cookieChoice in validThemeKeys:
+        st.session_state["activeThemeKey"] = cookieChoice
+        return cookieChoice
+    return "vaultTec"
+
+
+def setActiveThemeKey(themeKey: str) -> str:
+    """Validates and persists the visitor's selected theme via the native cookie bridge."""
+    resolvedKey = themeKey if themeKey in validThemeKeys else "vaultTec"
+    st.session_state["activeThemeKey"] = resolvedKey
+    _enqueueCookieOp(
+        {
+            "opID": secrets.token_hex(8),
+            "action": "set",
+            "name": themeCookieName,
+            "value": resolvedKey,
+            "maxAge": themeCookieMaxAgeSeconds,
+        }
+    )
+    return resolvedKey
 
 
 def flushPendingCookieOp() -> None:

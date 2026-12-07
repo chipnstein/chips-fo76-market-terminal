@@ -50,7 +50,8 @@ with st.container(border=True):
         "- **Account Data:** Your Discord user ID, username/display name, and any Fallout 76 **IGN** "
         "or optional **Reddit username** you choose to add in your profile.\n"
         "- **Listing & Trade History:** Active listings you post and finalized trade snapshots stored in the archive.\n"
-        "- **Strictly Necessary Cookies Only:** We set only two functional cookies—`market76_session` "
-        "(keeps you signed in across refreshes) and `market76_cookie_ack` (remembers that you dismissed the cookie notice). "
+        "- **Strictly Necessary & Functional Cookies Only:** We set only three functional cookies—"
+        "`market76_session` (keeps you signed in across refreshes), `market76_theme` "
+        "(remembers your selected visual theme), and `market76_cookie_ack` (remembers that you dismissed the cookie notice). "
         "**No advertising, analytics, or third-party tracking cookies are used.**"
     )
