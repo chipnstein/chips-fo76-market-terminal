@@ -2,6 +2,12 @@
 
 All notable changes to the **FO76 Market Terminal** (`market76.trade`) are documented here.
 
+## [1.8.1] - 2026-12-07
+
+### Changed
+- **Live GitHub Bug Reporting & Open-Source Links (`dashboard/layout.py`, `dashboard/views/about.py`):** Replaced the Global Footer `Report a Bug *(coming soon)*` placeholder with a live clickable **Report a Bug** link to GitHub Issues (with optional `BUG_REPORT_URL` override), and wired live **Source Code**, **GitHub Issues**, and **Bethesda Seasons** credits on **About & Credits**.
+- Bumped Global Footer version to `v1.8.1`.
+
 ## [1.8.0] - 2026-12-07
 
 ### Added

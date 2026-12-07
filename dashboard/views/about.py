@@ -43,14 +43,15 @@ with colLeft:
 
 with colRight:
     with st.container(border=True):
-        st.markdown("#### 🧭 Item Catalog & Minerva Inventory")
+        st.markdown("#### 🧭 Item Catalog, Minerva & Events")
         st.markdown(
-            "- **[Fallout Wiki (fallout.wiki)](https://fallout.wiki/)** — Official item names, tradeable filtering, direct wiki links, and Minerva's Emporium plan lists."
+            "- **[Fallout Wiki (fallout.wiki)](https://fallout.wiki/)** — Official item names, tradeable filtering, direct wiki links, and Minerva's Emporium plan lists.\n"
+            "- **[Bethesda Fallout 76 Seasons](https://fallout.bethesda.net/en-EU/games/fallout-76/seasons)** — Official Season overview and multi-month Community Event calendar."
         )
     with st.container(border=True):
         st.markdown("#### 🔗 Quick Links & Feedback")
         st.markdown(
-            "- **Source Code:** Public GitHub repository link *(coming soon)*\n"
-            "- **Report a Bug / Suggestions:** Feedback link *(coming soon)*\n"
+            "- **Source Code:** [GitHub — chips-fo76-market-terminal](https://github.com/chipnstein/chips-fo76-market-terminal)\n"
+            "- **Report a Bug / Suggestions:** [Open a GitHub Issue](https://github.com/chipnstein/chips-fo76-market-terminal/issues)\n"
             "- **Support Hosting:** Voluntary tip jar *(opening before full launch)*"
         )

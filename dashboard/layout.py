@@ -1,3 +1,4 @@
+from html import escape
 import os
 from datetime import datetime, timezone
 
@@ -12,7 +13,9 @@ from dashboard.auth import acknowledgeEssentialCookies, hasAcknowledgedCookies
 from dashboard.icons import getIconSVG
 from utils.minerva_schedule import formatDurationCountdown, getMinervaStatus
 
-appVersion = "v1.8.0"
+appVersion = "v1.8.1"
+defaultGitHubRepoURL = "https://github.com/chipnstein/chips-fo76-market-terminal"
+defaultBugReportURL = f"{defaultGitHubRepoURL}/issues"
 
 
 @st.cache_data(ttl=1800)
@@ -164,9 +167,10 @@ def renderGlobalFooter(creditsPage=None, disclaimerPage=None) -> None:
                 unsafe_allow_html=True,
             )
     with colBug:
+        bugReportURL = os.getenv("BUG_REPORT_URL", defaultBugReportURL).strip() or defaultBugReportURL
         st.markdown(
             f"<div class='m76-footer-inline'>{getIconSVG('bug', 21)}"
-            f"<span>Report a Bug <em>(coming soon)</em></span></div>",
+            f"<a href='{escape(bugReportURL)}' target='_blank' rel='noopener noreferrer'>Report a Bug</a></div>",
             unsafe_allow_html=True,
         )
     with colDonate:
