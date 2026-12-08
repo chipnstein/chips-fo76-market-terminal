@@ -13,6 +13,11 @@ from database.listings_db import ListingsDB
 DISCORD_API = "https://discord.com/api/v10"
 sessionCookieName = "market76_session"
 cookieAckName = "market76_cookie_ack"
+# Bump cookiePolicyVersion whenever a new cookie is added or cookie scope changes;
+# visitors who accepted an older version will automatically see the updated notice once
+# without losing their signed-in session.
+# History: "1" = session + cookie_ack | "2" = added market76_theme preference cookie
+cookiePolicyVersion = "2"
 themeCookieName = "market76_theme"
 sessionTTLDays = 30
 sessionMaxAgeSeconds = sessionTTLDays * 86400
@@ -222,21 +227,21 @@ def _queueCookieDelete() -> None:
 
 
 def hasAcknowledgedCookies() -> bool:
-    """Returns True if the user has already accepted the strictly necessary cookie notice."""
-    if st.session_state.get("cookieNoticeAcked"):
+    """Returns True only if the visitor accepted the current cookiePolicyVersion."""
+    if st.session_state.get("cookieNoticeAckedVersion") == cookiePolicyVersion:
         return True
-    return str(st.context.cookies.get(cookieAckName) or "") == "1"
+    return str(st.context.cookies.get(cookieAckName) or "") == cookiePolicyVersion
 
 
 def acknowledgeEssentialCookies() -> None:
-    """Persists the essential cookie notice acknowledgment for 1 year via the native cookie bridge."""
-    st.session_state["cookieNoticeAcked"] = True
+    """Persists the current cookiePolicyVersion acknowledgment for 1 year via the native cookie bridge."""
+    st.session_state["cookieNoticeAckedVersion"] = cookiePolicyVersion
     _enqueueCookieOp(
         {
             "opID": secrets.token_hex(8),
             "action": "set",
             "name": cookieAckName,
-            "value": "1",
+            "value": cookiePolicyVersion,
             "maxAge": cookieAckMaxAgeSeconds,
         }
     )
