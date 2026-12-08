@@ -234,11 +234,14 @@ def load_platform_data(platform_code: str) -> pd.DataFrame:
     unique_items = df["item_name"].unique()
     cat_map = {name: classify_item(name) for name in unique_items}
     norm_map = {name: normalize_item_and_qty(name, wiki_lookup) for name in unique_items}
+    baseItemMap = {name: vals[0] for name, vals in norm_map.items()}
+    qtyMap = {name: vals[1] for name, vals in norm_map.items()}
+    impliedPriceMap = {name: vals[2] for name, vals in norm_map.items()}
 
     df["category"] = df["item_name"].map(cat_map)
-    df["base_item"] = df["item_name"].map(lambda x: norm_map[x][0])
-    df["qty"] = df["item_name"].map(lambda x: norm_map[x][1])
-    df["implied_unit_price"] = df["item_name"].map(lambda x: norm_map[x][2])
+    df["base_item"] = df["item_name"].map(baseItemMap)
+    df["qty"] = df["item_name"].map(qtyMap)
+    df["implied_unit_price"] = df["item_name"].map(impliedPriceMap)
 
     # Use explicit price/qty first; fall back to ratio unit price for Leader listings
     df["unit_price"] = df["price"] / df["qty"]
@@ -437,27 +440,43 @@ def cleanTradingAnalyticsPrices(
             }
         )
         pricedOnly = workDF.dropna(subset=["uprice"])
-        grp = pricedOnly.groupby(["base_item", "currency"], sort=False)["uprice"]
-        grpCount = grp.transform("count")
-        q1Series = grp.transform(lambda s: s.quantile(0.25))
-        medSeries = grp.transform("median")
-        q3Series = grp.transform(lambda s: s.quantile(0.75))
-        iqrSeries = q3Series - q1Series
+        grpCounts = pricedOnly.groupby(["base_item", "currency"], sort=False)["uprice"].transform("count")
+        eligibleDF = pricedOnly.loc[grpCounts >= 5]
+        if not eligibleDF.empty:
+            # Compute Q1/Median/Q3 only on groups with >= 5 samples via native Cython
+            # groupby aggregations instead of per-group Python lambdas in transform().
+            eligibleGrp = eligibleDF.groupby(["base_item", "currency"], sort=False)["uprice"]
+            groupStatsDF = pd.DataFrame(
+                {
+                    "q1": eligibleGrp.quantile(0.25),
+                    "med": eligibleGrp.median(),
+                    "q3": eligibleGrp.quantile(0.75),
+                }
+            )
+            statsAligned = eligibleDF[["base_item", "currency"]].join(
+                groupStatsDF,
+                on=["base_item", "currency"],
+            )
+            iqrSeries = statsAligned["q3"] - statsAligned["q1"]
+            positiveIQR = iqrSeries > 0
+            zeroIQR = iqrSeries == 0
 
-        hasEnough = grpCount >= 5
-        positiveIQR = hasEnough & (iqrSeries > 0)
-        zeroIQR = hasEnough & (iqrSeries == 0)
+            lowBound = (statsAligned["q1"] - 1.5 * iqrSeries).clip(lower=0.0)
+            highBound = statsAligned["q3"] + 1.5 * iqrSeries
 
-        lowBound = (q1Series - 1.5 * iqrSeries).clip(lower=0.0)
-        highBound = q3Series + 1.5 * iqrSeries
-
-        isOutlier = (
-            (positiveIQR & ((pricedOnly["uprice"] < lowBound) | (pricedOnly["uprice"] > highBound)))
-            | (zeroIQR & ((pricedOnly["uprice"] < medSeries * 0.25) | (pricedOnly["uprice"] > medSeries * 4.0)))
-        )
-        outlierIdx = pricedOnly.index[isOutlier]
-        if len(outlierIdx) > 0:
-            cleanPrices.loc[outlierIdx] = float("nan")
+            isOutlier = (
+                (positiveIQR & ((eligibleDF["uprice"] < lowBound) | (eligibleDF["uprice"] > highBound)))
+                | (
+                    zeroIQR
+                    & (
+                        (eligibleDF["uprice"] < statsAligned["med"] * 0.25)
+                        | (eligibleDF["uprice"] > statsAligned["med"] * 4.0)
+                    )
+                )
+            )
+            outlierIdx = eligibleDF.index[isOutlier]
+            if len(outlierIdx) > 0:
+                cleanPrices.loc[outlierIdx] = float("nan")
 
     excludedCount = max(0, initialValidCount - int(cleanPrices.notna().sum()))
     return cleanPrices, excludedCount

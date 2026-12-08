@@ -110,6 +110,6 @@ if showListingsPage and st.session_state.pop("routeToListingAfterAuth", False):
 
 renderCookieNoticeIfNeeded()
 renderGlobalHeader()
-pg.run()
 renderTopNavThemeButton()
+pg.run()
 renderGlobalFooter(creditsPage=aboutPage, disclaimerPage=disclaimerPage)
