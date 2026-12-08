@@ -9,7 +9,7 @@ renderPageHeading(
 )
 
 with st.container(border=True):
-    st.subheader("☢️ About Market76.trade")
+    st.subheader("About Market76.trade")
     st.markdown(
         "**Market76.trade** is an independent, **free-to-use**, open-source Fallout 76 community project, "
         "built and **personally hosted** for fellow Wastelanders to track live market trends, post structured "
@@ -23,33 +23,36 @@ with st.container(border=True):
 
 st.divider()
 
-st.subheader("📚 Data Sources & Community Credits")
+st.subheader("Data Sources & Community Credits")
 st.caption("Market76.trade wouldn't be possible without these awesome Fallout 76 community resources:")
 
-colLeft, colRight = st.columns(2)
-with colLeft:
-    with st.container(border=True):
-        st.markdown("#### ☢️ Weekly Nuke Codes")
+row1Left, row1Right = st.columns(2)
+with row1Left:
+    with st.container(border=True, height="stretch"):
+        st.markdown("#### Weekly Nuke Codes")
         st.markdown(
             "- **[NukaCrypt](https://nukacrypt.com/)** — Primary source for weekly Alpha, Bravo, and Charlie silo launch codes.\n"
             "- **[Nuka Knights](https://nukaknights.com/fallout-76-nuke-codes)** — Community news, schedules, and synced NukeCrypt feed."
         )
-    with st.container(border=True):
-        st.markdown("#### 📈 Market History & Analytics")
-        st.markdown(
-            "- **[r/Market76](https://www.reddit.com/r/Market76/)** — Public community trade listings across PC, PlayStation, and Xbox.\n"
-            "- **[Arctic Shift](https://arctic-shift.photon-reddit.com/)** — Community Reddit archive powering historical backfills."
-        )
-
-with colRight:
-    with st.container(border=True):
-        st.markdown("#### 🧭 Item Catalog, Minerva & Events")
+with row1Right:
+    with st.container(border=True, height="stretch"):
+        st.markdown("#### Item Catalog, Minerva & Events")
         st.markdown(
             "- **[Fallout Wiki (fallout.wiki)](https://fallout.wiki/)** — Official item names, tradeable filtering, direct wiki links, and Minerva's Emporium plan lists.\n"
             "- **[Bethesda Fallout 76 Seasons](https://fallout.bethesda.net/en-EU/games/fallout-76/seasons)** — Official Season overview and multi-month Community Event calendar."
         )
-    with st.container(border=True):
-        st.markdown("#### 🔗 Quick Links & Feedback")
+
+row2Left, row2Right = st.columns(2)
+with row2Left:
+    with st.container(border=True, height="stretch"):
+        st.markdown("#### Market History & Analytics")
+        st.markdown(
+            "- **[r/Market76](https://www.reddit.com/r/Market76/)** — Public community trade listings across PC, PlayStation, and Xbox.\n"
+            "- **[Arctic Shift](https://arctic-shift.photon-reddit.com/)** — Community Reddit archive powering historical backfills."
+        )
+with row2Right:
+    with st.container(border=True, height="stretch"):
+        st.markdown("#### Quick Links & Feedback")
         st.markdown(
             "- **Source Code:** [GitHub — chips-fo76-market-terminal](https://github.com/chipnstein/chips-fo76-market-terminal)\n"
             "- **Report a Bug / Suggestions:** [Open a GitHub Issue](https://github.com/chipnstein/chips-fo76-market-terminal/issues)\n"

@@ -90,13 +90,16 @@ def themePickerDialog() -> None:
                 badgesHTML += buildPillHTML("✓ ACTIVE", "completed")
 
             with rowCols[colIdx]:
-                with st.container(border=True):
+                with st.container(border=True, height="stretch"):
                     st.markdown(
-                        f"<div class='m76-theme-swatches'>{swatchesHTML}</div>"
-                        f"<div style='margin-bottom:0.35rem;'>{badgesHTML}</div>"
-                        f"<div style='font-weight:700; font-size:1.02rem; margin-bottom:0.2rem;'>"
+                        f"<div style='display:flex; align-items:center; justify-content:space-between; "
+                        f"gap:0.4rem; min-height:1.75rem; margin-bottom:0.45rem; flex-wrap:wrap;'>"
+                        f"<div class='m76-theme-swatches' style='margin-bottom:0;'>{swatchesHTML}</div>"
+                        f"<div style='display:inline-flex; gap:0.3rem; flex-wrap:wrap;'>{badgesHTML}</div>"
+                        f"</div>"
+                        f"<div style='font-weight:700; font-size:1.02rem; margin-bottom:0.25rem;'>"
                         f"{escape(themeItem['label'])}</div>"
-                        f"<div style='opacity:0.78; font-size:0.84rem; min-height:2.6rem; margin-bottom:0.55rem;'>"
+                        f"<div style='opacity:0.78; font-size:0.84rem; min-height:3.2rem; margin-bottom:0.55rem;'>"
                         f"{escape(themeItem['tagline'])}</div>",
                         unsafe_allow_html=True,
                     )
