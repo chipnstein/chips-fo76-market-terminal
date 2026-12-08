@@ -20,6 +20,7 @@ from dashboard.layout import renderGlobalFooter
 from dashboard.theme import buildPillHTML, buildPlatformPillHTML, isMobileRequest
 from database.archive_db import ArchiveDB
 from database.listings_db import ListingsDB, resolveUnitPrice
+from utils.notifier import dispatchNotificationAsync
 from utils.price_guard import buildMarketReferenceMap, evaluateDraftPricing
 
 archiveDB = ArchiveDB()
@@ -164,6 +165,52 @@ def sanitizeDraftItems(itemsDF: pd.DataFrame) -> list[dict]:
 def getCachedMarketRefMap(platformCode: str) -> dict:
     """Caches 90-day IQR market reference bounds per platform for instant price checks."""
     return buildMarketReferenceMap(platformCode)
+
+
+def notifyModerationQueueSubmission(
+    userInfo: dict,
+    platformCode: str,
+    tradeType: str,
+    currencyCode: str,
+    itemsList: list[dict],
+    flagSummary: str | None,
+    isResubmission: bool = False,
+) -> None:
+    """Sends a non-blocking Telegram/email ping when a listing enters PENDING_APPROVAL."""
+    posterHandle = userInfo.get("global_name") or userInfo.get("username") or "Unknown"
+    posterIGN = (userInfo.get("ign") or "").strip()
+    posterLine = f"{posterHandle} (IGN: {posterIGN})" if posterIGN else posterHandle
+
+    previewLines: list[str] = []
+    for itemRow in itemsList[:4]:
+        qtyVal = int(itemRow.get("Quantity") or 1)
+        itemLabel = str(itemRow.get("Item") or "Item")
+        priceEach = itemRow.get("Price Each")
+        priceLot = itemRow.get("Price Lot")
+        if priceEach is not None:
+            priceTag = f"{priceEach:g} {currencyCode} ea"
+        elif priceLot is not None:
+            priceTag = f"{priceLot:g} {currencyCode} lot"
+        else:
+            priceTag = currencyCode
+        previewLines.append(f"  - {qtyVal:,}x {itemLabel} ({priceTag})")
+    if len(itemsList) > 4:
+        previewLines.append(f"  - ...and {len(itemsList) - 4} more item(s)")
+
+    actionLabel = "Resubmitted" if isResubmission else "New"
+    subjectText = f"🛡️ [MODERATION] {actionLabel} {platformCode} {tradeType} Listing Pending Approval"
+    bodyLines = [
+        f"Poster: {posterLine}",
+        f"Listing: {platformCode} • {tradeType} ({len(itemsList)} item(s))",
+    ]
+    if flagSummary:
+        bodyLines.append(f"Flagged: {flagSummary}")
+    bodyLines.append("")
+    bodyLines.append("Items:")
+    bodyLines.extend(previewLines)
+    bodyLines.append("")
+    bodyLines.append("Review queue: https://market76.trade/moderation")
+    dispatchNotificationAsync(subjectText, "\n".join(bodyLines))
 
 
 def commitPendingListing(forcePublish: bool = False) -> bool:
@@ -484,6 +531,15 @@ def new_listing_dialog(draftData: dict | None = None) -> None:
                     if targetStatus == "ACTIVE":
                         st.toast("✅ Updated listing published to Active!")
                     else:
+                        notifyModerationQueueSubmission(
+                            userInfo=user,
+                            platformCode=platform,
+                            tradeType=trade_type,
+                            currencyCode=curr_code,
+                            itemsList=cleanItems,
+                            flagSummary=priceCheck["flagReasonSummary"],
+                            isResubmission=True,
+                        )
                         st.toast("🛡️ Resubmitted for moderator approval!")
                 else:
                     st.warning("This listing is no longer in rejected status.")
@@ -504,6 +560,15 @@ def new_listing_dialog(draftData: dict | None = None) -> None:
                     bundle_price=bundle_price,
                     status="PENDING_APPROVAL",
                     flagReason=priceCheck["flagReasonSummary"],
+                )
+                notifyModerationQueueSubmission(
+                    userInfo=user,
+                    platformCode=platform,
+                    tradeType=trade_type,
+                    currencyCode=curr_code,
+                    itemsList=cleanItems,
+                    flagSummary=priceCheck["flagReasonSummary"],
+                    isResubmission=False,
                 )
                 st.toast("🛡️ Submitted for moderator approval!")
                 st.rerun()

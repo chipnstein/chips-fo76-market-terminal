@@ -2,12 +2,10 @@ import argparse
 import json
 import os
 import shutil
-import smtplib
 import socket
 import subprocess
 import sys
 from datetime import datetime, timezone
-from email.message import EmailMessage
 from pathlib import Path
 
 import requests
@@ -19,7 +17,16 @@ if str(rootDir) not in sys.path:
 
 load_dotenv(rootDir / ".env")
 
+from dashboard.theme import seasonalThemeCatalog
+from utils.notifier import (
+    dispatchNotification,
+    getChannelMode,
+    getConfiguredChannels,
+    sendEmailMessage,
+)
+
 watchdogStatePath = rootDir / "data" / "watchdog_state.json"
+seasonsCachePath = rootDir / "data" / "seasons_calendar.json"
 defaultServices = ("fo76-dashboard", "fo76-collector", "cloudflared")
 defaultHealthURL = "http://127.0.0.1:8501/_stcore/health"
 defaultMaxDiskPct = 85.0
@@ -274,40 +281,78 @@ def shouldSendAlertEmail(
     return None, "All checks healthy"
 
 
+def checkSeasonalThemeCoverage(
+    cachePath: Path = seasonsCachePath,
+    knownSeasons: dict | None = None,
+) -> tuple[tuple[str, str], dict | None]:
+    """
+    Checks whether the currently synced Fallout 76 Season has a curated theme preset
+    in seasonalThemeCatalog. Returns (reportRow, unconfiguredSeasonInfoOrNone).
+    Informational only — never marks server health as failing.
+    """
+    if not cachePath.exists():
+        return ("Seasonal Theme", "SKIP (seasons_calendar.json not found)"), None
+
+    try:
+        payload = json.loads(cachePath.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as err:
+        return ("Seasonal Theme", f"SKIP (unreadable cache: {err})"), None
+
+    seasonInfo = payload.get("season") or {}
+    rawNum = seasonInfo.get("season_number")
+    if rawNum is None:
+        return ("Seasonal Theme", "SKIP (no season_number in cache)"), None
+
+    try:
+        seasonNum = int(rawNum)
+    except (TypeError, ValueError):
+        return ("Seasonal Theme", f"SKIP (invalid season_number: {rawNum!r})"), None
+
+    seasonTitle = str(seasonInfo.get("title") or f"Season {seasonNum}").strip()
+    catalog = knownSeasons if knownSeasons is not None else seasonalThemeCatalog
+    if seasonNum in catalog:
+        return ("Seasonal Theme", f"OK (Season {seasonNum} configured)"), None
+
+    return (
+        "Seasonal Theme",
+        f"INFO (New Season {seasonNum} detected — no custom theme preset yet)",
+    ), {
+        "seasonNumber": seasonNum,
+        "title": seasonTitle,
+        "description": str(seasonInfo.get("description") or "").strip(),
+        "officialURL": str(
+            seasonInfo.get("official_url")
+            or payload.get("source_url")
+            or "https://fallout.bethesda.net/en-EU/games/fallout-76/seasons"
+        ).strip(),
+    }
+
+
 def sendAlertEmail(subjectText: str, bodyText: str) -> None:
-    """Sends a plain-text alert email via SMTP (supports STARTTLS 587 and SSL 465)."""
-    smtpHost = os.getenv("ALERT_SMTP_HOST", "smtp.gmail.com").strip()
-    smtpPort = int(os.getenv("ALERT_SMTP_PORT", "587").strip() or "587")
-    smtpUser = os.getenv("ALERT_SMTP_USER", "").strip()
-    # Gmail displays 16-char App Passwords with spaces; strip whitespace safely
-    smtpPassword = os.getenv("ALERT_SMTP_PASSWORD", "").replace(" ", "").strip()
-    emailFrom = os.getenv("ALERT_EMAIL_FROM", smtpUser).strip() or smtpUser
-    rawRecipients = os.getenv("ALERT_EMAIL_TO", smtpUser).strip() or smtpUser
-    recipients = [addr.strip() for addr in rawRecipients.split(",") if addr.strip()]
+    """Backward-compatible SMTP email helper delegated to utils.notifier."""
+    sendEmailMessage(subjectText, bodyText)
 
-    if not smtpHost or not smtpUser or not smtpPassword or not recipients:
-        raise RuntimeError(
-            "Missing SMTP settings in .env. Required: ALERT_SMTP_USER, ALERT_SMTP_PASSWORD "
-            "(and optional ALERT_SMTP_HOST, ALERT_SMTP_PORT, ALERT_EMAIL_TO)."
-        )
 
-    msg = EmailMessage()
-    msg["Subject"] = subjectText
-    msg["From"] = emailFrom
-    msg["To"] = ", ".join(recipients)
-    msg.set_content(bodyText)
-
-    if smtpPort == 465:
-        with smtplib.SMTP_SSL(smtpHost, smtpPort, timeout=15) as smtpConn:
-            smtpConn.login(smtpUser, smtpPassword)
-            smtpConn.send_message(msg)
-    else:
-        with smtplib.SMTP(smtpHost, smtpPort, timeout=15) as smtpConn:
-            smtpConn.ehlo()
-            smtpConn.starttls()
-            smtpConn.ehlo()
-            smtpConn.login(smtpUser, smtpPassword)
-            smtpConn.send_message(msg)
+def formatSeasonHeadsUpBody(seasonMeta: dict, nowUTC: datetime) -> str:
+    lines = [
+        f"A new Fallout 76 Season was detected in data/seasons_calendar.json without a matching preset in seasonalThemeCatalog:",
+        "",
+        f"Season: {seasonMeta['title']} (#{seasonMeta['seasonNumber']})",
+    ]
+    if seasonMeta.get("description"):
+        lines.append(f"Summary: {seasonMeta['description']}")
+    lines.extend(
+        [
+            f"Source: {seasonMeta['officialURL']}",
+            f"Detected: {nowUTC.strftime('%Y-%m-%d %H:%M:%S UTC')}",
+            "",
+            "Next step: Curate a new theme entry in dashboard/theme.py (seasonalThemeCatalog) "
+            "and dashboard/icons.py (seasonalIconPaletteCatalog). Previous seasons stay archived as inactive presets.",
+            "",
+            "-- Market76.trade Watchdog",
+        ]
+    )
+    return "\n".join(lines)
 
 
 def formatReportBody(
@@ -350,27 +395,63 @@ def pingOptionalHealthchecks() -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Market76.trade Server Health Watchdog (Email Alerts)")
-    parser.add_argument("--dry-run", action="store_true", help="Print health report without sending email or saving state")
-    parser.add_argument("--test-email", action="store_true", help="Send a one-shot test email to verify SMTP settings")
+    parser = argparse.ArgumentParser(
+        description="Market76.trade Server Health Watchdog (Telegram + SMTP Alerts)"
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print health report without sending notifications or saving state",
+    )
+    parser.add_argument(
+        "--test-alert",
+        action="store_true",
+        help="Send a one-shot test notification via configured channel(s) (Telegram primary / SMTP fallback)",
+    )
+    parser.add_argument(
+        "--test-email",
+        action="store_true",
+        help="Send a one-shot test email specifically via SMTP to verify email fallback settings",
+    )
     args = parser.parse_args()
 
     nowUTC = datetime.now(timezone.utc)
     reportRows, activeAlerts = runAllHealthChecks()
+    seasonRow, missingSeasonMeta = checkSeasonalThemeCoverage()
+    reportRows.append(seasonRow)
+
+    configuredChannels = getConfiguredChannels()
+    channelSummary = ", ".join(configuredChannels) if configuredChannels else "none"
+    reportRows.append(("Alert Channels", f"mode={getChannelMode()} ({channelSummary})"))
 
     if args.dry_run:
         print(formatReportBody("Market76.trade Health Watchdog (Dry Run)", reportRows, activeAlerts, nowUTC))
         return 1 if activeAlerts else 0
 
-    if args.test_email:
+    if args.test_alert:
         body = formatReportBody(
-            "This is a test notification from the Market76.trade Health Watchdog. SMTP alerts are configured properly!",
+            "This is a test notification from the Market76.trade Health Watchdog. Alerts are configured properly!",
             reportRows,
             activeAlerts,
             nowUTC,
         )
-        sendAlertEmail("[TEST] Market76.trade Health Watchdog", body)
-        print("Test email sent successfully!")
+        delivered = dispatchNotification("[TEST] Market76.trade Health Watchdog", body)
+        print(f"Test notification delivered via: {', '.join(delivered)}")
+        return 0
+
+    if args.test_email:
+        body = formatReportBody(
+            "This is a test SMTP fallback notification from the Market76.trade Health Watchdog.",
+            reportRows,
+            activeAlerts,
+            nowUTC,
+        )
+        delivered = dispatchNotification(
+            "[TEST] Market76.trade Health Watchdog (SMTP)",
+            body,
+            channelMode="email",
+        )
+        print(f"Test email delivered via: {', '.join(delivered)}")
         return 0
 
     reminderHours = _getEnvFloat("WATCHDOG_REMINDER_HOURS", defaultReminderHours)
@@ -381,28 +462,40 @@ def main() -> int:
         "activeAlerts": activeAlerts,
         "lastAlertSentAt": prevState.get("lastAlertSentAt"),
         "lastCheckedAt": nowUTC.isoformat(),
+        "notifiedSeasonNumber": prevState.get("notifiedSeasonNumber"),
     }
 
     if eventType == "ALERT":
-        subject = f"[ALERT] Market76.trade Server Health Issue ({len(activeAlerts)} active)"
+        subject = f"🚨 [ALERT] Market76.trade Server Health Issue ({len(activeAlerts)} active)"
         body = formatReportBody(
             "One or more server health checks failed on Market76.trade:",
             reportRows,
             activeAlerts,
             nowUTC,
         )
-        sendAlertEmail(subject, body)
+        dispatchNotification(subject, body)
         newState["lastAlertSentAt"] = nowUTC.isoformat()
     elif eventType == "RECOVERED":
-        subject = "[RECOVERED] Market76.trade Server Health OK"
+        subject = "✅ [RECOVERED] Market76.trade Server Health OK"
         body = formatReportBody(
             "All previously failing health checks on Market76.trade have recovered:",
             reportRows,
             {},
             nowUTC,
         )
-        sendAlertEmail(subject, body)
+        dispatchNotification(subject, body)
         newState["lastAlertSentAt"] = None
+
+    # One-time informational heads-up when a brand-new Fallout 76 Season drops
+    if missingSeasonMeta is not None:
+        newSeasonNum = missingSeasonMeta["seasonNumber"]
+        if prevState.get("notifiedSeasonNumber") != newSeasonNum:
+            seasonSubject = (
+                f"🎨 [NEW SEASON] Fallout 76 Season {newSeasonNum} detected — time for a new theme!"
+            )
+            seasonBody = formatSeasonHeadsUpBody(missingSeasonMeta, nowUTC)
+            dispatchNotification(seasonSubject, seasonBody)
+            newState["notifiedSeasonNumber"] = newSeasonNum
 
     saveWatchdogState(newState)
 
