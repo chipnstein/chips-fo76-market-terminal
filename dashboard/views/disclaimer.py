@@ -9,7 +9,7 @@ renderPageHeading(
 )
 
 with st.container(border=True):
-    st.subheader("⚖️ Unofficial Fan Project Disclaimer")
+    st.subheader("Unofficial Fan Project Disclaimer")
     st.markdown(
         "**Market76.trade** is an independent, unofficial, fan-made Fallout 76 community tool. "
         "It is **not affiliated with, endorsed by, or sponsored by** Bethesda Softworks, "
@@ -24,7 +24,7 @@ with st.container(border=True):
 st.divider()
 
 with st.container(border=True):
-    st.subheader("🤝 Fair Play & Community Guidelines")
+    st.subheader("Fair Play & Community Guidelines")
     st.markdown(
         "This platform is built for everyone to enjoy—we simply ask all traders to **play nice** "
         "and help keep market data accurate and trustworthy:"
@@ -42,7 +42,7 @@ with st.container(border=True):
 st.divider()
 
 with st.container(border=True):
-    st.subheader("🍪 Privacy & Essential Cookies")
+    st.subheader("Privacy & Essential Cookies")
     st.markdown(
         "We collect only the minimum information required for listings to work:"
     )
