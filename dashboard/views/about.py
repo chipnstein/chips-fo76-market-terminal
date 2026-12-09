@@ -36,10 +36,10 @@ with row1Left:
         )
 with row1Right:
     with st.container(border=True, height="stretch"):
-        st.markdown("#### Item Catalog, Minerva & Events")
+        st.markdown("#### Item Catalog, Minerva, Events & Atomic Shop")
         st.markdown(
             "- **[Fallout Wiki (fallout.wiki)](https://fallout.wiki/)** — Official item names, tradeable filtering, direct wiki links, and Minerva's Emporium plan lists.\n"
-            "- **[Bethesda Fallout 76 Seasons](https://fallout.bethesda.net/en-EU/games/fallout-76/seasons)** — Official Season overview and multi-month Community Event calendar."
+            "- **[Bethesda Fallout 76 News & Seasons](https://fallout.bethesda.net/en-EU/games/fallout-76/seasons)** — Official Season overview, Community Event calendar, and Monthly Atomic Shop schedules."
         )
 
 row2Left, row2Right = st.columns(2)

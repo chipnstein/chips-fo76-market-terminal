@@ -282,6 +282,20 @@ iconTemplates: dict[str, str] = {
         '<circle cx="15.4" cy="7.4" r="1.45" fill="{green}"/>'
         '<circle cx="17.2" cy="11.2" r="1.3" fill="{primarySoft}"/>'
     ),
+    # 17. Atomic Shop — Fallout Atom Nucleus with 3 Tilted Orbital Rings & Electrons
+    "shop": (
+        '<circle cx="12" cy="12" r="9.4" fill="{surface}" fill-opacity="0.65"/>'
+        '<ellipse cx="12" cy="12" rx="9.4" ry="3.7" fill="none" stroke="{secondary}" stroke-width="1.5"/>'
+        '<ellipse cx="12" cy="12" rx="9.4" ry="3.7" transform="rotate(60 12 12)" '
+        'fill="none" stroke="{primary}" stroke-width="1.55"/>'
+        '<ellipse cx="12" cy="12" rx="9.4" ry="3.7" transform="rotate(-60 12 12)" '
+        'fill="none" stroke="{primary}" stroke-width="1.55"/>'
+        '<circle cx="12" cy="12" r="2.75" fill="{primary}" stroke="{surface}" stroke-width="0.7"/>'
+        '<circle cx="12" cy="12" r="1.25" fill="{primarySoft}"/>'
+        '<circle cx="20.6" cy="12" r="1.25" fill="{green}"/>'
+        '<circle cx="7.6" cy="4.4" r="1.15" fill="{primarySoft}"/>'
+        '<circle cx="7.6" cy="19.6" r="1.15" fill="{secondary}"/>'
+    ),
 }
 
 

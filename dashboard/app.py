@@ -56,6 +56,11 @@ eventsPage = st.Page(
     title="Events",
     url_path="events",
 )
+atomicShopPage = st.Page(
+    "views/atomic_shop.py",
+    title="Atomic Shop",
+    url_path="atomic-shop",
+)
 aboutPage = st.Page(
     "views/about.py",
     title="About & Credits",
@@ -76,6 +81,7 @@ if showListingsPage:
     navPages.append(listing_page)
 navPages.append(minervaPage)
 navPages.append(eventsPage)
+navPages.append(atomicShopPage)
 
 # Dynamically expose the Moderation tab ONLY to authenticated Admins & Approvers
 if isApproverUser(currentUser):

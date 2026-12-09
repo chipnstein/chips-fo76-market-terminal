@@ -263,6 +263,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
     icoListing = buildIconDataURI("listing", themeKey)
     icoMinerva = buildIconDataURI("minerva", themeKey)
     icoEvents = buildIconDataURI("events", themeKey)
+    icoShop = buildIconDataURI("shop", themeKey)
     icoModeration = buildIconDataURI("moderation", themeKey)
     icoAbout = buildIconDataURI("about", themeKey)
     icoDisclaimer = buildIconDataURI("disclaimer", themeKey)
@@ -534,11 +535,13 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
     header[data-testid="stHeader"] a[href$="/listing"]::before,
     header[data-testid="stHeader"] a[href$="/minerva"]::before,
     header[data-testid="stHeader"] a[href$="/events"]::before,
+    header[data-testid="stHeader"] a[href$="/atomic-shop"]::before,
     header[data-testid="stHeader"] a[href$="/moderation"]::before,
     [data-testid="stSidebar"] a[href$="/"]::before,
     [data-testid="stSidebar"] a[href$="/listing"]::before,
     [data-testid="stSidebar"] a[href$="/minerva"]::before,
     [data-testid="stSidebar"] a[href$="/events"]::before,
+    [data-testid="stSidebar"] a[href$="/atomic-shop"]::before,
     [data-testid="stSidebar"] a[href$="/moderation"]::before,
     a[href$="/about"]::before,
     a[href$="/disclaimer"]::before,
@@ -574,6 +577,11 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
     header[data-testid="stHeader"] a[href$="/events"]::before,
     [data-testid="stSidebar"] a[href$="/events"]::before {{
         background-image: {icoEvents};
+    }}
+
+    header[data-testid="stHeader"] a[href$="/atomic-shop"]::before,
+    [data-testid="stSidebar"] a[href$="/atomic-shop"]::before {{
+        background-image: {icoShop};
     }}
 
     header[data-testid="stHeader"] a[href$="/moderation"]::before,
@@ -1300,6 +1308,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         header[data-testid="stHeader"] a[href$="/listing"]::before,
         header[data-testid="stHeader"] a[href$="/minerva"]::before,
         header[data-testid="stHeader"] a[href$="/events"]::before,
+        header[data-testid="stHeader"] a[href$="/atomic-shop"]::before,
         header[data-testid="stHeader"] a[href$="/moderation"]::before,
         a[href$="/about"]::before,
         a[href$="/disclaimer"]::before,
