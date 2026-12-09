@@ -23,7 +23,7 @@ from dashboard.icons import getIconSVG
 from dashboard.theme import buildPillHTML, isMobileRequest, listSelectableThemes
 from utils.minerva_schedule import formatDurationCountdown, getMinervaStatus
 
-appVersion = "v1.9.0"
+appVersion = "v1.10.0"
 defaultGitHubRepoURL = "https://github.com/chipnstein/chips-fo76-market-terminal"
 defaultBugReportURL = f"{defaultGitHubRepoURL}/issues"
 

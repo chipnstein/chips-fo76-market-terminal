@@ -2,6 +2,28 @@
 
 All notable changes to the **FO76 Market Terminal** (`market76.trade`) are documented here.
 
+## [1.10.0] - 2026-12-09
+
+### Added
+- **Dedicated Atomic Shop Tracker (`/atomic-shop`, `dashboard/views/atomic_shop.py`, `collectors/sync_atomic_shop.py`):**
+  - Added lightweight daily HTTP sync from Bethesda's official Monthly Atomic Shop Updates (`fallout.bethesda.net`) with automatic month-rollover fallback, Nuka Knights slug discovery, and atomic writes to gitignored `data/atomic_shop.json`.
+  - Prioritizes **Free & Discounted Right Now** at the top: **Today's 50%-Off Daily Deal** spotlight + **Tomorrow's Deal** preview with live `12:00 PM ET` countdowns, **Monthly Free Claims** (Fallout 1st & Free Plushie), and active-week discounted offers, followed by **Featured Bundles**, the **7-Day Daily Deal Schedule**, and a **Full Month Preview & Searchable Schedule** with collapsible filters and direct links to `fallout.wiki`, Bethesda's official post, and Nuka Knights' in-game screenshot galleries.
+  - Added the 17th custom duotone Fallout SVG (`shop` — glowing Atom nucleus with 3 tilted orbital rings) in `dashboard/icons.py` and wired it across top navigation, mobile drawer, 2K desktop scaling, and page headings.
+- **Global Header Live & Upcoming Events Sub-Strip (`dashboard/layout.py`, `dashboard/theme.py`, `dashboard/app.py`):**
+  - Added a slim hairline-separated Row 2 inside the Global Header reading local `data/seasons_calendar.json` in `<1ms` to highlight active Fallout 76 events (`Ends in ...`, up to 2 overlapping pills + `+N more` badge) or the next upcoming event (`Next: ... • Starts in ...`) on quiet days, paired with a right-aligned SPA **`View calendar →`** link (automatically hidden on `/events`).
+- **Shared Telegram + SMTP Fallback Notifications (`utils/notifier.py`, `scripts/health_watchdog.py`, `dashboard/views/listing.py`):**
+  - Built a zero-dependency shared notification dispatcher supporting **Telegram Bot API** (primary) with automatic **SMTP Email fallback** (`ALERT_CHANNEL_MODE=fallback` default, or `all` / `telegram` / `email`) and non-blocking background thread delivery (`dispatchNotificationAsync`).
+  - Wired `scripts/health_watchdog.py` (`--test-alert` + `--test-email`) and added a one-time **New Fallout 76 Season** heads-up check comparing `data/seasons_calendar.json` against `seasonalThemeCatalog`.
+  - Added instant, non-blocking **Moderation Queue** submission alerts whenever a listing is created or resubmitted in `PENDING_APPROVAL`.
+
+### Changed
+- **Trading Page Performance Overhaul (`dashboard/views/trading.py`, `dashboard/app.py`):**
+  - Replaced per-group Python `groupby.transform(lambda s: s.quantile(...))` calls in `cleanTradingAnalyticsPrices()` with pre-filtered (`count >= 5`) native Cython `groupby.quantile()` + `join()`, speeding up Market Summary outlier cleaning by **219×–646×** with bit-for-bit identical output.
+  - Replaced `lambda` `.map()` calls in `load_platform_data()` with direct dict `.map()` lookups.
+  - Moved `renderTopNavThemeButton()` above `pg.run()` so the `Theme` navbar pill renders immediately alongside the Global Header.
+- **Versioned Cookie Consent (`dashboard/auth.py`):** Introduced `cookiePolicyVersion = "2"` so returning visitors re-acknowledge once whenever new functional cookies are added without losing their signed-in session.
+- Updated **About & Credits** (`dashboard/views/about.py`) to credit Bethesda's Monthly Atomic Shop schedules and bumped Global Footer version to `v1.10.0`.
+
 ## [1.9.0] - 2026-12-07
 
 ### Added
