@@ -71,6 +71,11 @@ disclaimerPage = st.Page(
     title="Disclaimer & T&Cs",
     url_path="disclaimer",
 )
+statusPage = st.Page(
+    "views/status.py",
+    title="Server Status",
+    url_path="status",
+)
 
 # Keep the Listings page hidden in production until Phase 1 is ready for release.
 # Set SHOW_LISTINGS_PAGE=true locally (in shell or .env) to test Listings during development.
@@ -103,7 +108,7 @@ st.session_state["footerDisclaimerPage"] = disclaimerPage
 pg = st.navigation(
     {
         "": navPages,
-        "Info": [aboutPage, disclaimerPage],
+        "Info": [statusPage, aboutPage, disclaimerPage],
     },
     position="top",
 )

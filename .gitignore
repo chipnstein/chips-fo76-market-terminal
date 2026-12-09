@@ -229,6 +229,7 @@ data/*.db-shm
 data/nuke_codes.json
 data/seasons_calendar.json
 data/atomic_shop.json
+data/maintenance.json
 data/watchdog_state.json
 
 # Browser Scraper Profiles

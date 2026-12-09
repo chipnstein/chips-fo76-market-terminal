@@ -2,6 +2,22 @@
 
 All notable changes to the **FO76 Market Terminal** (`market76.trade`) are documented here.
 
+## [1.11.0] - 2026-12-09
+
+### Added
+- **Server & Service Status Page (`Info ▾ → Server Status`, `dashboard/views/status.py`, `dashboard/app.py`):**
+  - Displays live active/scheduled maintenance or outage notices alongside direct links to the official **Bethesda.net Status Portal** and **@BethesdaSupport**.
+  - Added 6 live read-only **Market76.trade Feed Health** cards checking Market History Feed freshness, Trade Listings & Archive availability, Weekly Nuke Codes, Seasons & Community Events, Atomic Shop Schedule, and Minerva's Emporium Catalog.
+  - Added the 18th custom duotone Fallout SVG (`status` — Fallout radio relay tower with broadcast waves) in `dashboard/icons.py` and wired it into `Info ▾` and mobile navigation.
+- **Conditional Global Maintenance / Outage Banner (`utils/maintenance.py`, `dashboard/layout.py`, `dashboard/theme.py`):**
+  - Reads local gitignored `data/maintenance.json` in `<1ms` and renders a themed site-wide banner (**Maintenance** amber, **Outage** crimson, or **System Notice** blue) right above the Global Header only when active or scheduled, with live countdowns, a direct `Bethesda Status ↗` link, and automatic expiry once `ends_at` passes.
+- **Admin-Only In-App `Site Banner` Controls & CLI (`dashboard/views/moderation.py`, `scripts/set_maintenance.py`):**
+  - Added an Admin-only **`Site Banner`** tab inside the Moderation Console with 1-click presets (**Tuesday Patch 10am–2pm ET**, **2-Hour Hotfix**, **Live Server Outage**), a custom notice scheduler, and **`✖ Clear Active Banner`**.
+  - Added standalone CLI `scripts/set_maintenance.py` (`--status`, `--tuesday-patch`, `--on`, `--off`) for terminal/cron management.
+
+### Changed
+- Added `data/maintenance.json` to `.gitignore` and bumped Global Footer version to `v1.11.0`.
+
 ## [1.10.0] - 2026-12-09
 
 ### Added

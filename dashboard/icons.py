@@ -296,6 +296,18 @@ iconTemplates: dict[str, str] = {
         '<circle cx="7.6" cy="4.4" r="1.15" fill="{primarySoft}"/>'
         '<circle cx="7.6" cy="19.6" r="1.15" fill="{secondary}"/>'
     ),
+    # 18. Server Status — Fallout Radio Relay Tower with Live Broadcast Waves
+    "status": (
+        '<path d="M12 10.5L8.2 21h7.6L12 10.5Z" fill="{surface}" stroke="{primary}" '
+        'stroke-width="1.65" stroke-linejoin="round"/>'
+        '<line x1="9.6" y1="17.2" x2="14.4" y2="17.2" stroke="{primarySoft}" stroke-width="1.35" stroke-linecap="round"/>'
+        '<line x1="6.4" y1="21" x2="17.6" y2="21" stroke="{primary}" stroke-width="1.65" stroke-linecap="round"/>'
+        '<circle cx="12" cy="9.2" r="2.1" fill="{green}" stroke="{surface}" stroke-width="0.7"/>'
+        '<path d="M8.1 6.4a5.6 5.6 0 0 0 0 5.6M15.9 6.4a5.6 5.6 0 0 1 0 5.6" '
+        'fill="none" stroke="{secondary}" stroke-width="1.55" stroke-linecap="round"/>'
+        '<path d="M5.4 4.2a9.2 9.2 0 0 0 0 10M18.6 4.2a9.2 9.2 0 0 1 0 10" '
+        'fill="none" stroke="{primary}" stroke-width="1.45" stroke-linecap="round" opacity="0.82"/>'
+    ),
 }
 
 

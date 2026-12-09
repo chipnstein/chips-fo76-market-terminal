@@ -21,9 +21,10 @@ from dashboard.auth import (
 )
 from dashboard.icons import getIconSVG
 from dashboard.theme import buildPillHTML, isMobileRequest, listSelectableThemes
+from utils.maintenance import bethesdaStatusURL, loadMaintenanceState
 from utils.minerva_schedule import formatDurationCountdown, getMinervaStatus
 
-appVersion = "v1.10.0"
+appVersion = "v1.11.0"
 defaultGitHubRepoURL = "https://github.com/chipnstein/chips-fo76-market-terminal"
 defaultBugReportURL = f"{defaultGitHubRepoURL}/issues"
 
@@ -235,13 +236,55 @@ def renderCookieNoticeIfNeeded() -> None:
         essentialCookieDialog()
 
 
+def buildMaintenanceBannerHTML(maintState: dict) -> str | None:
+    """Returns themed HTML for the conditional site-wide Maintenance / Outage banner."""
+    if not maintState or not maintState.get("isVisible"):
+        return None
+
+    levelKey = str(maintState.get("level") or "maintenance")
+    cssVariant = f"m76-maint-{levelKey}" if levelKey in ("maintenance", "outage", "info") else "m76-maint-maintenance"
+    pillVariant = {"maintenance": "partial", "outage": "cancelled", "info": "wtb"}.get(levelKey, "partial")
+
+    badgeLabel = maintState.get("badge") or "NOTICE"
+    if maintState.get("state") == "scheduled":
+        badgeLabel = f"UPCOMING • {badgeLabel}"
+
+    timerHTML = ""
+    if maintState.get("countdownText"):
+        timerPrefix = "Starts in" if maintState.get("state") == "scheduled" else "Est. ends in"
+        timerHTML = f"<span class='m76-nowrap' style='opacity:0.9;'>• {timerPrefix} <strong>{escape(maintState['countdownText'])}</strong></span>"
+
+    statusIconHTML = getIconSVG("status", size=19)
+    return (
+        f"<div class='m76-maint-banner {cssVariant}'>"
+        f"<div class='m76-maint-main'>"
+        f"<div class='m76-maint-title-row'>"
+        f"{statusIconHTML}"
+        f"{buildPillHTML(badgeLabel, pillVariant)}"
+        f"<span>{escape(str(maintState.get('title') or ''))}</span>"
+        f"{timerHTML}"
+        f"</div>"
+        f"<div class='m76-maint-msg'>{escape(str(maintState.get('message') or ''))}</div>"
+        f"</div>"
+        f"<div class='m76-maint-actions'>"
+        f"<a class='m76-maint-link' href='{escape(bethesdaStatusURL)}' target='_blank' rel='noopener noreferrer'>"
+        f"Bethesda Status &#8599;</a>"
+        f"</div>"
+        f"</div>"
+    )
+
+
 def renderGlobalHeader(eventsPage=None, showEventsLink: bool = True) -> None:
-    """Renders the compact live utility bar (Nuke Codes, Minerva & Live/Next Events) on every page."""
+    """Renders the conditional Maintenance Banner + compact live utility bar on every page."""
     nukeData = getCachedNukeCodes()
     minervaInfo = getMinervaStatus()
     seasonsData = getCachedSeasonsCalendar()
 
     nowUTC = datetime.now(timezone.utc)
+    maintState = loadMaintenanceState(nowUTC=nowUTC)
+    maintBannerHTML = buildMaintenanceBannerHTML(maintState)
+    if maintBannerHTML:
+        st.markdown(maintBannerHTML, unsafe_allow_html=True)
     resetUTC = getNextNukeResetUTC(nowUTC)
     resetCountdown = formatDurationCountdown(resetUTC - nowUTC)
 

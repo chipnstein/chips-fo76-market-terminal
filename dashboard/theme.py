@@ -267,6 +267,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
     icoModeration = buildIconDataURI("moderation", themeKey)
     icoAbout = buildIconDataURI("about", themeKey)
     icoDisclaimer = buildIconDataURI("disclaimer", themeKey)
+    icoStatus = buildIconDataURI("status", themeKey)
     icoProfile = buildIconDataURI("profile", themeKey)
     icoDonate = buildIconDataURI("donate", themeKey)
     icoTheme = buildIconDataURI("theme", themeKey)
@@ -545,6 +546,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
     [data-testid="stSidebar"] a[href$="/moderation"]::before,
     a[href$="/about"]::before,
     a[href$="/disclaimer"]::before,
+    a[href$="/status"]::before,
     .st-key-footerLinkAbout a::before,
     .st-key-footerLinkDisclaimer a::before {{
         content: "";
@@ -597,6 +599,10 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
     a[href$="/disclaimer"]::before,
     .st-key-footerLinkDisclaimer a::before {{
         background-image: {icoDisclaimer};
+    }}
+
+    a[href$="/status"]::before {{
+        background-image: {icoStatus};
     }}
 
     /* Align footer st.page_link items flush-left with uniform icon gap matching Brand & Bug Report */
@@ -763,6 +769,89 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
        so the card's native bottom padding matches the top spacing cleanly. */
     .st-key-globalHeaderEventRow [data-testid="stMarkdownContainer"] {{
         margin-bottom: 0 !important;
+    }}
+
+    /* Conditional Site-Wide Maintenance / Outage Banner (only shown when active/scheduled) */
+    .m76-maint-banner {{
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.55rem 1rem;
+        padding: 0.72rem 1rem;
+        border-radius: 12px;
+        margin-bottom: 0.65rem;
+        line-height: 1.4;
+    }}
+
+    .m76-maint-maintenance {{
+        background: linear-gradient(90deg, rgba(242, 193, 78, 0.17) 0%, rgba(28, 24, 14, 0.92) 100%);
+        border: 1px solid rgba(242, 193, 78, 0.55);
+        box-shadow: 0 4px 18px rgba(242, 193, 78, 0.14);
+        color: #fff3d1;
+    }}
+
+    .m76-maint-outage {{
+        background: linear-gradient(90deg, rgba(239, 68, 68, 0.22) 0%, rgba(36, 14, 16, 0.94) 100%);
+        border: 1px solid rgba(248, 113, 113, 0.62);
+        box-shadow: 0 4px 18px rgba(239, 68, 68, 0.18);
+        color: #ffe4e6;
+    }}
+
+    .m76-maint-info {{
+        background: linear-gradient(90deg, rgba(78, 168, 222, 0.18) 0%, rgba(15, 25, 38, 0.94) 100%);
+        border: 1px solid rgba(78, 168, 222, 0.52);
+        box-shadow: 0 4px 18px rgba(78, 168, 222, 0.14);
+        color: #e0f2fe;
+    }}
+
+    .m76-maint-main {{
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        min-width: 0;
+        flex: 1 1 260px;
+    }}
+
+    .m76-maint-title-row {{
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.96rem;
+        font-weight: 700;
+    }}
+
+    .m76-maint-msg {{
+        font-size: 0.87rem;
+        opacity: 0.9;
+    }}
+
+    .m76-maint-actions {{
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        flex-shrink: 0;
+    }}
+
+    .m76-maint-link {{
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.3rem 0.72rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        color: #ffffff !important;
+        font-size: 0.82rem;
+        font-weight: 600;
+        text-decoration: none !important;
+    }}
+
+    .m76-maint-link:hover {{
+        background: rgba(255, 255, 255, 0.16);
+        border-color: var(--m76-accent);
     }}
 
     .m76-event-strip {{
@@ -1312,6 +1401,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         header[data-testid="stHeader"] a[href$="/moderation"]::before,
         a[href$="/about"]::before,
         a[href$="/disclaimer"]::before,
+        a[href$="/status"]::before,
         .st-key-footerLinkAbout a::before,
         .st-key-footerLinkDisclaimer a::before {{
             width: 1.68rem;
