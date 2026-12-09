@@ -230,7 +230,9 @@ data/nuke_codes.json
 data/seasons_calendar.json
 data/atomic_shop.json
 data/maintenance.json
+data/update_state.json
 data/watchdog_state.json
+data/itemsmod.ini
 
 # Browser Scraper Profiles
 reddit_profile/
