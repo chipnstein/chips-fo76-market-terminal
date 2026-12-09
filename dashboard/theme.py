@@ -744,6 +744,117 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         box-shadow: 0 0 14px rgba(242, 193, 78, 0.12);
     }}
 
+    /* Global Header Row 2: Slim Active / Upcoming Fallout 76 Events sub-strip */
+    .st-key-globalHeaderEventRow {{
+        border-top: 1px solid var(--m76-border);
+        padding-top: 0.85rem;
+        margin-top: 0.1rem;
+    }}
+
+    /* Cancel Streamlit's -1rem bottom margin on raw-HTML markdown containers inside Row 2
+       so the card's native bottom padding matches the top spacing cleanly. */
+    .st-key-globalHeaderEventRow [data-testid="stMarkdownContainer"] {{
+        margin-bottom: 0 !important;
+    }}
+
+    .m76-event-strip {{
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.42rem 0.6rem;
+    }}
+
+    .m76-event-strip-label {{
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--m76-muted);
+        margin-right: 0.1rem;
+    }}
+
+    .m76-event-pill {{
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.38rem;
+        padding: 0.24rem 0.72rem;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 500;
+        line-height: 1.3;
+    }}
+
+    .m76-event-pill-live {{
+        background: var(--m76-accent-soft-bg);
+        border: 1px solid var(--m76-accent-soft-border);
+        color: var(--m76-accent);
+        box-shadow: 0 0 12px var(--m76-accent-glow);
+    }}
+
+    .m76-event-pill-next {{
+        background: rgba(78, 168, 222, 0.11);
+        border: 1px solid rgba(78, 168, 222, 0.34);
+        color: var(--m76-link);
+    }}
+
+    .m76-event-dot-live {{
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--m76-wts);
+        box-shadow: 0 0 8px var(--m76-wts);
+        flex-shrink: 0;
+    }}
+
+    .m76-event-dot-next {{
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--m76-link);
+        flex-shrink: 0;
+    }}
+
+    .m76-event-more {{
+        display: inline-flex;
+        align-items: center;
+        padding: 0.18rem 0.55rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--m76-border);
+        color: var(--m76-text);
+        font-size: 0.76rem;
+        font-weight: 600;
+    }}
+
+    .st-key-headerLinkEvents [data-testid="stPageLink"] {{
+        display: flex;
+        justify-content: flex-end;
+    }}
+
+    .st-key-headerLinkEvents a {{
+        padding: 0.15rem 0.35rem !important;
+        margin: 0 !important;
+        min-height: 0 !important;
+        color: var(--m76-link) !important;
+        font-size: 0.84rem !important;
+        font-weight: 600 !important;
+        justify-content: flex-end !important;
+        width: auto !important;
+    }}
+
+    .st-key-headerLinkEvents a:hover {{
+        color: var(--m76-accent) !important;
+        background: transparent !important;
+    }}
+
+    .st-key-headerLinkEvents a p {{
+        color: inherit !important;
+        font-size: inherit !important;
+        font-weight: inherit !important;
+        margin: 0 !important;
+    }}
+
     /* Clear top padding below the taller fixed navbar so header card top border never clips */
     .block-container {{
         padding-top: 4.5rem;
@@ -1230,6 +1341,30 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
             height: 25px;
         }}
 
+        .m76-event-strip-label {{
+            font-size: 0.82rem;
+        }}
+
+        .m76-event-pill {{
+            font-size: 0.96rem;
+            padding: 0.32rem 0.92rem;
+            gap: 0.45rem;
+        }}
+
+        .m76-event-pill svg {{
+            width: 19px;
+            height: 19px;
+        }}
+
+        .m76-event-more {{
+            font-size: 0.86rem;
+            padding: 0.22rem 0.65rem;
+        }}
+
+        .st-key-headerLinkEvents a {{
+            font-size: 0.94rem !important;
+        }}
+
         /* --- ~125% Desktop Chrome: Global Footer --- */
         .m76-footer-inline {{
             font-size: 1.04rem;
@@ -1460,6 +1595,18 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
             font-size: 0.82rem;
             padding: 0.35rem 0.72rem;
             border-radius: 12px;
+        }}
+
+        .m76-event-pill {{
+            font-size: 0.78rem;
+            padding: 0.26rem 0.64rem;
+            border-radius: 12px;
+        }}
+
+        .st-key-headerLinkEvents [data-testid="stPageLink"],
+        .st-key-headerLinkEvents a {{
+            justify-content: flex-start !important;
+            padding-left: 0 !important;
         }}
 
         .m76-page-heading {{

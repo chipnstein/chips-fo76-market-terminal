@@ -9,6 +9,10 @@ from collectors.sync_nuke_codes import (
     getNextNukeResetUTC,
     loadNukeCodes,
 )
+from collectors.sync_seasons_calendar import (
+    classifyEventWindow,
+    loadSeasonsCalendar,
+)
 from dashboard.auth import (
     acknowledgeEssentialCookies,
     getActiveThemeKey,
@@ -28,6 +32,79 @@ defaultBugReportURL = f"{defaultGitHubRepoURL}/issues"
 def getCachedNukeCodes() -> dict:
     """Caches local/synced weekly nuke codes for 30 minutes per server process."""
     return loadNukeCodes(allowNetworkRefresh=True, maxAgeSeconds=7200)
+
+
+@st.cache_data(ttl=1800)
+def getCachedSeasonsCalendar() -> dict:
+    """Reads daily-synced local seasons_calendar.json in <1ms without blocking page loads."""
+    return loadSeasonsCalendar(allowNetworkRefresh=False, maxAgeSeconds=86400)
+
+
+def buildHeaderEventsStripHTML(
+    nowUTC: datetime,
+    eventsList: list[dict],
+    maxVisiblePills: int = 2,
+) -> str | None:
+    """
+    Builds the Option A slim Row-2 event sub-strip HTML for the Global Header:
+    - Shows currently active Fallout 76 events with 'Ends in ...' countdowns.
+    - On quiet days (no active event), shows the next upcoming event(s) with 'Starts in ...'.
+    - Returns None when no active or upcoming events exist in the local cache.
+    """
+    if not eventsList:
+        return None
+
+    classified = [classifyEventWindow(evItem, nowUTC=nowUTC) for evItem in eventsList]
+    activeEvents = sorted(
+        [ev for ev in classified if ev["state"] == "active"],
+        key=lambda ev: (ev["endUTC"], ev["title"]),
+    )
+    upcomingEvents = sorted(
+        [ev for ev in classified if ev["state"] == "upcoming"],
+        key=lambda ev: (ev["startUTC"], ev["title"]),
+    )
+
+    eventIconHTML = getIconSVG("events", size=16)
+
+    if activeEvents:
+        stripLabel = "Live Events" if len(activeEvents) > 1 else "Live Event"
+        visibleEvents = activeEvents[:maxVisiblePills]
+        extraCount = max(0, len(activeEvents) - maxVisiblePills)
+        pillsHTML = "".join(
+            f"<span class='m76-event-pill m76-event-pill-live'>"
+            f"<span class='m76-event-dot-live'></span>"
+            f"{eventIconHTML}"
+            f"<span><strong>{escape(ev['title'])}</strong></span>"
+            f"<span class='m76-nowrap'>• Ends in <strong>{escape(ev['countdownText'])}</strong></span>"
+            f"</span>"
+            for ev in visibleEvents
+        )
+    elif upcomingEvents:
+        soonestStart = upcomingEvents[0]["startUTC"]
+        nextBatch = [ev for ev in upcomingEvents if ev["startUTC"] == soonestStart]
+        stripLabel = "Events"
+        visibleEvents = nextBatch[:maxVisiblePills]
+        extraCount = max(0, len(nextBatch) - maxVisiblePills)
+        pillsHTML = "".join(
+            f"<span class='m76-event-pill m76-event-pill-next'>"
+            f"<span class='m76-event-dot-next'></span>"
+            f"{eventIconHTML}"
+            f"<span>Next: <strong>{escape(ev['title'])}</strong></span>"
+            f"<span class='m76-nowrap'>• Starts in <strong>{escape(ev['countdownText'])}</strong></span>"
+            f"</span>"
+            for ev in visibleEvents
+        )
+    else:
+        return None
+
+    extraBadgeHTML = f"<span class='m76-event-more'>+{extraCount} more</span>" if extraCount > 0 else ""
+    return (
+        "<div class='m76-event-strip'>"
+        f"<span class='m76-event-strip-label'>{stripLabel}</span>"
+        f"{pillsHTML}"
+        f"{extraBadgeHTML}"
+        "</div>"
+    )
 
 
 @st.dialog("🍪 Essential Cookie Notice", width="small", dismissible=False)
@@ -158,10 +235,11 @@ def renderCookieNoticeIfNeeded() -> None:
         essentialCookieDialog()
 
 
-def renderGlobalHeader() -> None:
-    """Renders the compact live utility bar (Weekly Nuke Codes + Minerva Status) on every page."""
+def renderGlobalHeader(eventsPage=None, showEventsLink: bool = True) -> None:
+    """Renders the compact live utility bar (Nuke Codes, Minerva & Live/Next Events) on every page."""
     nukeData = getCachedNukeCodes()
     minervaInfo = getMinervaStatus()
+    seasonsData = getCachedSeasonsCalendar()
 
     nowUTC = datetime.now(timezone.utc)
     resetUTC = getNextNukeResetUTC(nowUTC)
@@ -176,6 +254,7 @@ def renderGlobalHeader() -> None:
 
     nukeIconHTML = getIconSVG("nuke", size=22)
     minervaIconHTML = getIconSVG("minerva", size=22)
+    eventsStripHTML = buildHeaderEventsStripHTML(nowUTC, seasonsData.get("events") or [])
 
     nukeBarHTML = (
         "<div class='m76-nuke-bar'>"
@@ -225,6 +304,18 @@ def renderGlobalHeader() -> None:
                 f"{startDateLabel} – {endDateLabel} (12:00 PM ET)</div>",
                 unsafe_allow_html=True,
             )
+
+        if eventsStripHTML:
+            with st.container(key="globalHeaderEventRow"):
+                if showEventsLink and eventsPage is not None:
+                    colEventPills, colEventLink = st.columns([5.0, 1.2], vertical_alignment="center")
+                    with colEventPills:
+                        st.markdown(eventsStripHTML, unsafe_allow_html=True)
+                    with colEventLink:
+                        with st.container(key="headerLinkEvents"):
+                            st.page_link(eventsPage, label="View calendar →")
+                else:
+                    st.markdown(eventsStripHTML, unsafe_allow_html=True)
 
 
 def renderGlobalFooter(creditsPage=None, disclaimerPage=None) -> None:
