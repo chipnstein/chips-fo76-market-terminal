@@ -2,6 +2,13 @@
 
 All notable changes to the **FO76 Market Terminal** (`market76.trade`) are documented here.
 
+## [1.11.1] - 2026-12-09
+
+### Added
+- **Cloudflare Edge Failover & Planned Maintenance Worker (`infra/cloudflare-failover-worker.js`):**
+  - Added a self-contained, WebSocket-safe Cloudflare Worker (zero external assets, inline `Market76.trade` SVG logo) that automatically catches origin/tunnel `502`/`503`/`504`/`520`–`530` failures and serves a branded Vault-Tec **"Terminal Temporarily Offline"** page with a 30-second auto-retry countdown instead of generic error screens.
+  - Added one-switch **Planned Maintenance Mode** (`MAINTENANCE_MODE = "true"`, plus optional `MAINTENANCE_TITLE`, `MAINTENANCE_MESSAGE`, `MAINTENANCE_ETA`, and `BYPASS_TOKEN` admin preview cookie) serving SEO-safe `HTTP 503` + `Cache-Control: no-store` responses directly from Cloudflare's edge even when the origin host is offline or migrating.
+
 ## [1.11.0] - 2026-12-09
 
 ### Added
