@@ -26,19 +26,19 @@ def seed_sample_data(db: DatabaseManager) -> None:
         if parsed and db.insert_trade(parsed):
             added += 1
 
-    print(f"[Seed] Added {added} new sample trades (Total in DB: {db.get_total_count()}).")
+    print(f"[Seed] Added {added} new sample trades (Total in DB: {db.get_total_count()}).", flush=True)
 
 
 def run_live_loop(db: DatabaseManager) -> None:
     """Polls r/Market76 on the configured interval until stopped with Ctrl+C."""
-    print(f"[Collector] Starting live polling every {POLL_INTERVAL_SECONDS}s. Press Ctrl+C to stop.")
+    print(f"[Collector] Starting live polling every {POLL_INTERVAL_SECONDS}s. Press Ctrl+C to stop.", flush=True)
     while True:
         try:
             added = collect_latest_trades(db)
             timestamp = datetime.now().strftime("%H:%M:%S")
-            print(f"[{timestamp}] Added {added} new trades (Total in DB: {db.get_total_count()}).")
+            print(f"[{timestamp}] Added {added} new trades (Total in DB: {db.get_total_count()}).", flush=True)
         except Exception as e:
-            print(f"[Collector] Error during poll: {e}")
+            print(f"[Collector] Error during poll: {e}", flush=True)
 
         time.sleep(POLL_INTERVAL_SECONDS)
 
