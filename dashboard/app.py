@@ -8,7 +8,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from dotenv import load_dotenv
 import streamlit as st
-from dashboard.auth import getActiveThemeKey, handleAuthSession, isApproverUser
+from dashboard.auth import getActiveThemeKey, handleAuthSession, isAdminUser, isApproverUser
 from dashboard.layout import (
     renderCookieNoticeIfNeeded,
     renderGlobalFooter,
@@ -100,6 +100,15 @@ if isApproverUser(currentUser):
         url_path="moderation",
     )
     navPages.append(moderationPage)
+
+# Hidden Admin-only Vendor Shop prototype (isolated from Listings & Trading)
+if isAdminUser(currentUser):
+    vendorShopPage = st.Page(
+        "views/vendor_shop.py",
+        title="Vendor Shop",
+        url_path="vendor-shop",
+    )
+    navPages.append(vendorShopPage)
 
 # Expose footer page refs cleanly so gated pages (e.g. Closed Beta screen) also get live footer links
 st.session_state["footerCreditsPage"] = aboutPage

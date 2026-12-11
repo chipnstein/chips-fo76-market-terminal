@@ -14,16 +14,29 @@ BATCH_SIZE = 50
 ROOT_CATEGORIES = [
     "Category:Fallout 76 items",
     "Category:Fallout 76 plans",
+    "Category:Fallout 76 workshop object plans",
     "Category:Fallout 76 recipes",
     "Category:Fallout 76 legendary mods",
+    "Category:Fallout 76 power armor mods",
+    "Category:Fallout 76 armor mods",
+    "Category:Fallout 76 weapon mods",
+    "Category:Fallout 76 outfits",
+    "Category:Fallout 76 headwear",
+    "Category:Fallout 76 Armor",
+    "Category:Fallout 76 underarmors",
+    "Category:Fallout 76 Hazmat Suits",
+    "Category:Fallout 76 weapons",
+    "Category:Fallout 76 bobbleheads",
 ]
 
 SKIP_SUBCAT_KEYWORDS = (
     "cut content",
     "unobtainable",
+    "unused",
     "atomic shop",
     "atom shop",
     "season",
+    "nuclear winter",
     "images",
     "quest items",
     "notes",
@@ -31,15 +44,47 @@ SKIP_SUBCAT_KEYWORDS = (
     "keys",
     "tokens",
     "currencies",
+    "fallout 3",
+    "fallout 4",
+    "new vegas",
+    "fallout 2",
+    "fallout shelter",
+    "far harbor",
+    "nuka-world",
+    "automatron",
+    "templates",
+    "pages using",
+    "articles with",
 )
 
-# Manual overrides: items flagged non-tradeable on the wiki that CAN be traded P2P
+# Manual overrides: tradeable items flagged non-tradeable on the wiki or listed only as
+# sub-variants on parent wiki pages (e.g. Hazmat Suit / Operative Underarmor variants)
 FORCE_TRADEABLE_EXCEPTIONS = {
     "Plan: Vault Boy Plushie Backpack",
     "Plan: Vault Girl Plushie Backpack",
+    "Urban Operative Underarmor",
+    "Forest Operative Underarmor",
+    "Enclave Secret Operative Underarmor",
+    "Hazmat Suit - Pink",
+    "Hazmat Suit - Teal",
 }
 
-SUFFIX_RE = re.compile(r"\s*\(Fallout 76\)\s*$", re.IGNORECASE)
+# Fixed in-game numbered Fallout 76 perk magazine series (wiki pages use issue subtitles instead)
+perkMagazineSeries: dict[str, int] = {
+    "Astoundingly Awesome Tales": 13,
+    "Backwoodsman": 10,
+    "Grognak the Barbarian": 10,
+    "Guns and Bullets": 10,
+    "Live & Love": 9,
+    "Scouts' Life": 10,
+    "Tales from the West Virginia Hills": 5,
+    "Tesla Science": 9,
+    "Tumblers Today": 5,
+    "U.S. Covert Operations Manual": 10,
+    "Unstoppables": 5,
+}
+
+SUFFIX_RE = re.compile(r"\s*\(Fallout 76(?:\s+Legendary Mod)?\)\s*$", re.IGNORECASE)
 
 # Matches infobox flags for non-tradeable items or non-cap currencies
 NON_TRADEABLE_RE = re.compile(
@@ -86,7 +131,7 @@ def fetch_category_members(
         cmcontinue = data.get("continue", {}).get("cmcontinue")
         if not cmcontinue:
             break
-        time.sleep(0.2)
+        time.sleep(0.1)
 
     return pages, subcats
 
@@ -149,9 +194,9 @@ def filter_tradeable_titles(
 
             tradeable[clean_t] = title_to_cat.get(raw_t, "Fallout 76 items")
 
-        time.sleep(0.2)
+        time.sleep(0.1)
 
-    print(f"Filtered out {skipped:,} untradeable / non-cap items.")
+    print(f"Filtered out {skipped:,} untradeable / non-cap items.", flush=True)
     return tradeable
 
 
@@ -163,7 +208,7 @@ def sync_catalog(max_depth: int = 2) -> None:
     queue: list[tuple[str, int]] = [(cat, 0) for cat in ROOT_CATEGORIES]
     raw_discovered: dict[str, str] = {}
 
-    print("Step 1/2: Crawling fallout.wiki categories...")
+    print("Step 1/2: Crawling fallout.wiki categories...", flush=True)
     while queue:
         cat, depth = queue.pop(0)
         if cat in visited_cats:
@@ -173,7 +218,7 @@ def sync_catalog(max_depth: int = 2) -> None:
         try:
             pages, subcats = fetch_category_members(session, cat)
         except requests.RequestException as e:
-            print(f"[Skip] Error fetching {cat}: {e}")
+            print(f"[Skip] Error fetching {cat}: {e}", flush=True)
             continue
 
         clean_cat = cat.replace("Category:", "").strip()
@@ -186,22 +231,29 @@ def sync_catalog(max_depth: int = 2) -> None:
                 if sub not in visited_cats and not should_skip_subcat(sub):
                     queue.append((sub, depth + 1))
 
-        time.sleep(0.2)
+        time.sleep(0.1)
 
-    print(f"Found {len(raw_discovered):,} raw pages across {len(visited_cats)} categories.")
-    print("Step 2/2: Checking infoboxes for tradeable status...")
+    print(f"Found {len(raw_discovered):,} raw pages across {len(visited_cats)} categories.", flush=True)
+    if len(raw_discovered) < 100:
+        raise SystemExit("Aborting catalog overwrite: network fetch returned too few wiki pages.")
+    print("Step 2/2: Checking infoboxes for tradeable status...", flush=True)
     tradeable = filter_tradeable_titles(session, raw_discovered)
 
-    # Always ensure manual exceptions are present
+    # Always ensure manual exceptions & numbered Fallout 76 perk magazines are present
     for exc_item in FORCE_TRADEABLE_EXCEPTIONS:
         tradeable.setdefault(exc_item, "Manual Exception")
+    for seriesTitle, maxIssue in perkMagazineSeries.items():
+        for issueNum in range(1, maxIssue + 1):
+            tradeable.setdefault(f"{seriesTitle} {issueNum}", "Fallout 76 perk magazines")
 
     CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
     sorted_cache = dict(sorted(tradeable.items(), key=lambda kv: kv[0].lower()))
-    CACHE_PATH.write_text(
+    tmpPath = CACHE_PATH.with_suffix(".tmp")
+    tmpPath.write_text(
         json.dumps(sorted_cache, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
+    tmpPath.replace(CACHE_PATH)
 
     print(f"Done! Saved {len(sorted_cache):,} tradeable items to {CACHE_PATH.name}.")
 

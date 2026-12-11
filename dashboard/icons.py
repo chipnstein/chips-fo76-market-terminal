@@ -308,6 +308,22 @@ iconTemplates: dict[str, str] = {
         '<path d="M5.4 4.2a9.2 9.2 0 0 0 0 10M18.6 4.2a9.2 9.2 0 0 1 0 10" '
         'fill="none" stroke="{primary}" stroke-width="1.45" stroke-linecap="round" opacity="0.82"/>'
     ),
+    # 19. Vendor Shop — Fallout 76 C.A.M.P. Mobile Deployment Module & Awning Box
+    "vendor": (
+        '<path d="M8.8 6.8V5.1c0-1 .8-1.8 1.8-1.8h2.8c1 0 1.8.8 1.8 1.8v1.7" '
+        'fill="none" stroke="{primarySoft}" stroke-width="1.55" stroke-linecap="round"/>'
+        '<line x1="18.2" y1="6.8" x2="19.6" y2="2.6" stroke="{secondary}" stroke-width="1.55" stroke-linecap="round"/>'
+        '<circle cx="19.8" cy="2.4" r="1.15" fill="{green}"/>'
+        '<rect x="2.8" y="6.8" width="18.4" height="13.8" rx="2.2" '
+        'fill="{surface}" stroke="{primary}" stroke-width="1.65" stroke-linejoin="round"/>'
+        '<path d="M2.8 10.6h18.4V9c0-1.2-1-2.2-2.2-2.2H5C3.8 6.8 2.8 7.8 2.8 9v1.6Z" '
+        'fill="{secondary}" fill-opacity="0.38"/>'
+        '<line x1="2.8" y1="10.8" x2="21.2" y2="10.8" stroke="{primary}" stroke-width="1.35"/>'
+        '<rect x="5.4" y="13.2" width="6.2" height="4.8" rx="1" '
+        'fill="{primary}" fill-opacity="0.18" stroke="{primarySoft}" stroke-width="1.2"/>'
+        '<circle cx="15.8" cy="15.6" r="2.2" fill="{surface}" stroke="{green}" stroke-width="1.45"/>'
+        '<circle cx="15.8" cy="15.6" r="0.85" fill="{green}"/>'
+    ),
 }
 
 

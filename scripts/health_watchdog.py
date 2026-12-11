@@ -3,6 +3,7 @@ import json
 import os
 import shutil
 import socket
+import sqlite3
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -27,12 +28,14 @@ from utils.notifier import (
 
 watchdogStatePath = rootDir / "data" / "watchdog_state.json"
 seasonsCachePath = rootDir / "data" / "seasons_calendar.json"
+marketDBPath = rootDir / "data" / "market_history.db"
 defaultServices = ("fo76-dashboard", "fo76-collector", "cloudflared")
 defaultHealthURL = "http://127.0.0.1:8501/_stcore/health"
 defaultMaxDiskPct = 85.0
 defaultMinAvailMemPct = 10.0
 defaultMaxTempC = 75.0
 defaultMaxBackupAgeHours = 30.0
+defaultMaxTradeAgeHours = 6.0
 defaultReminderHours = 6.0
 
 
@@ -193,6 +196,62 @@ def checkBackupFreshness(
     return ("SQLite Backups", f"OK (latest {ageHours:.1f}h ago, {len(dbFiles)} files)"), {}
 
 
+def checkTradeFeedFreshness(
+    dbPath: Path, maxAgeHours: float
+) -> tuple[tuple[str, str], dict[str, str]]:
+    """
+    Checks that market_history.db has received at least one scraped trade within
+    maxAgeHours. Opens SQLite strictly read-only so it never contends with writers.
+    Catches silent collector failures where the systemd service remains 'active'.
+    """
+    if not dbPath.exists():
+        return ("Reddit Trade Feed", f"SKIP ({dbPath.name} not found)"), {}
+
+    dbURI = f"{dbPath.resolve().as_uri()}?mode=ro"
+    dbConn = None
+    try:
+        dbConn = sqlite3.connect(dbURI, uri=True, timeout=3.0)
+        latestRow = dbConn.execute("SELECT MAX(created_utc) FROM trades").fetchone()
+    except sqlite3.Error as err:
+        msg = f"Unable to query trade freshness in {dbPath.name}: {err}"
+        return ("Reddit Trade Feed", f"ALERT (SQLite error)"), {"trade_feed_stale": msg}
+    finally:
+        if dbConn is not None:
+            dbConn.close()
+
+    latestRawTS = str(latestRow[0]).strip() if latestRow and latestRow[0] else ""
+    if not latestRawTS:
+        msg = f"No trade rows found in {dbPath.name} — check 'journalctl -u fo76-collector'"
+        return ("Reddit Trade Feed", "ALERT (0 trades in DB)"), {"trade_feed_stale": msg}
+
+    # Normalize ISO-8601 variants (trailing 'Z' or '+0000' without colon) for cross-version safety
+    normalizedTS = latestRawTS
+    if normalizedTS.endswith("Z"):
+        normalizedTS = normalizedTS[:-1] + "+00:00"
+    elif len(normalizedTS) >= 5 and normalizedTS[-5] in ("+", "-") and ":" not in normalizedTS[-5:]:
+        normalizedTS = normalizedTS[:-2] + ":" + normalizedTS[-2:]
+
+    try:
+        latestDT = datetime.fromisoformat(normalizedTS)
+        if latestDT.tzinfo is None:
+            latestDT = latestDT.replace(tzinfo=timezone.utc)
+        latestDT = latestDT.astimezone(timezone.utc)
+    except ValueError as err:
+        msg = f"Invalid created_utc timestamp ({latestRawTS!r}) in {dbPath.name}: {err}"
+        return ("Reddit Trade Feed", "ALERT (invalid timestamp)"), {"trade_feed_stale": msg}
+
+    ageHours = max(0.0, (datetime.now(timezone.utc) - latestDT).total_seconds() / 3600.0)
+    latestLabel = latestDT.strftime("%Y-%m-%d %H:%M UTC")
+    if ageHours > maxAgeHours:
+        msg = (
+            f"Latest scraped trade in {dbPath.name} is {ageHours:.1f}h old "
+            f"(threshold {maxAgeHours:.0f}h, last post: {latestLabel}) — "
+            f"check 'journalctl -u fo76-collector'"
+        )
+        return ("Reddit Trade Feed", f"ALERT (latest {ageHours:.1f}h ago)"), {"trade_feed_stale": msg}
+    return ("Reddit Trade Feed", f"OK (latest trade {ageHours:.1f}h ago)"), {}
+
+
 def runAllHealthChecks() -> tuple[list[tuple[str, str]], dict[str, str]]:
     """Executes all configured health checks and returns (reportRows, activeAlertsDict)."""
     rawServices = os.getenv("WATCHDOG_SERVICES", "").strip()
@@ -206,8 +265,11 @@ def runAllHealthChecks() -> tuple[list[tuple[str, str]], dict[str, str]]:
     minAvailMemPct = _getEnvFloat("WATCHDOG_MIN_MEM_PCT", defaultMinAvailMemPct)
     maxTempC = _getEnvFloat("WATCHDOG_MAX_TEMP_C", defaultMaxTempC)
     maxBackupHours = _getEnvFloat("WATCHDOG_MAX_BACKUP_HOURS", defaultMaxBackupAgeHours)
+    maxTradeAgeHours = _getEnvFloat("WATCHDOG_MAX_TRADE_AGE_HOURS", defaultMaxTradeAgeHours)
     backupDirStr = os.getenv("WATCHDOG_BACKUP_DIR", "").strip()
     backupDir = Path(backupDirStr) if backupDirStr else (rootDir / "backups")
+    marketDBOverride = os.getenv("WATCHDOG_MARKET_DB_PATH", "").strip()
+    resolvedMarketDBPath = Path(marketDBOverride) if marketDBOverride else marketDBPath
 
     reportRows: list[tuple[str, str]] = []
     activeAlerts: dict[str, str] = {}
@@ -223,6 +285,7 @@ def runAllHealthChecks() -> tuple[list[tuple[str, str]], dict[str, str]]:
         checkCPUTemp(maxTempC),
         checkThrottleStatus(),
         checkBackupFreshness(backupDir, maxBackupHours),
+        checkTradeFeedFreshness(resolvedMarketDBPath, maxTradeAgeHours),
     ):
         reportRows.append(rowItem)
         activeAlerts.update(alertDict)

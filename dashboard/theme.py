@@ -265,6 +265,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
     icoEvents = buildIconDataURI("events", themeKey)
     icoShop = buildIconDataURI("shop", themeKey)
     icoModeration = buildIconDataURI("moderation", themeKey)
+    icoVendor = buildIconDataURI("vendor", themeKey)
     icoAbout = buildIconDataURI("about", themeKey)
     icoDisclaimer = buildIconDataURI("disclaimer", themeKey)
     icoStatus = buildIconDataURI("status", themeKey)
@@ -368,6 +369,23 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
     .st-key-btnTopNavTheme button:hover {{
         border-color: var(--m76-accent) !important;
         background-color: var(--m76-surface-hover) !important;
+    }}
+
+    /* Floating bottom-right Vendor Shop batch-add pill (follows scroll, never touches top navbar) */
+    .st-key-btnFloatingAddToShop {{
+        position: fixed !important;
+        bottom: 1.45rem;
+        right: 1.65rem;
+        z-index: 99990;
+        width: auto !important;
+    }}
+
+    .st-key-btnFloatingAddToShop button {{
+        border-radius: 999px !important;
+        padding: 0.62rem 1.3rem !important;
+        font-size: 0.98rem !important;
+        font-weight: 700 !important;
+        box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), 0 0 18px var(--m76-accent-glow) !important;
     }}
 
     .st-key-btnTopNavTheme button [data-testid="stMarkdownContainer"] p,
@@ -538,12 +556,14 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
     header[data-testid="stHeader"] a[href$="/events"]::before,
     header[data-testid="stHeader"] a[href$="/atomic-shop"]::before,
     header[data-testid="stHeader"] a[href$="/moderation"]::before,
+    header[data-testid="stHeader"] a[href$="/vendor-shop"]::before,
     [data-testid="stSidebar"] a[href$="/"]::before,
     [data-testid="stSidebar"] a[href$="/listing"]::before,
     [data-testid="stSidebar"] a[href$="/minerva"]::before,
     [data-testid="stSidebar"] a[href$="/events"]::before,
     [data-testid="stSidebar"] a[href$="/atomic-shop"]::before,
     [data-testid="stSidebar"] a[href$="/moderation"]::before,
+    [data-testid="stSidebar"] a[href$="/vendor-shop"]::before,
     a[href$="/about"]::before,
     a[href$="/disclaimer"]::before,
     a[href$="/status"]::before,
@@ -589,6 +609,11 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
     header[data-testid="stHeader"] a[href$="/moderation"]::before,
     [data-testid="stSidebar"] a[href$="/moderation"]::before {{
         background-image: {icoModeration};
+    }}
+
+    header[data-testid="stHeader"] a[href$="/vendor-shop"]::before,
+    [data-testid="stSidebar"] a[href$="/vendor-shop"]::before {{
+        background-image: {icoVendor};
     }}
 
     a[href$="/about"]::before,
@@ -1399,6 +1424,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         header[data-testid="stHeader"] a[href$="/events"]::before,
         header[data-testid="stHeader"] a[href$="/atomic-shop"]::before,
         header[data-testid="stHeader"] a[href$="/moderation"]::before,
+        header[data-testid="stHeader"] a[href$="/vendor-shop"]::before,
         a[href$="/about"]::before,
         a[href$="/disclaimer"]::before,
         a[href$="/status"]::before,
@@ -1609,6 +1635,11 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         /* Mobile uses the clean sidebar nav drawer button; hide desktop overlay on narrow viewports */
         .st-key-btnTopNavTheme {{
             display: none !important;
+        }}
+
+        .st-key-btnFloatingAddToShop {{
+            bottom: 1.0rem;
+            right: 1.0rem;
         }}
 
         .m76-desktop-only {{
