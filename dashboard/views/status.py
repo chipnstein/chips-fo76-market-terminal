@@ -168,7 +168,7 @@ def _collectFeedHealthCards(nowUTC: datetime) -> list[dict]:
 renderPageHeading(
     "status",
     "Server & Service Status",
-    "Fallout 76 official status links, active maintenance notices, and live Market76.trade feed health.",
+    "Fallout 76 official status links, active maintenance notices, and live Terminal76.trade feed health.",
 )
 
 nowUTC = datetime.now(timezone.utc)
@@ -242,8 +242,8 @@ with st.container(border=True):
 
 st.divider()
 
-# --- Section 2: Market76.trade Live Feed & Data Health ---
-st.subheader("Market76.trade Live Feed Health")
+# --- Section 2: Terminal76.trade Live Feed & Data Health ---
+st.subheader("Terminal76.trade Live Feed Health")
 st.caption(f"Live read-only snapshot as of {nowUTC.strftime('%Y-%m-%d %H:%M UTC')}.")
 
 healthCards = _collectFeedHealthCards(nowUTC)

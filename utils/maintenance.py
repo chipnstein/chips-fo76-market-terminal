@@ -32,8 +32,8 @@ levelDefaults: dict[str, dict[str, str]] = {
     },
     "info": {
         "badge": "SYSTEM NOTICE",
-        "title": "Market76.trade Notice",
-        "message": "Heads up from the Market76.trade team.",
+        "title": "Terminal76.trade Notice",
+        "message": "Heads up from the Terminal76.trade team.",
     },
 }
 

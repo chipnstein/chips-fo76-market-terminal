@@ -9,7 +9,7 @@ rootDir = Path(__file__).resolve().parent.parent
 nukeCodesCachePath = rootDir / "data" / "nuke_codes.json"
 nukaKnightsCodesURL = "https://nukaknights.com/fallout-76-nuke-codes"
 nukaRequestHeaders = {
-    "User-Agent": "Market76TradeTerminal/1.3 (Weekly Nuke Codes Sync; +https://market76.trade)"
+    "User-Agent": "Terminal76Trade/1.12 (Weekly Nuke Codes Sync; +https://terminal76.trade)"
 }
 
 siloCodeRegex = re.compile(

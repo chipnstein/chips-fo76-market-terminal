@@ -365,7 +365,7 @@ def _formatPackageList(pkgs: list[dict], includeSchedule: bool = False, maxShow:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Market76.trade OS/Firmware Update Manager (Immediate Security + 7-Day Deferral)"
+        description="Terminal76.trade OS/Firmware Update Manager (Immediate Security + 7-Day Deferral)"
     )
     parser.add_argument(
         "--dry-run",

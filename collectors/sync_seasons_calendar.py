@@ -18,7 +18,7 @@ from utils.minerva_schedule import easternNoonToUTC, formatDurationCountdown
 seasonsCachePath = rootDir / "data" / "seasons_calendar.json"
 bethesdaSeasonsURL = "https://fallout.bethesda.net/en-EU/games/fallout-76/seasons"
 seasonsRequestHeaders = {
-    "User-Agent": "Market76TradeTerminal/1.5 (Seasons Calendar Sync; +https://market76.trade)"
+    "User-Agent": "Terminal76Trade/1.12 (Seasons Calendar Sync; +https://terminal76.trade)"
 }
 
 latestSectionRegex = re.compile(
@@ -225,13 +225,13 @@ def buildEventICS(eventItem: dict) -> str:
     dtEnd = endUTC.strftime("%Y%m%dT%H%M%SZ")
 
     slugTitle = re.sub(r"[^a-z0-9]+", "-", eventItem["title"].lower()).strip("-") or "event"
-    uidVal = f"{eventItem['start_date']}-{slugTitle}@market76.trade"
+    uidVal = f"{eventItem['start_date']}-{slugTitle}@terminal76.trade"
     safeSummary = eventItem["title"].replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;")
 
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
-        "PRODID:-//Market76.trade//Fallout 76 Events Calendar//EN",
+        "PRODID:-//Terminal76.trade//Fallout 76 Events Calendar//EN",
         "CALSCALE:GREGORIAN",
         "BEGIN:VEVENT",
         f"UID:{uidVal}",
@@ -239,7 +239,7 @@ def buildEventICS(eventItem: dict) -> str:
         f"DTSTART:{dtStart}",
         f"DTEND:{dtEnd}",
         f"SUMMARY:Fallout 76: {safeSummary}",
-        "DESCRIPTION:Fallout 76 Community Calendar event (12:00 PM ET start/end). Synced via Market76.trade.",
+        "DESCRIPTION:Fallout 76 Community Calendar event (12:00 PM ET start/end). Synced via Terminal76.trade.",
         f"URL:{bethesdaSeasonsURL}",
         "END:VEVENT",
         "END:VCALENDAR",

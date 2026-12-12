@@ -10,7 +10,7 @@ rootDir = Path(__file__).resolve().parent.parent
 minervaListsPath = rootDir / "data" / "minerva_lists.json"
 wikiAPIURL = "https://fallout.wiki/api.php"
 wikiHeaders = {
-    "User-Agent": "Market76TradeTerminal/1.3 (Minerva Catalog Sync; +https://market76.trade)"
+    "User-Agent": "Terminal76Trade/1.12 (Minerva Catalog Sync; +https://terminal76.trade)"
 }
 batchSize = 50
 

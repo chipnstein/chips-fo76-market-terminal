@@ -209,7 +209,7 @@ def notifyModerationQueueSubmission(
     bodyLines.append("Items:")
     bodyLines.extend(previewLines)
     bodyLines.append("")
-    bodyLines.append("Review queue: https://market76.trade/moderation")
+    bodyLines.append("Review queue: https://terminal76.trade/moderation")
     dispatchNotificationAsync(subjectText, "\n".join(bodyLines))
 
 

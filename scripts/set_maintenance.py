@@ -1,5 +1,5 @@
 """
-CLI utility to toggle or schedule Market76.trade's Global Maintenance / Outage Banner.
+CLI utility to toggle or schedule Terminal76.trade's Global Maintenance / Outage Banner.
 
 Examples:
   python scripts/set_maintenance.py --status
@@ -28,7 +28,7 @@ from utils.maintenance import (
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Manage Market76.trade global Maintenance / Server Outage banner"
+        description="Manage Terminal76.trade global Maintenance / Server Outage banner"
     )
     actionGroup = parser.add_mutually_exclusive_group(required=True)
     actionGroup.add_argument("--status", action="store_true", help="Show current banner status")

@@ -30,7 +30,7 @@ bethesdaMonthlyURLTemplate = (
 nukaKnightsShopIndexURL = "https://nukaknights.com/articles/atomic-shop/"
 nukaKnightsBaseURL = "https://nukaknights.com"
 shopRequestHeaders = {
-    "User-Agent": "Market76TradeTerminal/1.9 (Atomic Shop Sync; +https://market76.trade)"
+    "User-Agent": "Terminal76Trade/1.12 (Atomic Shop Sync; +https://terminal76.trade)"
 }
 
 monthNameToNum: dict[str, int] = {

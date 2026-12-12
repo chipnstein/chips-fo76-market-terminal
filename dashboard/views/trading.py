@@ -306,7 +306,7 @@ def loadNativeListingsData(platformCode: str) -> pd.DataFrame:
                 "base_item": _resolveNativeBaseItem(itemName, wikiLookup),
                 "qty": activeQty,
                 "unit_price": row.get("unit_price"),
-                "source": "Market76.trade",
+                "source": "Terminal76.trade",
                 "status": "Active",
                 "active_qty": activeQty,
                 "completed_qty": 0.0,
@@ -338,7 +338,7 @@ def loadNativeListingsData(platformCode: str) -> pd.DataFrame:
                 "base_item": _resolveNativeBaseItem(itemName, wikiLookup),
                 "qty": soldQty,
                 "unit_price": saleRow.get("unit_price"),
-                "source": "Market76.trade",
+                "source": "Terminal76.trade",
                 "status": "Completed",
                 "active_qty": 0.0,
                 "completed_qty": soldQty,
@@ -357,7 +357,7 @@ def loadNativeListingsData(platformCode: str) -> pd.DataFrame:
 
 
 def loadCombinedPlatformData(platformCode: str) -> pd.DataFrame:
-    """Merges cached Reddit market history with live Market76.trade listing/archive data."""
+    """Merges cached Reddit market history with live Terminal76.trade listing/archive data."""
     redditDF = load_platform_data(platformCode)
     nativeDF = loadNativeListingsData(platformCode)
 
@@ -406,7 +406,7 @@ def cleanTradingAnalyticsPrices(
 ) -> tuple[pd.Series, int]:
     """
     Returns (cleanedUnitPrices, excludedCount) for Market Summary price statistics:
-    1. Caps native Market76.trade price contributions to maxPerUserPerDay per (user, item, currency, day)
+    1. Caps native Terminal76.trade price contributions to maxPerUserPerDay per (user, item, currency, day)
        so one account cannot flood an item's median.
     2. When filterOutliers=True, applies vectorized Tukey 1.5*IQR bounds per (base_item, currency)
        for groups with >= 5 priced entries so extreme troll/typo numbers cannot skew Min/Max/Median.
@@ -415,7 +415,7 @@ def cleanTradingAnalyticsPrices(
     cleanPrices = cleanPrices.where(cleanPrices > 0)
     initialValidCount = int(cleanPrices.notna().sum())
 
-    # 1. Per-user daily contribution cap on native Market76.trade rows
+    # 1. Per-user daily contribution cap on native Terminal76.trade rows
     if "poster_key" in sourceDF.columns and maxPerUserPerDay > 0:
         hasPosterMask = sourceDF["poster_key"].notna() & cleanPrices.notna()
         if bool(hasPosterMask.any()):
@@ -530,7 +530,7 @@ def render_platform_tab(platform_code: str, label: str) -> None:
         with colSource:
             sourceFilter = st.selectbox(
                 "Source",
-                options=["All", "Market76.trade", "Reddit", "Discord"],
+                options=["All", "Terminal76.trade", "Reddit", "Discord"],
                 key="filterSource",
             )
         with col_cat:

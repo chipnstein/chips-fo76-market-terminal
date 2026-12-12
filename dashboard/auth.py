@@ -11,14 +11,14 @@ import streamlit as st
 from database.listings_db import ListingsDB
 
 DISCORD_API = "https://discord.com/api/v10"
-sessionCookieName = "market76_session"
-cookieAckName = "market76_cookie_ack"
+sessionCookieName = "terminal76_session"
+cookieAckName = "terminal76_cookie_ack"
 # Bump cookiePolicyVersion whenever a new cookie is added or cookie scope changes;
 # visitors who accepted an older version will automatically see the updated notice once
 # without losing their signed-in session.
-# History: "1" = session + cookie_ack | "2" = added market76_theme preference cookie
+# History: "1" = session + cookie_ack | "2" = added theme preference cookie
 cookiePolicyVersion = "2"
-themeCookieName = "market76_theme"
+themeCookieName = "terminal76_theme"
 sessionTTLDays = 30
 sessionMaxAgeSeconds = sessionTTLDays * 86400
 cookieAckMaxAgeSeconds = 365 * 86400

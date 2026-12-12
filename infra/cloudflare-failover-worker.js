@@ -1,5 +1,5 @@
 /**
- * Market76.trade — Cloudflare Edge Failover & Planned Maintenance Worker
+ * Terminal76.trade — Cloudflare Edge Failover & Planned Maintenance Worker
  *
  * Runs at Cloudflare's edge (Free Tier: 100k requests/day, zero origin overhead):
  *   1. Automatic "Site Down" Failover: Catches 502/503/504/520-530 origin/tunnel
@@ -9,7 +9,7 @@
  *      Cloudflare Worker's Variables & Secrets to display a branded maintenance
  *      page (works even when the origin server is powered off or migrating).
  *   3. Optional Admin Bypass: Set BYPASS_TOKEN as a Cloudflare Secret, then visit
- *      https://market76.trade/?m76_bypass=<TOKEN> to preview the live origin while
+ *      https://terminal76.trade/?m76_bypass=<TOKEN> to preview the live origin while
  *      visitors see the maintenance screen (?m76_bypass=clear to exit preview).
  *
  * Supported Cloudflare Worker Environment Variables (all optional):
@@ -104,7 +104,7 @@ function buildFallbackHTML({ mode, title, message, etaText, retrySeconds }) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>${safeTitle} — Market76.trade</title>
+  <title>${safeTitle} — Terminal76.trade</title>
   <style>
     :root {
       --bg: #0d141c;
@@ -296,7 +296,7 @@ function buildFallbackHTML({ mode, title, message, etaText, retrySeconds }) {
 <body>
   <main class="card" role="main">
     <div class="brand">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 476 56" role="img" aria-label="Market76.trade">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 532 56" role="img" aria-label="Terminal76.trade">
         <defs>
           <linearGradient id="vaultGold" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stop-color="#ffd56b"/>
@@ -320,7 +320,7 @@ function buildFallbackHTML({ mode, title, message, etaText, retrySeconds }) {
           <polyline points="3.5,-5.2 8.2,-5.2 8.2,-0.5" fill="none" stroke="#f2c14e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
         </g>
         <text x="64" y="48.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800" letter-spacing="-1.2">
-          <tspan fill="#eef4fa">Market</tspan><tspan fill="#f2c14e">76</tspan><tspan fill="#9fb5cc" font-weight="600">.trade</tspan>
+          <tspan fill="#eef4fa">Terminal</tspan><tspan fill="#f2c14e">76</tspan><tspan fill="#9fb5cc" font-weight="600">.trade</tspan>
         </text>
       </svg>
     </div>
@@ -412,7 +412,7 @@ export default {
     // 1. Planned Maintenance Mode (runs purely at Cloudflare's edge — origin can be powered off)
     if (isMaintenanceMode && !hasValidBypass) {
       if (isWebSocket || !isHTMLNavigation(request)) {
-        return new Response("Market76.trade is currently undergoing scheduled maintenance.", {
+        return new Response("Terminal76.trade is currently undergoing scheduled maintenance.", {
           status: 503,
           headers: {
             "Content-Type": "text/plain; charset=utf-8",
@@ -426,7 +426,7 @@ export default {
         title: String(env?.MAINTENANCE_TITLE || "").trim() || "Scheduled Maintenance in Progress",
         message:
           String(env?.MAINTENANCE_MESSAGE || "").trim() ||
-          "Market76.trade is temporarily offline for planned updates or host maintenance. All trade history and listings are safe—we'll be right back online shortly!",
+          "Terminal76.trade is temporarily offline for planned updates or host maintenance. All trade history and listings are safe—we'll be right back online shortly!",
         etaText: String(env?.MAINTENANCE_ETA || "").trim(),
         retrySeconds: 0,
       });
@@ -445,7 +445,7 @@ export default {
           mode: "down",
           title: "Vault-Tec Terminal Temporarily Offline",
           message:
-            "We couldn't reach the Market76.trade server right now—it may be restarting or experiencing a brief hiccup. This page will automatically retry your connection.",
+            "We couldn't reach the Terminal76.trade server right now—it may be restarting or experiencing a brief hiccup. This page will automatically retry your connection.",
           etaText: "",
           retrySeconds: 30,
         });
@@ -462,7 +462,7 @@ export default {
         mode: "down",
         title: "Vault-Tec Terminal Temporarily Offline",
         message:
-          "We couldn't reach the Market76.trade server right now—it may be restarting or experiencing a brief hiccup. This page will automatically retry your connection.",
+          "We couldn't reach the Terminal76.trade server right now—it may be restarting or experiencing a brief hiccup. This page will automatically retry your connection.",
         etaText: "",
         retrySeconds: 30,
       });

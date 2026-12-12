@@ -1,8 +1,8 @@
-# Market76.trade — Fallout 76 Market Terminal (Unofficial)
+# Terminal76.trade — Fallout 76 Market Terminal (Unofficial)
 
-**Live Site:** [https://market76.trade](https://market76.trade)
+**Live Site:** [https://terminal76.trade](https://terminal76.trade)
 
-> **Disclaimer:** **Market76.trade** is an **independent, unofficial, fan-made Fallout 76 community project**. It is not affiliated with, endorsed by, or sponsored by Bethesda Softworks, ZeniMax Media, Microsoft, or the moderators of r/Market76. All game trademarks, item names, and intellectual property belong strictly to their respective owners.
+> **Disclaimer:** **Terminal76.trade** is an **independent, unofficial, fan-made Fallout 76 community project**. It is not affiliated with, endorsed by, or sponsored by Bethesda Softworks, ZeniMax Media, Microsoft, or the moderators of r/Market76. All game trademarks, item names, and intellectual property belong strictly to their respective owners.
 
 A lightweight, personally hosted Fallout 76 market analytics dashboard, structured trade listings board, and daily utility hub for **PC**, **PlayStation (PS)**, and **Xbox (XB)** — built with Python, Streamlit, SQLite, and Discord OAuth2.
 

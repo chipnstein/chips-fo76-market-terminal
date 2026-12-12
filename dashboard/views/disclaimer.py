@@ -11,7 +11,7 @@ renderPageHeading(
 with st.container(border=True):
     st.subheader("Unofficial Fan Project Disclaimer")
     st.markdown(
-        "**Market76.trade** is an independent, unofficial, fan-made Fallout 76 community tool. "
+        "**Terminal76.trade** is an independent, unofficial, fan-made Fallout 76 community tool. "
         "It is **not affiliated with, endorsed by, or sponsored by** Bethesda Softworks, "
         "ZeniMax Media, Microsoft, or the moderators of r/Market76."
     )
@@ -35,7 +35,7 @@ with st.container(border=True):
         "posting fake completed sales, spamming, or abusing the platform **may have their listings removed "
         "and their accounts restricted or banned**.\n"
         "- **Peer-to-Peer Trades:** All actual item exchanges happen directly inside Fallout 76 between players. "
-        "Market76.trade only provides analytics and listing tools—we do not mediate, escrow, or insure in-game trades. "
+        "Terminal76.trade only provides analytics and listing tools—we do not mediate, escrow, or insure in-game trades. "
         "Always use standard in-game trading precautions (or verified community couriers for high-value trades)."
     )
 
@@ -51,7 +51,7 @@ with st.container(border=True):
         "or optional **Reddit username** you choose to add in your profile.\n"
         "- **Listing & Trade History:** Active listings you post and finalized trade snapshots stored in the archive.\n"
         "- **Strictly Necessary & Functional Cookies Only:** We set only three functional cookies—"
-        "`market76_session` (keeps you signed in across refreshes), `market76_theme` "
-        "(remembers your selected visual theme), and `market76_cookie_ack` (remembers that you dismissed the cookie notice). "
+        "`terminal76_session` (keeps you signed in across refreshes), `terminal76_theme` "
+        "(remembers your selected visual theme), and `terminal76_cookie_ack` (remembers that you dismissed the cookie notice). "
         "**No advertising, analytics, or third-party tracking cookies are used.**"
     )

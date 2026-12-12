@@ -412,7 +412,7 @@ def formatSeasonHeadsUpBody(seasonMeta: dict, nowUTC: datetime) -> str:
             "Next step: Curate a new theme entry in dashboard/theme.py (seasonalThemeCatalog) "
             "and dashboard/icons.py (seasonalIconPaletteCatalog). Previous seasons stay archived as inactive presets.",
             "",
-            "-- Market76.trade Watchdog",
+            "-- Terminal76.trade Watchdog",
         ]
     )
     return "\n".join(lines)
@@ -442,7 +442,7 @@ def formatReportBody(
     for labelText, statusText in reportRows:
         lines.append(f"  - {labelText}: {statusText}")
     lines.append("")
-    lines.append("-- Market76.trade Health Watchdog")
+    lines.append("-- Terminal76.trade Health Watchdog")
     return "\n".join(lines)
 
 
@@ -459,7 +459,7 @@ def pingOptionalHealthchecks() -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Market76.trade Server Health Watchdog (Telegram + SMTP Alerts)"
+        description="Terminal76.trade Server Health Watchdog (Telegram + SMTP Alerts)"
     )
     parser.add_argument(
         "--dry-run",
@@ -488,29 +488,29 @@ def main() -> int:
     reportRows.append(("Alert Channels", f"mode={getChannelMode()} ({channelSummary})"))
 
     if args.dry_run:
-        print(formatReportBody("Market76.trade Health Watchdog (Dry Run)", reportRows, activeAlerts, nowUTC))
+        print(formatReportBody("Terminal76.trade Health Watchdog (Dry Run)", reportRows, activeAlerts, nowUTC))
         return 1 if activeAlerts else 0
 
     if args.test_alert:
         body = formatReportBody(
-            "This is a test notification from the Market76.trade Health Watchdog. Alerts are configured properly!",
+            "This is a test notification from the Terminal76.trade Health Watchdog. Alerts are configured properly!",
             reportRows,
             activeAlerts,
             nowUTC,
         )
-        delivered = dispatchNotification("[TEST] Market76.trade Health Watchdog", body)
+        delivered = dispatchNotification("[TEST] Terminal76.trade Health Watchdog", body)
         print(f"Test notification delivered via: {', '.join(delivered)}")
         return 0
 
     if args.test_email:
         body = formatReportBody(
-            "This is a test SMTP fallback notification from the Market76.trade Health Watchdog.",
+            "This is a test SMTP fallback notification from the Terminal76.trade Health Watchdog.",
             reportRows,
             activeAlerts,
             nowUTC,
         )
         delivered = dispatchNotification(
-            "[TEST] Market76.trade Health Watchdog (SMTP)",
+            "[TEST] Terminal76.trade Health Watchdog (SMTP)",
             body,
             channelMode="email",
         )
@@ -529,9 +529,9 @@ def main() -> int:
     }
 
     if eventType == "ALERT":
-        subject = f"🚨 [ALERT] Market76.trade Server Health Issue ({len(activeAlerts)} active)"
+        subject = f"🚨 [ALERT] Terminal76.trade Server Health Issue ({len(activeAlerts)} active)"
         body = formatReportBody(
-            "One or more server health checks failed on Market76.trade:",
+            "One or more server health checks failed on Terminal76.trade:",
             reportRows,
             activeAlerts,
             nowUTC,
@@ -539,9 +539,9 @@ def main() -> int:
         dispatchNotification(subject, body)
         newState["lastAlertSentAt"] = nowUTC.isoformat()
     elif eventType == "RECOVERED":
-        subject = "✅ [RECOVERED] Market76.trade Server Health OK"
+        subject = "✅ [RECOVERED] Terminal76.trade Server Health OK"
         body = formatReportBody(
-            "All previously failing health checks on Market76.trade have recovered:",
+            "All previously failing health checks on Terminal76.trade have recovered:",
             reportRows,
             {},
             nowUTC,

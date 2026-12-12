@@ -9,9 +9,9 @@ renderPageHeading(
 )
 
 with st.container(border=True):
-    st.subheader("About Market76.trade")
+    st.subheader("About Terminal76.trade")
     st.markdown(
-        "**Market76.trade** is an independent, **free-to-use**, open-source Fallout 76 community project, "
+        "**Terminal76.trade** is an independent, **free-to-use**, open-source Fallout 76 community project, "
         "built and **personally hosted** for fellow Wastelanders to track live market trends, post structured "
         "buy/sell listings, and check weekly utilities like Nuke Codes and Minerva's rotation."
     )
@@ -24,7 +24,7 @@ with st.container(border=True):
 st.divider()
 
 st.subheader("Data Sources & Community Credits")
-st.caption("Market76.trade wouldn't be possible without these awesome Fallout 76 community resources:")
+st.caption("Terminal76.trade wouldn't be possible without these awesome Fallout 76 community resources:")
 
 row1Left, row1Right = st.columns(2)
 with row1Left:

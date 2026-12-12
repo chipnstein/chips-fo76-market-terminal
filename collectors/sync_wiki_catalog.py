@@ -8,7 +8,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 CACHE_PATH = ROOT_DIR / "data" / "fandom_cache.json"
 
 WIKI_API_URL = "https://fallout.wiki/api.php"
-HEADERS = {"User-Agent": "Market76TradeTerminal/1.1 (Catalog Sync Script)"}
+HEADERS = {"User-Agent": "Terminal76Trade/1.12 (Catalog Sync; +https://terminal76.trade)"}
 BATCH_SIZE = 50
 
 ROOT_CATEGORIES = [

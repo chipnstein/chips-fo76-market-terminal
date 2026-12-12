@@ -24,17 +24,27 @@ logoSVGPath = str(ROOT_DIR / "dashboard" / "assets" / "logo.svg")
 iconSVGPath = str(ROOT_DIR / "dashboard" / "assets" / "icon.svg")
 
 st.set_page_config(
-    page_title="Market76 Trade Terminal (Unofficial)",
+    page_title="Terminal76.trade — Fallout 76 Market Terminal (Unofficial)",
     page_icon=iconSVGPath,
     layout="wide",
 )
 
 st.logo(logoSVGPath, size="large")
 activeThemeKey = getActiveThemeKey()
-applyActiveTheme(activeThemeKey)
 
 # Restore persistent signed-cookie session or complete incoming OAuth2 redirect across all pages
 currentUser = handleAuthSession()
+isAdmin = isAdminUser(currentUser)
+isApprover = isApproverUser(currentUser)
+
+# Keep /listing registered when SHOW_LISTINGS_PAGE=true so direct URLs & invite links still work.
+# HIDE_LISTINGS_NAV defaults to true so public visitors do not see Listing in the navbar
+# (Admins access Listing, Moderation, and Vendor Shop cleanly inside the Admin dropdown).
+showListingsPage = os.getenv("SHOW_LISTINGS_PAGE", "false").strip().lower() in ("1", "true", "yes")
+hideListingsNavFlag = os.getenv("HIDE_LISTINGS_NAV", "true").strip().lower() in ("1", "true", "yes")
+shouldHideListingLink = showListingsPage and hideListingsNavFlag and not isAdmin
+
+applyActiveTheme(activeThemeKey, hideListingsNav=shouldHideListingLink)
 
 trading_page = st.Page(
     "views/trading.py",
@@ -77,19 +87,17 @@ statusPage = st.Page(
     url_path="status",
 )
 
-# Keep the Listings page hidden in production until Phase 1 is ready for release.
-# Set SHOW_LISTINGS_PAGE=true locally (in shell or .env) to test Listings during development.
-showListingsPage = os.getenv("SHOW_LISTINGS_PAGE", "false").strip().lower() in ("1", "true", "yes")
-
 navPages = [trading_page]
-if showListingsPage:
+if showListingsPage and not isAdmin:
+    # Registered for direct /listing access & OAuth redirects; hidden from nav via CSS when HIDE_LISTINGS_NAV=true
     navPages.append(listing_page)
 navPages.append(minervaPage)
 navPages.append(eventsPage)
 navPages.append(atomicShopPage)
 
-# Dynamically expose the Moderation tab ONLY to authenticated Admins & Approvers
-if isApproverUser(currentUser):
+# Build role-gated admin / moderation pages
+moderationPage = None
+if isApprover:
     pendingApprovalCount = ListingsDB().countPendingApprovals()
     modTabTitle = (
         f"Moderation ({pendingApprovalCount})" if pendingApprovalCount > 0 else "Moderation"
@@ -99,26 +107,36 @@ if isApproverUser(currentUser):
         title=modTabTitle,
         url_path="moderation",
     )
+
+# Non-admin delegated Approvers keep direct top-nav access to Moderation
+if isApprover and not isAdmin and moderationPage is not None:
     navPages.append(moderationPage)
 
-# Hidden Admin-only Vendor Shop prototype (isolated from Listings & Trading)
-if isAdminUser(currentUser):
+navSections: dict[str, list] = {"": navPages}
+
+# Dedicated Admin-only dropdown grouping Listing, Moderation, and Vendor Shop
+if isAdmin:
     vendorShopPage = st.Page(
         "views/vendor_shop.py",
         title="Vendor Shop",
         url_path="vendor-shop",
     )
-    navPages.append(vendorShopPage)
+    adminDropdownPages = []
+    if showListingsPage:
+        adminDropdownPages.append(listing_page)
+    if moderationPage is not None:
+        adminDropdownPages.append(moderationPage)
+    adminDropdownPages.append(vendorShopPage)
+    navSections["Admin"] = adminDropdownPages
+
+navSections["Info"] = [statusPage, aboutPage, disclaimerPage]
 
 # Expose footer page refs cleanly so gated pages (e.g. Closed Beta screen) also get live footer links
 st.session_state["footerCreditsPage"] = aboutPage
 st.session_state["footerDisclaimerPage"] = disclaimerPage
 
 pg = st.navigation(
-    {
-        "": navPages,
-        "Info": [statusPage, aboutPage, disclaimerPage],
-    },
+    navSections,
     position="top",
 )
 
@@ -128,7 +146,7 @@ if showListingsPage and st.session_state.pop("routeToListingAfterAuth", False):
     if pg.url_path != "listing":
         st.switch_page(listing_page)
 
-renderCookieNoticeIfNeeded()
+renderCookieNoticeIfNeeded(currentUser=currentUser)
 renderGlobalHeader(eventsPage=eventsPage, showEventsLink=(pg.url_path != "events"))
 renderTopNavThemeButton()
 pg.run()

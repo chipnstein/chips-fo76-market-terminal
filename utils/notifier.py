@@ -1,5 +1,5 @@
 """
-Shared lightweight notification dispatcher for Market76.trade.
+Shared lightweight notification dispatcher for Terminal76.trade.
 
 Supports Telegram Bot API (primary) and SMTP Email (automatic fallback or dual delivery)
 using zero extra dependencies beyond stdlib + requests. Safe to call from both

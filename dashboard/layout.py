@@ -111,12 +111,12 @@ def buildHeaderEventsStripHTML(
 @st.dialog("🍪 Essential Cookie Notice", width="small", dismissible=False)
 def essentialCookieDialog() -> None:
     st.markdown(
-        "**Market76.trade** uses **strictly necessary functional cookies only**:"
+        "**Terminal76.trade** uses **strictly necessary functional cookies only**:"
     )
     st.markdown(
-        "- **`market76_session`** — keeps you signed in across page refreshes and server restarts.\n"
-        "- **`market76_theme`** — remembers your selected visual theme preference.\n"
-        "- **`market76_cookie_ack`** — remembers that you acknowledged this notice."
+        "- **`terminal76_session`** — keeps you signed in across page refreshes and server restarts.\n"
+        "- **`terminal76_theme`** — remembers your selected visual theme preference.\n"
+        "- **`terminal76_cookie_ack`** — remembers that you acknowledged this notice."
     )
     st.caption(
         "No ads, no analytics, and no third-party tracking cookies are used on this site."
@@ -131,12 +131,12 @@ def essentialCookieDialog() -> None:
         st.rerun()
 
 
-@st.dialog("☕ Support Market76.trade", width="small")
+@st.dialog("☕ Support Terminal76.trade", width="small")
 def donationPlaceholderDialog() -> None:
     st.markdown(
         "That's **very kind of you** to want to donate! 💛\n\n"
         "The donations page isn't up just yet—we're waiting until full public launch. "
-        "Thanks for supporting **Market76.trade** and helping keep the Vault lights on!"
+        "Thanks for supporting **Terminal76.trade** and helping keep the Vault lights on!"
     )
     if st.button("Got it!", type="primary", width="stretch", key="btnCloseDonatePlaceholder"):
         st.rerun()
@@ -230,9 +230,12 @@ def renderTopNavThemeButton() -> None:
             themePickerDialog()
 
 
-def renderCookieNoticeIfNeeded() -> None:
-    """Shows the forced essential-cookie notice once per browser until acknowledged."""
-    if not hasAcknowledgedCookies():
+def renderCookieNoticeIfNeeded(currentUser: dict | None = None) -> None:
+    """
+    Shows the essential-cookie notice once per browser only after a user signs in,
+    keeping first-time anonymous visits completely free of blocking cookie modals.
+    """
+    if currentUser is not None and not hasAcknowledgedCookies():
         essentialCookieDialog()
 
 
@@ -374,7 +377,7 @@ def renderGlobalFooter(creditsPage=None, disclaimerPage=None) -> None:
     with colBrand:
         st.markdown(
             f"<div class='m76-footer-inline'>{getIconSVG('nuke', 20)}"
-            f"<strong>Market76.trade</strong> • <code>{appVersion}</code></div>",
+            f"<strong>Terminal76.trade</strong> • <code>{appVersion}</code></div>",
             unsafe_allow_html=True,
         )
     with colCredits:

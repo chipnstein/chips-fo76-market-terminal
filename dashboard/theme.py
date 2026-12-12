@@ -254,9 +254,21 @@ def listSelectableThemes() -> list[dict]:
     return entries
 
 
-def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
+def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False) -> str:
     """Generates pure-CSS custom properties and themed Vault-Tec component rules."""
     tokens = resolveThemeTokens(themeKey)
+    hideListingsNavCSS = (
+        """
+    /* Hide public Listing link from desktop top-nav & mobile drawer while keeping direct /listing URL active */
+    header[data-testid="stHeader"] a[href$="/listing"],
+    [data-testid="stSidebar"] li:has(a[href$="/listing"]),
+    [data-testid="stSidebar"] a[href$="/listing"] {
+        display: none !important;
+    }
+        """
+        if hideListingsNav
+        else ""
+    )
 
     # Pre-encoded duotone Fallout SVG data-URIs recolored automatically for the active theme
     icoTrading = buildIconDataURI("trading", themeKey)
@@ -337,11 +349,12 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         display: none !important;
     }}
 
-    /* Prominent top-left logo sizing (full wide Market76.trade wordmark) */
+    /* Prominent top-left logo sizing (full wide Terminal76.trade wordmark) */
     [data-testid="stLogo"] {{
         height: 2.55rem !important;
         width: auto !important;
-        max-width: 23.5rem !important;
+        max-width: 26.5rem !important;
+        flex-shrink: 0 !important;
         object-fit: contain;
         margin-right: 0.9rem;
         filter: {tokens['logoFilter']} !important;
@@ -460,11 +473,16 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         border-bottom: 2.5px solid var(--m76-accent) !important;
     }}
 
-    header[data-testid="stHeader"] [data-testid="stTopNavSection"] button {{
+    header[data-testid="stHeader"] [data-testid="stTopNavSection"] button,
+    header[data-testid="stHeader"] [data-testid="stTopNavSection"] button span,
+    header[data-testid="stHeader"] [data-testid="stTopNavSection"] button p {{
         background: transparent !important;
         color: var(--m76-muted) !important;
         font-weight: 500 !important;
         font-size: 1.02rem !important;
+    }}
+
+    header[data-testid="stHeader"] [data-testid="stTopNavSection"] button {{
         padding: 0.65rem 0.9rem !important;
     }}
 
@@ -549,21 +567,18 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         border: 1px solid rgba(56, 217, 117, 0.46);
     }}
 
-    /* Duotone Fallout SVG icons attached via CSS ::before to nav tabs, Info dropdown, mobile drawer & footer links */
+    /* Duotone Fallout SVG icons attached via CSS ::before to nav tabs, Admin/Info dropdowns, mobile drawer & footer links */
     header[data-testid="stHeader"] a[href$="/"]::before,
-    header[data-testid="stHeader"] a[href$="/listing"]::before,
     header[data-testid="stHeader"] a[href$="/minerva"]::before,
     header[data-testid="stHeader"] a[href$="/events"]::before,
     header[data-testid="stHeader"] a[href$="/atomic-shop"]::before,
-    header[data-testid="stHeader"] a[href$="/moderation"]::before,
-    header[data-testid="stHeader"] a[href$="/vendor-shop"]::before,
     [data-testid="stSidebar"] a[href$="/"]::before,
-    [data-testid="stSidebar"] a[href$="/listing"]::before,
     [data-testid="stSidebar"] a[href$="/minerva"]::before,
     [data-testid="stSidebar"] a[href$="/events"]::before,
     [data-testid="stSidebar"] a[href$="/atomic-shop"]::before,
-    [data-testid="stSidebar"] a[href$="/moderation"]::before,
-    [data-testid="stSidebar"] a[href$="/vendor-shop"]::before,
+    a[href$="/listing"]::before,
+    a[href$="/moderation"]::before,
+    a[href$="/vendor-shop"]::before,
     a[href$="/about"]::before,
     a[href$="/disclaimer"]::before,
     a[href$="/status"]::before,
@@ -586,8 +601,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         background-image: {icoTrading};
     }}
 
-    header[data-testid="stHeader"] a[href$="/listing"]::before,
-    [data-testid="stSidebar"] a[href$="/listing"]::before {{
+    a[href$="/listing"]::before {{
         background-image: {icoListing};
     }}
 
@@ -606,13 +620,11 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
         background-image: {icoShop};
     }}
 
-    header[data-testid="stHeader"] a[href$="/moderation"]::before,
-    [data-testid="stSidebar"] a[href$="/moderation"]::before {{
+    a[href$="/moderation"]::before {{
         background-image: {icoModeration};
     }}
 
-    header[data-testid="stHeader"] a[href$="/vendor-shop"]::before,
-    [data-testid="stSidebar"] a[href$="/vendor-shop"]::before {{
+    a[href$="/vendor-shop"]::before {{
         background-image: {icoVendor};
     }}
 
@@ -1379,7 +1391,8 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
 
         [data-testid="stLogo"] {{
             height: 3.05rem !important;
-            max-width: 27.5rem !important;
+            max-width: 30.5rem !important;
+            flex-shrink: 0 !important;
             margin-right: 1.15rem;
         }}
 
@@ -1413,18 +1426,23 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
             font-size: 1.16rem !important;
         }}
 
-        header[data-testid="stHeader"] [data-testid="stTopNavSection"] button {{
+        header[data-testid="stHeader"] [data-testid="stTopNavSection"] button,
+        header[data-testid="stHeader"] [data-testid="stTopNavSection"] button span,
+        header[data-testid="stHeader"] [data-testid="stTopNavSection"] button p {{
             font-size: 1.16rem !important;
+        }}
+
+        header[data-testid="stHeader"] [data-testid="stTopNavSection"] button {{
             padding: 0.78rem 1.05rem !important;
         }}
 
         header[data-testid="stHeader"] a[href$="/"]::before,
-        header[data-testid="stHeader"] a[href$="/listing"]::before,
         header[data-testid="stHeader"] a[href$="/minerva"]::before,
         header[data-testid="stHeader"] a[href$="/events"]::before,
         header[data-testid="stHeader"] a[href$="/atomic-shop"]::before,
-        header[data-testid="stHeader"] a[href$="/moderation"]::before,
-        header[data-testid="stHeader"] a[href$="/vendor-shop"]::before,
+        a[href$="/listing"]::before,
+        a[href$="/moderation"]::before,
+        a[href$="/vendor-shop"]::before,
         a[href$="/about"]::before,
         a[href$="/disclaimer"]::before,
         a[href$="/status"]::before,
@@ -1748,6 +1766,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey) -> str:
             padding: 0.65rem 0.8rem;
         }}
     }}
+    {hideListingsNavCSS}
     {tokens.get('extraCSS', '')}
     </style>
     """
@@ -1793,6 +1812,6 @@ def isMobileRequest() -> bool:
     return any(token in userAgent for token in mobileTokens)
 
 
-def applyActiveTheme(themeKey: str = defaultThemeKey) -> None:
-    """Injects the active Market76.trade CSS theme variables and component rules."""
-    st.markdown(buildThemeCSS(themeKey), unsafe_allow_html=True)
+def applyActiveTheme(themeKey: str = defaultThemeKey, hideListingsNav: bool = False) -> None:
+    """Injects the active terminal CSS theme variables and component rules."""
+    st.markdown(buildThemeCSS(themeKey, hideListingsNav=hideListingsNav), unsafe_allow_html=True)
