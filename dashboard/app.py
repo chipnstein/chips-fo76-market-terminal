@@ -20,7 +20,6 @@ from dashboard.quick_guide import (
     renderQuickGuideOverlay,
 )
 from dashboard.theme import applyActiveTheme
-from database.listings_db import ListingsDB
 
 load_dotenv(ROOT_DIR / ".env")
 
@@ -39,16 +38,11 @@ activeThemeKey = getActiveThemeKey()
 # Restore persistent signed-cookie session or complete incoming OAuth2 redirect across all pages
 currentUser = handleAuthSession()
 isAdmin = isAdminUser(currentUser)
-isApprover = isApproverUser(currentUser)
+isModerator = isApproverUser(currentUser)
 
-# Keep /listing registered when SHOW_LISTINGS_PAGE=true so direct URLs & invite links still work.
-# HIDE_LISTINGS_NAV defaults to true so public visitors do not see Listing in the navbar
-# (Admins access Listing, Moderation, and Vendor Shop cleanly inside the Admin dropdown).
-showListingsPage = os.getenv("SHOW_LISTINGS_PAGE", "false").strip().lower() in ("1", "true", "yes")
-hideListingsNavFlag = os.getenv("HIDE_LISTINGS_NAV", "true").strip().lower() in ("1", "true", "yes")
-shouldHideListingLink = showListingsPage and hideListingsNavFlag and not isAdmin
-
-applyActiveTheme(activeThemeKey, hideListingsNav=shouldHideListingLink)
+# NOTE: Native public Listing (views/listing.py) and Admin Vendor Shop (views/vendor_shop.py)
+# are obsolete/deprecated and intentionally omitted from navigation (archived in repo only).
+applyActiveTheme(activeThemeKey, hideListingsNav=True)
 
 trading_page = st.Page(
     "views/trading.py",
@@ -59,11 +53,6 @@ stashPage = st.Page(
     "views/stash.py",
     title="My Stash",
     url_path="stash",
-)
-listing_page = st.Page(
-    "views/listing.py",
-    title="Listing",
-    url_path="listing",
 )
 minervaPage = st.Page(
     "views/minerva.py",
@@ -96,51 +85,23 @@ statusPage = st.Page(
     url_path="status",
 )
 
-navPages = [trading_page, stashPage]
-if showListingsPage and not isAdmin:
-    # Registered for direct /listing access & OAuth redirects; hidden from nav via CSS when HIDE_LISTINGS_NAV=true
-    navPages.append(listing_page)
-navPages.append(minervaPage)
-navPages.append(eventsPage)
-navPages.append(atomicShopPage)
+navPages = [trading_page, stashPage, minervaPage, eventsPage, atomicShopPage]
 
-# Build role-gated admin / moderation pages
-moderationPage = None
-if isApprover:
-    pendingApprovalCount = ListingsDB().countPendingApprovals()
-    modTabTitle = (
-        f"Moderation ({pendingApprovalCount})" if pendingApprovalCount > 0 else "Moderation"
-    )
+# Staff-only Moderation Console (Site Banner, Audit Log, and Admin-only Manage Moderators)
+if isModerator:
     moderationPage = st.Page(
         "views/moderation.py",
-        title=modTabTitle,
+        title="Moderation",
         url_path="moderation",
     )
-
-# Non-admin delegated Approvers keep direct top-nav access to Moderation
-if isApprover and not isAdmin and moderationPage is not None:
     navPages.append(moderationPage)
 
-navSections: dict[str, list] = {"": navPages}
+navSections: dict[str, list] = {
+    "": navPages,
+    "Info": [statusPage, aboutPage, disclaimerPage],
+}
 
-# Dedicated Admin-only dropdown grouping Listing, Moderation, and Vendor Shop
-if isAdmin:
-    vendorShopPage = st.Page(
-        "views/vendor_shop.py",
-        title="Vendor Shop",
-        url_path="vendor-shop",
-    )
-    adminDropdownPages = []
-    if showListingsPage:
-        adminDropdownPages.append(listing_page)
-    if moderationPage is not None:
-        adminDropdownPages.append(moderationPage)
-    adminDropdownPages.append(vendorShopPage)
-    navSections["Admin"] = adminDropdownPages
-
-navSections["Info"] = [statusPage, aboutPage, disclaimerPage]
-
-# Expose footer page refs cleanly so gated pages (e.g. Closed Beta screen) also get live footer links
+# Expose footer page refs cleanly so all pages get live footer links
 st.session_state["footerCreditsPage"] = aboutPage
 st.session_state["footerDisclaimerPage"] = disclaimerPage
 
@@ -149,15 +110,11 @@ pg = st.navigation(
     position="top",
 )
 
-# If Discord OAuth redirected back to the root URL, route smoothly to the page that
-# initiated sign-in (/stash or /listing).
+# If Discord OAuth redirected back to the root URL, route smoothly to /stash.
 postAuthTarget = st.session_state.pop("routeAfterAuthTarget", None)
-if postAuthTarget == "stash":
+if postAuthTarget in ("stash", "listing"):
     if pg.url_path != "stash":
         st.switch_page(stashPage)
-elif postAuthTarget == "listing" and showListingsPage:
-    if pg.url_path != "listing":
-        st.switch_page(listing_page)
 
 guidePageRegistry = {
     "trading": trading_page,

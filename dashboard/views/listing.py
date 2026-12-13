@@ -1,3 +1,12 @@
+# ==============================================================================
+# OBSOLETE / DEPRECATED FEATURE (Archived for Reference Only)
+# ------------------------------------------------------------------------------
+# Native public trade listings were retired in favor of read-only 90-day market
+# analytics and the private My Stash & Trade Tracker (/stash) with 1-click
+# Discord/Reddit WTS export. This view is no longer registered in dashboard/app.py
+# and is retained in the repository solely for historical reference.
+# ==============================================================================
+
 import json
 import math
 import time

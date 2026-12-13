@@ -232,6 +232,23 @@ class ListingsDB:
                 conn.execute("ALTER TABLE listings ADD COLUMN reviewed_at TEXT")
             if "review_note" not in listingColNames:
                 conn.execute("ALTER TABLE listings ADD COLUMN review_note TEXT")
+            # Non-destructive Audit Log table for Admin & Moderator actions (Site Banner, Moderator Roles, etc.)
+            conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS admin_audit_log (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    created_at TEXT NOT NULL,
+                    actor_discord_id TEXT NOT NULL,
+                    actor_name TEXT NOT NULL,
+                    actor_role TEXT NOT NULL,
+                    action_type TEXT NOT NULL,
+                    target_summary TEXT NOT NULL,
+                    details TEXT
+                );
+                CREATE INDEX IF NOT EXISTS idx_admin_audit_created
+                ON admin_audit_log (created_at DESC, id DESC);
+                """
+            )
             # Backfill any NULL updated_at with latest recorded sale time or created_at
             conn.execute(
                 """
@@ -1472,3 +1489,60 @@ class ListingsDB:
                 (platformCode.upper(), limit),
             ).fetchall()
             return [dict(saleRow) for saleRow in saleRows]
+
+    # --- Admin & Moderator Audit Log ---
+    def logAdminAction(
+        self,
+        actorDiscordID: str,
+        actorName: str,
+        actorRole: str,
+        actionType: str,
+        targetSummary: str,
+        details: str = "",
+    ) -> int:
+        """Records an Admin or Moderator operational action in admin_audit_log."""
+        nowISO = datetime.now(timezone.utc).isoformat()
+        cleanActorID = str(actorDiscordID or "").strip() or "unknown"
+        cleanActorName = str(actorName or cleanActorID).strip()[:80]
+        cleanRole = "ADMIN" if str(actorRole or "").upper() == "ADMIN" else "MODERATOR"
+        cleanAction = str(actionType or "ACTION").strip().upper()[:40]
+        cleanTarget = str(targetSummary or "").strip()[:160]
+        cleanDetails = str(details or "").strip()[:400]
+        with closing(self._connect()) as sqlConn, sqlConn:
+            cur = sqlConn.execute(
+                """
+                INSERT INTO admin_audit_log
+                    (created_at, actor_discord_id, actor_name, actor_role, action_type, target_summary, details)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (nowISO, cleanActorID, cleanActorName, cleanRole, cleanAction, cleanTarget, cleanDetails),
+            )
+            return int(cur.lastrowid)
+
+    def listAdminAuditLogs(
+        self,
+        limit: int = 100,
+        actionTypes: tuple[str, ...] | None = None,
+    ) -> list[dict]:
+        """Returns recent Admin & Moderator audit log entries newest-first."""
+        safeLimit = max(1, min(500, int(limit or 100)))
+        clauses: list[str] = []
+        params: list = []
+        if actionTypes:
+            placeholders = ",".join("?" for _ in actionTypes)
+            clauses.append(f"action_type IN ({placeholders})")
+            params.extend(actionTypes)
+        whereSQL = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        params.append(safeLimit)
+        with closing(self._connect()) as sqlConn:
+            rows = sqlConn.execute(
+                f"""
+                SELECT *
+                FROM admin_audit_log
+                {whereSQL}
+                ORDER BY created_at DESC, id DESC
+                LIMIT ?
+                """,
+                params,
+            ).fetchall()
+            return [dict(r) for r in rows]

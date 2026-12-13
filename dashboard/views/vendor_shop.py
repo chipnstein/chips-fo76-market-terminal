@@ -1,3 +1,12 @@
+# ==============================================================================
+# OBSOLETE / DEPRECATED FEATURE (Archived for Reference Only)
+# ------------------------------------------------------------------------------
+# The Admin-only Vendor Shop prototype was superseded by the public My Stash &
+# Trade Tracker (/stash) featuring multi-account/character inventory, PC mod &
+# Screenshot OCR import, and WTS export. This view is no longer registered in
+# dashboard/app.py and is retained in the repository solely for reference.
+# ==============================================================================
+
 from html import escape
 
 import pandas as pd
