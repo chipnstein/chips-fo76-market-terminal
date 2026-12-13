@@ -11,6 +11,10 @@
  *   3. Optional Admin Bypass: Set BYPASS_TOKEN as a Cloudflare Secret, then visit
  *      https://terminal76.trade/?m76_bypass=<TOKEN> to preview the live origin while
  *      visitors see the maintenance screen (?m76_bypass=clear to exit preview).
+ *   4. Rich Social / Discord Embeds (OpenGraph): Streams HTML navigations through
+ *      Cloudflare's native HTMLRewriter to inject Vault-Tec Gold theme-color, clean
+ *      <title>, and og:* / twitter:* metadata so Discord, Reddit, and search engines
+ *      render a crisp preview card instead of Streamlit's bare JS shell.
  *
  * Supported Cloudflare Worker Environment Variables (all optional):
  *   - MAINTENANCE_MODE    : "true" | "false" (default: "false")
@@ -26,6 +30,81 @@ const originFailureStatuses = new Set([
 
 const bypassCookieName = "m76_maint_bypass";
 const bypassCookieMaxAge = 21600; // 6 hours
+
+// Route-aware OpenGraph / Discord embed metadata (injected via Cloudflare HTMLRewriter)
+const defaultSocialMeta = {
+  title: "Terminal76.trade — Fallout 76 Market Terminal & Stash Tracker",
+  description:
+    "Free, ad-free Fallout 76 companion for PC, PlayStation & Xbox: live 90-day market analytics, private My Stash & Trade Tracker (PC mod & Screenshot OCR + 1-click WTS export), Nuke Codes, Minerva, Events & Atomic Shop. No login required.",
+};
+
+const routeSocialMetaMap = {
+  "/stash": {
+    title: "My Stash & Trade Tracker — Terminal76.trade",
+    description:
+      "Track your private Fallout 76 inventory across 3 accounts & 5 characters per platform. Import via PC mod export or Screenshot OCR (Beta), set Leaders/Caps asking prices, and generate 1-click Discord/Reddit WTS lists.",
+  },
+  "/minerva": {
+    title: "Minerva's Emporium Tracker — Terminal76.trade",
+    description:
+      "Search every Fallout 76 Minerva plan, check Gold Bullion prices, and see the exact next sale dates and locations across her 24-list rotation.",
+  },
+  "/events": {
+    title: "Fallout 76 Seasons & Community Events — Terminal76.trade",
+    description:
+      "Track the live Fallout 76 Season, active & upcoming Double XP / Scrip / Seasonal events with countdowns, and download .ics calendar reminders.",
+  },
+  "/atomic-shop": {
+    title: "Fallout 76 Atomic Shop Deals & Schedule — Terminal76.trade",
+    description:
+      "Browse active Atomic Shop discounts, daily deals, featured bundles, and weekly schedules with countdowns.",
+  },
+  "/status": {
+    title: "Server & Feed Status — Terminal76.trade",
+    description:
+      "Live Terminal76.trade data feed health, Fallout 76 maintenance notices, and quick links to official Bethesda Server Status.",
+  },
+};
+
+function injectSocialMetaTags(originResponse, requestURL) {
+  const contentType = (originResponse.headers.get("Content-Type") || "").toLowerCase();
+  if (!contentType.includes("text/html") || typeof HTMLRewriter === "undefined") {
+    return originResponse;
+  }
+
+  const urlObj = new URL(requestURL);
+  const cleanPath = urlObj.pathname.replace(/\/+$/, "") || "/";
+  const metaCfg = routeSocialMetaMap[cleanPath.toLowerCase()] || defaultSocialMeta;
+  const canonicalURL = `https://terminal76.trade${cleanPath === "/" ? "/" : cleanPath}`;
+  const safeTitle = escapeHTML(metaCfg.title);
+  const safeDesc = escapeHTML(metaCfg.description);
+  const safeURL = escapeHTML(canonicalURL);
+
+  const ogTagsHTML =
+    `\n  <meta name="description" content="${safeDesc}" />` +
+    `\n  <meta name="theme-color" content="#f2c14e" />` +
+    `\n  <meta property="og:type" content="website" />` +
+    `\n  <meta property="og:site_name" content="Terminal76.trade" />` +
+    `\n  <meta property="og:url" content="${safeURL}" />` +
+    `\n  <meta property="og:title" content="${safeTitle}" />` +
+    `\n  <meta property="og:description" content="${safeDesc}" />` +
+    `\n  <meta name="twitter:card" content="summary" />` +
+    `\n  <meta name="twitter:title" content="${safeTitle}" />` +
+    `\n  <meta name="twitter:description" content="${safeDesc}" />\n`;
+
+  return new HTMLRewriter()
+    .on("title", {
+      element(el) {
+        el.setInnerContent(metaCfg.title);
+      },
+    })
+    .on("head", {
+      element(el) {
+        el.append(ogTagsHTML, { html: true });
+      },
+    })
+    .transform(originResponse);
+}
 
 function escapeHTML(rawText) {
   return String(rawText ?? "")
@@ -449,6 +528,9 @@ export default {
           etaText: "",
           retrySeconds: 30,
         });
+      }
+      if (originResponse.ok && isHTMLNavigation(request)) {
+        return injectSocialMetaTags(originResponse, request.url);
       }
       return originResponse;
     } catch (_err) {
