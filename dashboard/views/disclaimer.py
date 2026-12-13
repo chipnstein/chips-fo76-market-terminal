@@ -4,54 +4,75 @@ from dashboard.icons import renderPageHeading
 
 renderPageHeading(
     "disclaimer",
-    "Disclaimer & Fair Play Terms",
-    "Unofficial fan project notice, community guidelines, and cookie privacy details.",
+    "Disclaimer, Privacy & Terms",
+    "Unofficial fan project notice, data privacy details, licensing, and community guidelines.",
 )
 
 with st.container(border=True):
-    st.subheader("Unofficial Fan Project Disclaimer")
+    st.subheader("Unofficial Fan Project & Intellectual Property")
     st.markdown(
-        "**Terminal76.trade** is an independent, unofficial, fan-made Fallout 76 community tool. "
-        "It is **not affiliated with, endorsed by, or sponsored by** Bethesda Softworks, "
-        "ZeniMax Media, Microsoft, or the moderators of r/Market76."
+        "**Terminal76.trade** is an independent, unofficial, fan-made Fallout 76 community web app. "
+        "It is **not affiliated with, endorsed by, or sponsored by** Bethesda Softworks LLC, "
+        "ZeniMax Media Inc., Microsoft Corporation, Discord Inc., Reddit Inc., or the moderators of r/Market76."
     )
     st.markdown(
-        "All Fallout 76 trademarks, item names, lore references, and game intellectual property "
-        "belong strictly to their respective owners. This site is provided free of charge, "
-        "**as-is**, with no warranty of uninterrupted uptime or pricing accuracy."
-    )
-
-st.divider()
-
-with st.container(border=True):
-    st.subheader("Fair Play & Community Guidelines")
-    st.markdown(
-        "This platform is built for everyone to enjoy—we simply ask all traders to **play nice** "
-        "and help keep market data accurate and trustworthy:"
-    )
-    st.markdown(
-        "- **Honest Listings:** Post genuine buy/sell listings with real quantities and fair, good-faith pricing.\n"
-        "- **No Price Manipulation or Abuse:** Users suspected of intentionally skewing market prices, "
-        "posting fake completed sales, spamming, or abusing the platform **may have their listings removed "
-        "and their accounts restricted or banned**.\n"
-        "- **Peer-to-Peer Trades:** All actual item exchanges happen directly inside Fallout 76 between players. "
-        "Terminal76.trade only provides analytics and listing tools—we do not mediate, escrow, or insure in-game trades. "
-        "Always use standard in-game trading precautions (or verified community couriers for high-value trades)."
+        "- **Game Trademarks & IP:** All Fallout 76 trademarks, item names, lore references, and game "
+        "intellectual property belong strictly to their respective owners (Bethesda Softworks / ZeniMax Media).\n"
+        "- **Community Wiki Data (`CC BY-SA 3.0`):** Extracted Fallout 76 item catalog entries and Minerva "
+        "plan lists sourced from [Fallout Wiki (fallout.wiki)](https://fallout.wiki/) are used and attributed "
+        "under the [Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0)](https://creativecommons.org/licenses/by-sa/3.0/) license.\n"
+        "- **As-Is / Zero Liability:** Terminal76.trade is provided free of charge, **\"as-is\"**, without "
+        "warranty of any kind (express or implied), including uninterrupted uptime, pricing accuracy, or "
+        "preservation of browser-cached data. Use of this site and any exported trade lists is strictly at your own discretion."
     )
 
 st.divider()
 
 with st.container(border=True):
-    st.subheader("Privacy & Essential Cookies")
+    st.subheader("Scope of Tools & Peer-to-Peer Trading")
     st.markdown(
-        "We collect only the minimum information required for listings to work:"
+        "Terminal76.trade provides **read-only 90-day market analytics** (aggregated from public r/Market76 posts), "
+        "a **private Personal Stash & Trade Tracker** with PC mod/OCR import and WTS list formatting, and "
+        "**daily Wasteland utilities** (Nuke Codes, Minerva's Emporium, Seasons & Community Events, and Atomic Shop deals)."
     )
     st.markdown(
-        "- **Account Data:** Your Discord user ID, username/display name, and any Fallout 76 **IGN** "
-        "or optional **Reddit username** you choose to add in your profile.\n"
-        "- **Listing & Trade History:** Active listings you post and finalized trade snapshots stored in the archive.\n"
-        "- **Strictly Necessary & Functional Cookies Only:** We set only three functional cookies—"
+        "- **No Escrow or Mediation:** All actual item exchanges happen directly inside Fallout 76 (or on "
+        "community platforms such as Reddit and Discord) between players. Terminal76.trade never mediates, "
+        "escrows, or insures in-game trades. Always use standard trading precautions or verified community couriers for high-value items.\n"
+        "- **Fair Play:** Please do not attempt to scrape, overload, or abuse the site or OCR scanner so it remains fast and free for everyone."
+    )
+
+st.divider()
+
+with st.container(border=True):
+    st.subheader("Privacy, Data Storage & Essential Cookies")
+    st.markdown(
+        "- **Guest Mode (Not Signed In — 100% Local):** When using **My Stash & Trade Tracker** without signing in, "
+        "all inventory items, character names, asking prices, and logged trades stay **100% local to your browser/device "
+        "(`localStorage`)** — never sent to or stored on our server. Export a JSON backup anytime if you plan to clear browser data.\n"
+        "- **Optional Discord Sign-In (Private Cloud Sync):** Signing in with Discord stores only your Discord user ID, "
+        "username/display name, optional Fallout 76 **IGN** / **Reddit username**, and your private Stash & Trade Tracker records "
+        "in an isolated database scoped strictly to your account. Your private stash is **never visible to other users** "
+        "and **never feeds into public Trading analytics**. Connections are encrypted in transit (`HTTPS/TLS`) and off-site "
+        "backups are encrypted at rest.\n"
+        "- **Why No Separate \"Vault Passphrase\" (End-to-End Encryption):** We carefully reviewed requiring a user-memorized "
+        "passphrase for client-side zero-knowledge encryption and chose not to enforce one. Requiring a separate passphrase adds "
+        "friction across devices and creates the risk of players permanently losing access to their stash if forgotten — and "
+        "gently put, Terminal76.trade only tracks Fallout 76 in-game items and public gaming handles (never PII, passwords, "
+        "payment details, or sensitive personal data). Anyone who prefers zero server storage can use Guest Mode anytime.\n"
+        "- **Screenshot OCR Uploads:** Screenshots and photos uploaded to the OCR scanner are processed strictly in memory "
+        "(RAM) to extract item names and quantities, and are **immediately discarded** — never saved to disk, logged, or shared.\n"
+        "- **Strictly Necessary Functional Cookies Only:** We set only four functional cookies — "
         "`terminal76_session` (keeps you signed in across refreshes), `terminal76_theme` "
-        "(remembers your selected visual theme), and `terminal76_cookie_ack` (remembers that you dismissed the cookie notice). "
+        "(remembers your selected visual theme), `terminal76_guide_dismissed` (remembers if you dismissed the floating Quick Guide pill), "
+        "and `terminal76_cookie_ack` (remembers that you acknowledged the cookie notice). "
         "**No advertising, analytics, or third-party tracking cookies are used.**"
     )
+
+st.divider()
+
+st.caption(
+    "© 2026 Terminal76.trade (Chipnstein). Application source code is licensed under the "
+    "[MIT License](https://github.com/chipnstein/chips-fo76-market-terminal/blob/main/LICENSE). "
+    "Third-party wiki extracts retain their CC BY-SA 3.0 license; Fallout 76 IP belongs to Bethesda Softworks / ZeniMax Media."
+)

@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+from html import escape
 import os
 import secrets
 import time
@@ -19,10 +20,12 @@ cookieAckName = "terminal76_cookie_ack"
 # History: "1" = session + cookie_ack | "2" = added theme preference cookie
 cookiePolicyVersion = "2"
 themeCookieName = "terminal76_theme"
+guideDismissCookieName = "terminal76_guide_dismissed"
 sessionTTLDays = 30
 sessionMaxAgeSeconds = sessionTTLDays * 86400
 cookieAckMaxAgeSeconds = 365 * 86400
 themeCookieMaxAgeSeconds = 365 * 86400
+guideDismissMaxAgeSeconds = 365 * 86400
 oauthStateTTLSeconds = 900  # 15 minutes
 validThemeKeys = ("vaultTec", "pipBoy", "wasteland", "seasonal")
 
@@ -131,18 +134,20 @@ def verifySignedSessionToken(
 def buildOAuthState(
     providerName: str,
     inviteCodeID: int | None = None,
+    returnTarget: str = "listing",
     signingSecret: bytes | None = None,
 ) -> str:
     """
     Creates a stateless, HMAC-signed OAuth state parameter tagged with the auth provider
-    ('discord' or 'reddit') and an optional validated inviteCodeID for Closed Beta activation.
-    Survives full-page browser redirects cleanly without relying on in-memory session_state.
+    ('discord' or 'reddit'), optional validated inviteCodeID for Closed Beta activation,
+    and returnTarget ('listing' or 'stash'). Survives full-page browser redirects cleanly.
     """
     secretKey = signingSecret if signingSecret is not None else getSessionSigningSecret()
     issuedEpoch = int(time.time())
     nonceVal = secrets.token_urlsafe(8)
     inviteTag = str(int(inviteCodeID)) if inviteCodeID is not None else "0"
-    payloadStr = f"{providerName}:{issuedEpoch}:{nonceVal}:{inviteTag}"
+    safeTarget = returnTarget if returnTarget in ("listing", "stash") else "listing"
+    payloadStr = f"{providerName}:{issuedEpoch}:{nonceVal}:{inviteTag}:{safeTarget}"
     sigHex = hmac.new(secretKey, payloadStr.encode("utf-8"), hashlib.sha256).hexdigest()[:20]
     return f"{payloadStr}:{sigHex}"
 
@@ -151,14 +156,15 @@ def verifyOAuthState(
     stateVal: str | None,
     signingSecret: bytes | None = None,
     maxAgeSeconds: int = oauthStateTTLSeconds,
-) -> tuple[str, int | None] | None:
+) -> tuple[str, int | None, str] | None:
     """
-    Validates an OAuth state token and returns (providerName, inviteCodeID_or_None).
+    Validates an OAuth state token and returns (providerName, inviteCodeID_or_None, returnTarget).
     Returns None if missing, tampered, or expired.
     """
     if not stateVal:
         return None
     parts = str(stateVal).split(":")
+    returnTarget = "listing"
     if len(parts) == 4:
         providerName, epochStr, nonceVal, providedSig = parts
         inviteTag = None
@@ -166,6 +172,10 @@ def verifyOAuthState(
     elif len(parts) == 5:
         providerName, epochStr, nonceVal, inviteTag, providedSig = parts
         payloadStr = f"{providerName}:{epochStr}:{nonceVal}:{inviteTag}"
+    elif len(parts) == 6:
+        providerName, epochStr, nonceVal, inviteTag, rawTarget, providedSig = parts
+        returnTarget = rawTarget if rawTarget in ("listing", "stash") else "listing"
+        payloadStr = f"{providerName}:{epochStr}:{nonceVal}:{inviteTag}:{rawTarget}"
     else:
         return None
 
@@ -192,7 +202,7 @@ def verifyOAuthState(
         except ValueError:
             return None
 
-    return providerName, inviteCodeID
+    return providerName, inviteCodeID, returnTarget
 
 
 def _enqueueCookieOp(cookieOp: dict) -> None:
@@ -243,6 +253,27 @@ def acknowledgeEssentialCookies() -> None:
             "name": cookieAckName,
             "value": cookiePolicyVersion,
             "maxAge": cookieAckMaxAgeSeconds,
+        }
+    )
+
+
+def hasDismissedQuickGuide() -> bool:
+    """Returns True if the visitor dismissed the floating Quick Guide pill in this session or cookie."""
+    if st.session_state.get("quickGuideDismissed") is True:
+        return True
+    return str(st.context.cookies.get(guideDismissCookieName) or "") == "1"
+
+
+def dismissQuickGuide() -> None:
+    """Persists Quick Guide dismissal for 1 year via the native functional cookie bridge."""
+    st.session_state["quickGuideDismissed"] = True
+    _enqueueCookieOp(
+        {
+            "opID": secrets.token_hex(8),
+            "action": "set",
+            "name": guideDismissCookieName,
+            "value": "1",
+            "maxAge": guideDismissMaxAgeSeconds,
         }
     )
 
@@ -321,27 +352,32 @@ def restoreSessionFromCookie() -> dict | None:
     userData = ListingsDB().getUserBySessionTokenHash(tokenHash)
     if not userData:
         return None
-    if isInviteGateEnabled() and not int(userData.get("is_beta_approved") or 0):
-        return None
 
     st.session_state["discord_user"] = userData
     st.session_state["activeSessionTokenHash"] = tokenHash
     return userData
 
 
-def get_discord_login_url(inviteCodeID: int | None = None) -> str:
+def get_discord_login_url(
+    inviteCodeID: int | None = None,
+    returnTarget: str = "listing",
+) -> str:
     cfg = st.secrets["discord"]
     params = {
         "client_id": cfg["client_id"],
         "redirect_uri": cfg["redirect_uri"],
         "response_type": "code",
         "scope": "identify",
-        "state": buildOAuthState("discord", inviteCodeID=inviteCodeID),
+        "state": buildOAuthState("discord", inviteCodeID=inviteCodeID, returnTarget=returnTarget),
     }
     return f"https://discord.com/api/oauth2/authorize?{urlencode(params)}"
 
 
-def _completeDiscordOAuth(authCode: str, inviteCodeID: int | None = None) -> dict | None:
+def _completeDiscordOAuth(
+    authCode: str,
+    inviteCodeID: int | None = None,
+    returnTarget: str = "listing",
+) -> dict | None:
     cfg = st.secrets["discord"]
     tokenResp = requests.post(
         f"{DISCORD_API}/oauth2/token",
@@ -400,10 +436,10 @@ def _completeDiscordOAuth(authCode: str, inviteCodeID: int | None = None) -> dic
     # Hydrate saved profile fields & beta approval status into the active session
     hydratedUser = listingsDB.getUserByID(userData["discord_id"]) or userData
 
-    # Enforce Closed Beta Invite Gate when enabled:
-    # - Already-approved users sign right in without consuming any invite code.
-    # - Unapproved users must carry a valid, unused inviteCodeID to redeem atomically.
-    if isInviteGateEnabled() and not int(hydratedUser.get("is_beta_approved") or 0):
+    # Enforce Closed Beta Invite Gate ONLY when authenticating for Listings:
+    # - Public /stash sign-ins are always allowed so anyone can sync their personal stash across devices.
+    # - Listings sign-ins require prior approval or a valid single-use invite code when REQUIRE_INVITE_CODE=true.
+    if returnTarget == "listing" and isInviteGateEnabled() and not int(hydratedUser.get("is_beta_approved") or 0):
         redeemedOK = (
             inviteCodeID is not None
             and listingsDB.redeemInviteCodeForUser(inviteCodeID, hydratedUser["discord_id"])
@@ -411,7 +447,7 @@ def _completeDiscordOAuth(authCode: str, inviteCodeID: int | None = None) -> dic
         if not redeemedOK:
             st.session_state.pop("discord_user", None)
             st.session_state["authErrorMessage"] = "You do not have access to this page yet."
-            st.session_state["routeToListingAfterAuth"] = True
+            st.session_state["routeAfterAuthTarget"] = "listing"
             st.query_params.clear()
             st.rerun()
             return None
@@ -428,7 +464,7 @@ def _completeDiscordOAuth(authCode: str, inviteCodeID: int | None = None) -> dic
     st.session_state["discord_user"] = hydratedUser
     st.session_state["activeSessionTokenHash"] = tokenHash
     st.session_state["justLoggedOut"] = False
-    st.session_state["routeToListingAfterAuth"] = True
+    st.session_state["routeAfterAuthTarget"] = returnTarget
     _queueCookieSet(signSessionToken(rawToken))
 
     st.query_params.clear()
@@ -451,16 +487,16 @@ def handleAuthSession() -> dict | None:
             verifiedState = verifyOAuthState(stateParam)
             if verifiedState is None:
                 st.session_state["authErrorMessage"] = "Login session expired or invalid. Please sign in again."
-                st.session_state["routeToListingAfterAuth"] = True
+                st.session_state["routeAfterAuthTarget"] = "listing"
                 st.query_params.clear()
                 st.rerun()
                 return None
-            providerName, inviteCodeID = verifiedState
+            providerName, inviteCodeID, returnTarget = verifiedState
         else:
-            providerName, inviteCodeID = "discord", None
+            providerName, inviteCodeID, returnTarget = "discord", None, "listing"
 
         if providerName == "discord":
-            return _completeDiscordOAuth(authCode, inviteCodeID=inviteCodeID)
+            return _completeDiscordOAuth(authCode, inviteCodeID=inviteCodeID, returnTarget=returnTarget)
 
     return restoreSessionFromCookie()
 
@@ -499,3 +535,24 @@ def logoutUser() -> None:
 
 def logout_discord() -> None:
     logoutUser()
+
+
+def renderDiscordLoginButton(
+    labelText: str,
+    inviteCodeID: int | None = None,
+    fullWidth: bool = False,
+    returnTarget: str = "listing",
+) -> None:
+    """
+    Renders a same-tab (target="_self") Discord OAuth2 sign-in button styled to match
+    the active Vault-Tec primary button so OAuth completes cleanly in the current tab
+    without opening an extra browser tab.
+    """
+    loginURL = get_discord_login_url(inviteCodeID=inviteCodeID, returnTarget=returnTarget)
+    widthClass = " m76-oauth-btn-full" if fullWidth else ""
+    st.markdown(
+        f"<div style='margin-bottom:1rem;'>"
+        f"<a href='{escape(loginURL, quote=True)}' target='_self' class='m76-oauth-btn{widthClass}'>"
+        f"{escape(labelText)}</a></div>",
+        unsafe_allow_html=True,
+    )

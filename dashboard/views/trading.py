@@ -377,6 +377,8 @@ def render_recent_listings(source_df: pd.DataFrame, platform_code: str) -> None:
     st.subheader("Recent Listings (Latest 100)")
     listing_search = st.text_input(
         "Quick-filter listings...",
+        type="search",
+        live="300ms",
         key="recent_search",
     )
     display_cols = [
@@ -489,6 +491,8 @@ def render_platform_tab(platform_code: str, label: str) -> None:
     search_query = st.text_input(
         "Filter by item name",
         placeholder="e.g. Glowing, Pin-Pointers, Weenie Wagon, TFJ...",
+        type="search",
+        live="300ms",
         key="filter_search",
     )
 

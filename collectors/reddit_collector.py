@@ -45,6 +45,7 @@ def collect_latest_trades(db: DatabaseManager, limit: int = 50, headless: bool =
                     const id = post.getAttribute('id') || '';
                     const title = post.getAttribute('post-title') || '';
                     const created = post.getAttribute('created-timestamp') || '';
+                    const author = post.getAttribute('author') || '';
                     const flairEl = post.querySelector('shreddit-post-flair');
                     const flair = flairEl ? flairEl.innerText.trim() : '';
 
@@ -53,7 +54,7 @@ def collect_latest_trades(db: DatabaseManager, limit: int = 50, headless: bool =
                     const authorFlair = emojiImgs.map(img => img.getAttribute('alt') || '').join(' ');
 
                     if (id && title) {
-                        out.push({ id, title, created, flair, authorFlair });
+                        out.push({ id, title, created, flair, authorFlair, author });
                     }
                 }
                 return out;
@@ -74,6 +75,7 @@ def collect_latest_trades(db: DatabaseManager, limit: int = 50, headless: bool =
             flair=post["flair"],
             created_utc=post["created"] or None,
             author_flair=post["authorFlair"],
+            author=post.get("author") or None,
         )
         if parsed and db.insert_trade(parsed):
             inserted_count += 1

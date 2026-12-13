@@ -92,6 +92,7 @@ def parse_trade_post(
     flair: str = "",
     created_utc: str | None = None,
     author_flair: str = "",
+    author: str | None = None,
 ) -> dict | None:
     """
     Parses a single r/Market76 post into a structured trade dict ready for SQLite.
@@ -123,6 +124,7 @@ def parse_trade_post(
 
     timestamp = created_utc or datetime.now(timezone.utc).isoformat()
     is_completed = 1 if "trade completed" in flair.lower() else 0
+    cleanAuthor = str(author or "").strip().removeprefix("u/").removeprefix("/u/").strip() or None
 
     return {
         "post_id": post_id,
@@ -134,6 +136,7 @@ def parse_trade_post(
         "currency": currency,
         "raw_title": title,
         "is_completed": is_completed,
+        "author": cleanAuthor,
     }
 
 

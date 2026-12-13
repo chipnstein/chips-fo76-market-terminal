@@ -15,6 +15,10 @@ from dashboard.layout import (
     renderGlobalHeader,
     renderTopNavThemeButton,
 )
+from dashboard.quick_guide import (
+    handlePendingQuickGuideNavigation,
+    renderQuickGuideOverlay,
+)
 from dashboard.theme import applyActiveTheme
 from database.listings_db import ListingsDB
 
@@ -50,6 +54,11 @@ trading_page = st.Page(
     "views/trading.py",
     title="Trading",
     default=True,
+)
+stashPage = st.Page(
+    "views/stash.py",
+    title="My Stash",
+    url_path="stash",
 )
 listing_page = st.Page(
     "views/listing.py",
@@ -87,7 +96,7 @@ statusPage = st.Page(
     url_path="status",
 )
 
-navPages = [trading_page]
+navPages = [trading_page, stashPage]
 if showListingsPage and not isAdmin:
     # Registered for direct /listing access & OAuth redirects; hidden from nav via CSS when HIDE_LISTINGS_NAV=true
     navPages.append(listing_page)
@@ -140,14 +149,32 @@ pg = st.navigation(
     position="top",
 )
 
-# If Discord OAuth redirected back to the root URL, route smoothly to Listings so
-# the user immediately sees either their unlocked Listings or the access-denied notice.
-if showListingsPage and st.session_state.pop("routeToListingAfterAuth", False):
+# If Discord OAuth redirected back to the root URL, route smoothly to the page that
+# initiated sign-in (/stash or /listing).
+postAuthTarget = st.session_state.pop("routeAfterAuthTarget", None)
+if postAuthTarget == "stash":
+    if pg.url_path != "stash":
+        st.switch_page(stashPage)
+elif postAuthTarget == "listing" and showListingsPage:
     if pg.url_path != "listing":
         st.switch_page(listing_page)
+
+guidePageRegistry = {
+    "trading": trading_page,
+    "stash": stashPage,
+    "minerva": minervaPage,
+    "events": eventsPage,
+    "atomic-shop": atomicShopPage,
+}
+handlePendingQuickGuideNavigation(currentURLPath=pg.url_path, pageRegistry=guidePageRegistry)
 
 renderCookieNoticeIfNeeded(currentUser=currentUser)
 renderGlobalHeader(eventsPage=eventsPage, showEventsLink=(pg.url_path != "events"))
 renderTopNavThemeButton()
 pg.run()
 renderGlobalFooter(creditsPage=aboutPage, disclaimerPage=disclaimerPage)
+renderQuickGuideOverlay(
+    currentPageURLPath=pg.url_path,
+    pageRegistry=guidePageRegistry,
+    themeKey=activeThemeKey,
+)

@@ -292,6 +292,8 @@ elif selectedSection == "Manage Approvers":
     userSearch = st.text_input(
         "Search users",
         placeholder="Search by Discord display name, @username, IGN, or Discord ID...",
+        type="search",
+        live="300ms",
         key="modUserSearch",
     ).strip().lower()
 

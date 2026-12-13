@@ -1,6 +1,33 @@
 # Changelog
 
-All notable changes to the **FO76 Market Terminal** (`market76.trade`) are documented here.
+All notable changes to **Terminal76.trade** (`terminal76.trade`) are documented here.
+
+## [1.12.0] - 2026-12-13
+
+### Added
+- **My Stash & Trade Tracker (`/stash`, `database/personal_stash_db.py`, `utils/stash_storage.py`, `dashboard/views/stash.py`):**
+  - Added a private personal inventory & trade ledger completely isolated from public Trading analytics (`data/personal_stash.db` for Discord cloud sync + Guest browser `localStorage` mode with JSON Export/Restore and one-click browser→account sync).
+  - Supports **PC / PS / XB** platforms, **3 Game Accounts**, and up to **5 Character Tabs** per account (with inline top-right `✏️` rename buttons), read-only 90-day **Median / Max** market unit values, **Potential Value Totals** KPIs, and inline **My Price (`0–40,000`)** + single-click **`Leaders` / `Caps`** currency toggle.
+  - Added **Trade Tracker** scoped by Platform + Account (`All Accounts` or Account 1–3) with linked Quick-Sell (atomically updates Inventory), CSV export, KPI totals, and opt-in completed r/Market76 Reddit trade auto-matching (via non-destructive `trades.author` capture).
+  - Added selection-gated **1-Click Reddit / Discord WTS Export** (stripping private mule names, consolidating stacks across characters, formatting inline `- xxxL ea` / `- xxxc ea` prices, and using a clean `WTS` Discord title).
+- **Import Hub (PC Mod File + Screenshot OCR, `utils/screenshot_ocr.py`):**
+  - Wired **Invent-O-Matic-Stash** (`JSON` / `CSV` / `INI`) import with Merge/Sync modes, custom-name catalog resolver, and editable review table.
+  - Added lightweight server-side **Tesseract + RapidFuzz Screenshot OCR** (5 MB/image, max 5 images/batch, concurrency-locked) with yellow highlight-bar auto-fix, multi-column stitched collage splitting, dual-panel 16:9 Left+Right scanning, 1★ legendary weapon/armor prefix stripping, star-eligible category guard, per-image crop preview, and **Text Block (6)** default tuned for console phone/TV photos.
+- **Supplemental Game-File Catalog Sync (`collectors/sync_game_dumps.py`):**
+  - Pulls the latest plain-text CSV/wiki release assets (~9 MB, zero 7zip or extra dependencies) from **FWDekker/fo76-dumps**, filters out dev/cut/NPC/Atomic Shop/untradeable records via Fallout 76 Editor IDs & Keywords, cleans up all temp downloads automatically, and writes missing real items (new 1★–4★ legendary mods, masks, armor limbs, plans) to `data/game_catalog_supplement.json` complementing `data/fandom_cache.json`.
+- **Floating Dismissible Quick Guide & Cross-Page Spotlight Tour (`dashboard/quick_guide.py`, `dashboard/layout.py`, `dashboard/auth.py`):**
+  - Added a floating **`Quick Guide | ✕`** pill (bottom-right on Desktop, centered bottom on Mobile) that follows page scroll across every page until dismissed.
+  - Clicking **`Quick Guide`** launches a 9-step cross-page Spotlight Coachmark walkthrough highlighting live controls across the Global Header, Trading, My Stash (Inventory / Trade Tracker / Import), Minerva, Events, Atomic Shop, and Footer/Info.
+  - Dismissing via **`✕`** surfaces the Essential Cookie Notice for unconsented visitors (persisting `terminal76_guide_dismissed=1`), with a permanent **`Quick Guide`** re-open button in the Global Footer.
+- **5 New Custom Fallout 76 Duotone SVGs (`dashboard/icons.py`, `dashboard/theme.py`):**
+  - Added `stashBox` (3D Vault-Tec Stash Crate), `tradeTracker` (Dual-Tube Nixie Counter), `stashImport` (Data Uplink Tray), `robcoTerminal` (Sloped RobCo Terminal), `prosnapOCR` (ProSnap Deluxe Camera + OCR Scan Corners), and `guide` (Vault-Tec Help Badge).
+- **Collector Feed Freshness Watchdog (`scripts/health_watchdog.py`):** Added a 6-hour freshness check alerting if the Reddit trade feed stops ingesting new rows.
+
+### Changed
+- **Terminal76.trade Rebrand & Navigation Polish:** Rebranded site assets, cookies, and failover worker to **Terminal76.trade**, added `HIDE_LISTINGS_NAV=true` + **`Admin ▾`** dropdown grouping Admin tools, deferred Essential Cookie Notice until post-login, and updated Discord OAuth sign-in to stay in the same browser tab (`target="_self"`).
+- **Debounced Live Search (`300ms`):** Upgraded all 11 item search inputs across Trading, My Stash, Minerva, Atomic Shop, Listing, Moderation, and Vendor Shop to filter live without pressing Enter.
+- **Streamlit `1.67+` React Aria Compatibility (`dashboard/theme.py`):** Updated tab icon and color-coded `PC` / `PS` / `XB` platform highlight CSS rules for Streamlit `1.67`'s React Aria DOM (`[data-testid="stTab"]` and `[data-selected]`).
+- Flushed collector stdout (`flush=True`) for real-time `systemd` logging and bumped Global Footer version to `v1.12.0`.
 
 ## [1.11.1] - 2026-12-09
 

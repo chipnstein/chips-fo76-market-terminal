@@ -332,6 +332,8 @@ st.subheader("Full Month Preview & Searchable Schedule")
 shopSearch = st.text_input(
     "Search Atomic Shop items",
     placeholder="e.g. Bundle, Backpack, Paint, Power Armor, Plushie, Shelter...",
+    type="search",
+    live="300ms",
     key="atomicShopSearch",
 )
 

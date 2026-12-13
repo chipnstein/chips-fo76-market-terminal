@@ -9,11 +9,11 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.auth import (
-    get_discord_login_url,
     handle_discord_callback,
     isApproverUser,
     isInviteGateEnabled,
     logout_discord,
+    renderDiscordLoginButton,
 )
 from dashboard.icons import renderPageHeading
 from dashboard.layout import renderGlobalFooter
@@ -107,16 +107,36 @@ if isInviteGateEnabled():
                     "Already activated previously? Leave the invite code blank and sign in directly below."
                 )
 
-            signInLabel = (
-                "🔐 Activate & Sign in with Discord"
-                if validatedCodeID is not None
-                else "🔐 Sign in with Discord"
-            )
-            st.link_button(
-                signInLabel,
-                get_discord_login_url(inviteCodeID=validatedCodeID),
-                type="primary",
-            )
+            if user:
+                st.caption(
+                    f"Signed in as **{user.get('global_name') or user.get('username')}** — "
+                    "enter an invite code above to activate Listings beta access for your account."
+                )
+                if validatedCodeID is not None:
+                    if st.button(
+                        "🔓 Activate Closed Beta Access",
+                        type="primary",
+                        key="btnActivateBetaSignedIn",
+                    ):
+                        if db.redeemInviteCodeForUser(validatedCodeID, user["discord_id"]):
+                            st.session_state["discord_user"] = (
+                                db.getUserByID(user["discord_id"]) or user
+                            )
+                            st.session_state["betaWelcomeToast"] = True
+                            st.rerun()
+                        else:
+                            st.error("Invite code could not be redeemed. Please try another.")
+            else:
+                signInLabel = (
+                    "🔐 Activate & Sign in with Discord"
+                    if validatedCodeID is not None
+                    else "🔐 Sign in with Discord"
+                )
+                renderDiscordLoginButton(
+                    signInLabel,
+                    inviteCodeID=validatedCodeID,
+                    returnTarget="listing",
+                )
         renderGlobalFooter()
         st.stop()
 
@@ -886,7 +906,7 @@ if user:
     if not userQuota["canPost"]:
         st.info(userQuota["blockReason"], icon="⏳")
 else:
-    st.link_button("🔐 Login with Discord to Post", get_discord_login_url(), type="primary")
+    renderDiscordLoginButton("🔐 Login with Discord to Post")
 
 if user and st.session_state.get("pendingListing"):
     if st.session_state["pendingListing"].get("paused"):
@@ -1823,6 +1843,8 @@ with colMineFilter:
 listingSearchQuery = st.text_input(
     "Search item",
     placeholder="e.g. Coffee, Fixer, Plan, Glowing...",
+    type="search",
+    live="300ms",
     key="listingSearchQuery",
 )
 

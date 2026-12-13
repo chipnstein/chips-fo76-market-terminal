@@ -180,6 +180,8 @@ with colSearch:
     itemSearchQuery = st.text_input(
         "Search plans",
         placeholder="e.g. Secret Service, Plasma, Gauss, T-65, Solar...",
+        type="search",
+        live="300ms",
         key="minervaItemSearch",
     )
 with colScope:

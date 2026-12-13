@@ -15,16 +15,18 @@ from collectors.sync_seasons_calendar import (
 )
 from dashboard.auth import (
     acknowledgeEssentialCookies,
+    dismissQuickGuide,
     getActiveThemeKey,
     hasAcknowledgedCookies,
     setActiveThemeKey,
 )
 from dashboard.icons import getIconSVG
+from dashboard.quick_guide import openQuickGuideTour
 from dashboard.theme import buildPillHTML, isMobileRequest, listSelectableThemes
 from utils.maintenance import bethesdaStatusURL, loadMaintenanceState
 from utils.minerva_schedule import formatDurationCountdown, getMinervaStatus
 
-appVersion = "v1.11.0"
+appVersion = "v1.12.0"
 defaultGitHubRepoURL = "https://github.com/chipnstein/chips-fo76-market-terminal"
 defaultBugReportURL = f"{defaultGitHubRepoURL}/issues"
 
@@ -109,26 +111,50 @@ def buildHeaderEventsStripHTML(
 
 
 @st.dialog("🍪 Essential Cookie Notice", width="small", dismissible=False)
-def essentialCookieDialog() -> None:
+def essentialCookieDialog(triggeredByGuideDismiss: bool = False) -> None:
     st.markdown(
         "**Terminal76.trade** uses **strictly necessary functional cookies only**:"
     )
     st.markdown(
         "- **`terminal76_session`** — keeps you signed in across page refreshes and server restarts.\n"
         "- **`terminal76_theme`** — remembers your selected visual theme preference.\n"
+        "- **`terminal76_guide_dismissed`** — remembers if you dismissed the floating Quick Guide pill.\n"
         "- **`terminal76_cookie_ack`** — remembers that you acknowledged this notice."
     )
     st.caption(
         "No ads, no analytics, and no third-party tracking cookies are used on this site."
     )
-    if st.button(
-        "Accept Essential Cookies",
-        type="primary",
-        width="stretch",
-        key="btnAcceptEssentialCookies",
-    ):
-        acknowledgeEssentialCookies()
-        st.rerun()
+    if triggeredByGuideDismiss:
+        colAcc, colKeep = st.columns([1.45, 1.0])
+        with colAcc:
+            if st.button(
+                "Accept & Dismiss Guide",
+                type="primary",
+                width="stretch",
+                key="btnAcceptCookiesAndDismissGuide",
+            ):
+                st.session_state["pendingGuideDismissCookiePrompt"] = False
+                acknowledgeEssentialCookies()
+                dismissQuickGuide()
+                st.toast("Quick Guide dismissed — re-open it anytime from the footer!")
+                st.rerun()
+        with colKeep:
+            if st.button(
+                "Keep Guide",
+                width="stretch",
+                key="btnKeepGuideCancelCookie",
+            ):
+                st.session_state["pendingGuideDismissCookiePrompt"] = False
+                st.rerun()
+    else:
+        if st.button(
+            "Accept Essential Cookies",
+            type="primary",
+            width="stretch",
+            key="btnAcceptEssentialCookies",
+        ):
+            acknowledgeEssentialCookies()
+            st.rerun()
 
 
 @st.dialog("☕ Support Terminal76.trade", width="small")
@@ -232,11 +258,14 @@ def renderTopNavThemeButton() -> None:
 
 def renderCookieNoticeIfNeeded(currentUser: dict | None = None) -> None:
     """
-    Shows the essential-cookie notice once per browser only after a user signs in,
-    keeping first-time anonymous visits completely free of blocking cookie modals.
+    Shows the essential-cookie notice once per browser either after a user signs in
+    or when an anonymous visitor clicks ✕ to dismiss the floating Quick Guide pill,
+    keeping passive browsing completely free of blocking cookie modals.
     """
-    if currentUser is not None and not hasAcknowledgedCookies():
-        essentialCookieDialog()
+    if st.session_state.get("pendingGuideDismissCookiePrompt"):
+        essentialCookieDialog(triggeredByGuideDismiss=True)
+    elif currentUser is not None and not hasAcknowledgedCookies():
+        essentialCookieDialog(triggeredByGuideDismiss=False)
 
 
 def buildMaintenanceBannerHTML(maintState: dict) -> str | None:
@@ -333,7 +362,7 @@ def renderGlobalHeader(eventsPage=None, showEventsLink: bool = True) -> None:
             f"</span>"
         )
 
-    with st.container(border=True):
+    with st.container(border=True, key="globalHeaderCard"):
         colNukes, colMinerva = st.columns([1.25, 1.0], vertical_alignment="center")
         with colNukes:
             st.markdown(nukeBarHTML, unsafe_allow_html=True)
@@ -371,44 +400,53 @@ def renderGlobalFooter(creditsPage=None, disclaimerPage=None) -> None:
     resolvedDisclaimerPage = disclaimerPage or st.session_state.get("footerDisclaimerPage")
 
     st.divider()
-    colBrand, colCredits, colDisclaimer, colBug, colDonate = st.columns(
-        [2.2, 1.1, 1.3, 1.2, 1.1], vertical_alignment="center"
-    )
-    with colBrand:
-        st.markdown(
-            f"<div class='m76-footer-inline'>{getIconSVG('nuke', 20)}"
-            f"<strong>Terminal76.trade</strong> • <code>{appVersion}</code></div>",
-            unsafe_allow_html=True,
+    with st.container(key="globalFooterBar"):
+        colBrand, colCredits, colDisclaimer, colGuide, colBug, colDonate = st.columns(
+            [1.95, 1.05, 1.25, 1.05, 1.05, 1.0], vertical_alignment="center"
         )
-    with colCredits:
-        if resolvedCreditsPage is not None:
-            with st.container(key="footerLinkAbout"):
-                st.page_link(resolvedCreditsPage, label="About & Credits")
-        else:
+        with colBrand:
             st.markdown(
-                f"<div class='m76-footer-inline'>{getIconSVG('about', 20)}<span>About &amp; Credits</span></div>",
+                f"<div class='m76-footer-inline'>{getIconSVG('nuke', 20)}"
+                f"<strong>Terminal76.trade</strong> • <code>{appVersion}</code> • "
+                f"<span style='opacity:0.78;'>© 2026 (MIT)</span></div>",
                 unsafe_allow_html=True,
             )
-    with colDisclaimer:
-        if resolvedDisclaimerPage is not None:
-            with st.container(key="footerLinkDisclaimer"):
-                st.page_link(resolvedDisclaimerPage, label="Disclaimer & T&Cs")
-        else:
+        with colCredits:
+            if resolvedCreditsPage is not None:
+                with st.container(key="footerLinkAbout"):
+                    st.page_link(resolvedCreditsPage, label="About & Credits")
+            else:
+                st.markdown(
+                    f"<div class='m76-footer-inline'>{getIconSVG('about', 20)}<span>About &amp; Credits</span></div>",
+                    unsafe_allow_html=True,
+                )
+        with colDisclaimer:
+            if resolvedDisclaimerPage is not None:
+                with st.container(key="footerLinkDisclaimer"):
+                    st.page_link(resolvedDisclaimerPage, label="Disclaimer & T&Cs")
+            else:
+                st.markdown(
+                    f"<div class='m76-footer-inline'>{getIconSVG('disclaimer', 20)}<span>Disclaimer &amp; T&amp;Cs</span></div>",
+                    unsafe_allow_html=True,
+                )
+        with colGuide:
+            if st.button(
+                "Quick Guide",
+                help="Open the interactive Terminal76.trade spotlight walkthrough",
+                key="btnFooterQuickGuide",
+            ):
+                openQuickGuideTour(0)
+        with colBug:
+            bugReportURL = os.getenv("BUG_REPORT_URL", defaultBugReportURL).strip() or defaultBugReportURL
             st.markdown(
-                f"<div class='m76-footer-inline'>{getIconSVG('disclaimer', 20)}<span>Disclaimer &amp; T&amp;Cs</span></div>",
+                f"<div class='m76-footer-inline'>{getIconSVG('bug', 21)}"
+                f"<a href='{escape(bugReportURL)}' target='_blank' rel='noopener noreferrer'>Report a Bug</a></div>",
                 unsafe_allow_html=True,
             )
-    with colBug:
-        bugReportURL = os.getenv("BUG_REPORT_URL", defaultBugReportURL).strip() or defaultBugReportURL
-        st.markdown(
-            f"<div class='m76-footer-inline'>{getIconSVG('bug', 21)}"
-            f"<a href='{escape(bugReportURL)}' target='_blank' rel='noopener noreferrer'>Report a Bug</a></div>",
-            unsafe_allow_html=True,
-        )
-    with colDonate:
-        if donationURL:
-            with st.container(key="btnFooterDonateLink"):
-                st.link_button("Donate", donationURL, width="stretch")
-        else:
-            if st.button("Donate", width="stretch", key="btnFooterDonatePlaceholder"):
-                donationPlaceholderDialog()
+        with colDonate:
+            if donationURL:
+                with st.container(key="btnFooterDonateLink"):
+                    st.link_button("Donate", donationURL, width="stretch")
+            else:
+                if st.button("Donate", width="stretch", key="btnFooterDonatePlaceholder"):
+                    donationPlaceholderDialog()

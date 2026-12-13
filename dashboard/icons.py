@@ -324,6 +324,71 @@ iconTemplates: dict[str, str] = {
         '<circle cx="15.8" cy="15.6" r="2.2" fill="{surface}" stroke="{green}" stroke-width="1.45"/>'
         '<circle cx="15.8" cy="15.6" r="0.85" fill="{green}"/>'
     ),
+    # 20. My Stash — Angled 3D Vault-Tec Stash Crate (Option 1B)
+    "stashBox": (
+        '<path d="M4.6 4.4h14.8l2.4 4.2v10.2c0 1-.8 1.8-1.8 1.8H4c-1 0-1.8-.8-1.8-1.8V8.6l2.4-4.2Z" '
+        'fill="{surface}" stroke="{primary}" stroke-width="1.55" stroke-linejoin="round"/>'
+        '<polygon points="4.6,4.4 19.4,4.4 21.8,8.6 2.2,8.6" '
+        'fill="{secondary}" fill-opacity="0.48" stroke="{secondary}" stroke-width="1"/>'
+        '<rect x="3" y="8.8" width="18" height="11" rx="0.8" fill="{secondary}" fill-opacity="0.24"/>'
+        '<line x1="7.4" y1="6.4" x2="16.6" y2="6.4" stroke="{primarySoft}" stroke-width="1.55" stroke-linecap="round"/>'
+        '<line x1="2.2" y1="11.2" x2="21.8" y2="11.2" stroke="{surface}" stroke-width="2.1"/>'
+        '<line x1="2.2" y1="11.2" x2="21.8" y2="11.2" stroke="{primary}" stroke-width="1.2"/>'
+        '<rect x="5" y="9.2" width="2.4" height="3.2" rx="0.5" fill="{primary}"/>'
+        '<rect x="16.6" y="9.2" width="2.4" height="3.2" rx="0.5" fill="{primary}"/>'
+        '<line x1="9" y1="15.8" x2="15" y2="15.8" stroke="{primary}" stroke-width="1.8" stroke-linecap="round"/>'
+        '<line x1="7.2" y1="12.5" x2="7.2" y2="19.6" stroke="{secondary}" stroke-width="1" opacity="0.6"/>'
+        '<line x1="16.8" y1="12.5" x2="16.8" y2="19.6" stroke="{secondary}" stroke-width="1" opacity="0.6"/>'
+    ),
+    # 21. Trade Tracker — Dual-Tube Nixie Code Counter Transceiver (Option 2B)
+    "tradeTracker": (
+        '<line x1="19.8" y1="3" x2="19.8" y2="18.6" stroke="{secondary}" stroke-width="1.65" stroke-linecap="round"/>'
+        '<circle cx="19.8" cy="3" r="1.2" fill="{green}"/>'
+        '<path d="M16.4 17.8h3.4" stroke="{secondary}" stroke-width="2" stroke-linecap="round"/>'
+        '<rect x="3.4" y="4" width="13.2" height="16.6" rx="2.1" fill="{surface}" stroke="{primary}" stroke-width="1.6"/>'
+        '<rect x="5.4" y="6.2" width="4" height="7.6" rx="1" fill="{primary}" fill-opacity="0.2" stroke="{primarySoft}" stroke-width="1.15"/>'
+        '<rect x="10.6" y="6.2" width="4" height="7.6" rx="1" fill="{primary}" fill-opacity="0.2" stroke="{primarySoft}" stroke-width="1.15"/>'
+        '<path d="M6.4 8.2h2l-1.2 3.8" fill="none" stroke="{primarySoft}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<path d="M13.5 8.5c-.4-.3-1.2-.3-1.6.3-.3.6-.3 1.7.1 2.2.4.5 1.3.4 1.6-.2.2-.5-.1-1.1-.7-1.1-.4 0-.8.2-1 .5" '
+        'fill="none" stroke="{primarySoft}" stroke-width="1.3" stroke-linecap="round"/>'
+        '<rect x="5.4" y="15.8" width="9.2" height="2.4" rx="0.7" fill="{secondary}" fill-opacity="0.75"/>'
+    ),
+    # 22. Stash Import — Data Uplink Tray (Option 3C)
+    "stashImport": (
+        '<path d="M12 3v11.2M7.8 10.6L12 14.8l4.2-4.2" fill="none" stroke="{green}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<path d="M3.2 14.2v4.4c0 1.2 1 2.2 2.2 2.2h13.2c1.2 0 2.2-1 2.2-2.2v-4.4" '
+        'fill="none" stroke="{primary}" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<rect x="6.2" y="17.2" width="11.6" height="1.8" rx="0.8" fill="{secondary}" fill-opacity="0.7"/>'
+    ),
+    # 23. PC Import — Sloped RobCo Vault-Tec Terminal (Option 4A)
+    "robcoTerminal": (
+        '<path d="M5 2.8h14l1.6 10.6 1 5.4c.1 1-.6 1.8-1.6 1.8H4c-1 0-1.7-.8-1.6-1.8l1-5.4L5 2.8Z" '
+        'fill="{surface}" stroke="{primary}" stroke-width="1.55" stroke-linejoin="round"/>'
+        '<rect x="6.4" y="4.8" width="11.2" height="7.4" rx="1.4" fill="{green}" fill-opacity="0.22" stroke="{green}" stroke-width="1.35"/>'
+        '<path d="M8.4 7.4l1.6 1.3-1.6 1.3M11.2 10h3.6" fill="none" stroke="{green}" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<rect x="9.6" y="13.4" width="4.8" height="1.6" rx="0.4" fill="{primary}" fill-opacity="0.75"/>'
+        '<path d="M5.6 16.8h12.8M6.2 18.8h11.6" stroke="{secondary}" stroke-width="1.55" stroke-linecap="round" stroke-dasharray="2 1.8"/>'
+    ),
+    # 24. Console / Screenshot OCR — ProSnap Deluxe Camera + OCR Scan Corners (Option 5C)
+    "prosnapOCR": (
+        '<path d="M2 5.4V3h2.4M22 5.4V3h-2.4M2 18.6V21h2.4M22 18.6V21h-2.4" '
+        'fill="none" stroke="{green}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<rect x="6.4" y="4.8" width="2.2" height="1.8" rx="0.5" fill="{primarySoft}"/>'
+        '<rect x="14.6" y="4.8" width="3.2" height="1.8" rx="0.5" fill="{secondary}"/>'
+        '<rect x="4" y="6.6" width="16" height="11.6" rx="1.8" fill="{surface}" stroke="{primary}" stroke-width="1.55"/>'
+        '<circle cx="8.2" cy="9.2" r="1.4" fill="{surface}" stroke="{secondary}" stroke-width="1.2"/>'
+        '<circle cx="14.2" cy="13" r="3.6" fill="{surface}" stroke="{primary}" stroke-width="1.55"/>'
+        '<circle cx="14.2" cy="13" r="1.8" fill="{green}" fill-opacity="0.35" stroke="{green}" stroke-width="1.2"/>'
+        '<line x1="6.4" y1="14.8" x2="9.2" y2="14.8" stroke="{primarySoft}" stroke-width="1.4" stroke-linecap="round"/>'
+    ),
+    # 25. Quick Guide — Vault-Tec Ringed Terminal Help Badge
+    "guide": (
+        '<circle cx="12" cy="12" r="9.4" fill="{surface}" stroke="{primary}" stroke-width="1.75"/>'
+        '<circle cx="12" cy="12" r="7.1" fill="{secondary}" fill-opacity="0.16"/>'
+        '<path d="M9.6 9.3a2.5 2.5 0 0 1 4.9.7c0 1.4-1.8 1.9-2.3 2.6-.2.3-.2.7-.2 1.1" '
+        'fill="none" stroke="{primarySoft}" stroke-width="1.85" stroke-linecap="round"/>'
+        '<circle cx="12" cy="16.9" r="1.2" fill="{green}"/>'
+    ),
 }
 
 

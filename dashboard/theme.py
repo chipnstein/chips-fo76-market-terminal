@@ -278,12 +278,16 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
     icoShop = buildIconDataURI("shop", themeKey)
     icoModeration = buildIconDataURI("moderation", themeKey)
     icoVendor = buildIconDataURI("vendor", themeKey)
+    icoStashBox = buildIconDataURI("stashBox", themeKey)
+    icoTradeTracker = buildIconDataURI("tradeTracker", themeKey)
+    icoStashImport = buildIconDataURI("stashImport", themeKey)
     icoAbout = buildIconDataURI("about", themeKey)
     icoDisclaimer = buildIconDataURI("disclaimer", themeKey)
     icoStatus = buildIconDataURI("status", themeKey)
     icoProfile = buildIconDataURI("profile", themeKey)
     icoDonate = buildIconDataURI("donate", themeKey)
     icoTheme = buildIconDataURI("theme", themeKey)
+    icoGuide = buildIconDataURI("guide", themeKey)
     icoPC = buildIconDataURI("pc", themeKey)
     icoPS = buildIconDataURI("ps", themeKey)
     icoXB = buildIconDataURI("xb", themeKey)
@@ -399,6 +403,49 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
         font-size: 0.98rem !important;
         font-weight: 700 !important;
         box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), 0 0 18px var(--m76-accent-glow) !important;
+    }}
+
+    /* My Stash character tab: tiny semi-transparent ✏️ rename button tucked in top-right corner */
+    [class*="st-key-charTabWrap_"] {{
+        position: relative !important;
+        gap: 0 !important;
+    }}
+
+    [class*="st-key-charTabWrap_"] [class*="st-key-btnCharTab_"] button {{
+        padding-right: 1.75rem !important;
+    }}
+
+    [class*="st-key-charTabWrap_"] [class*="st-key-btnRenameChar_"] {{
+        position: absolute !important;
+        top: 3px !important;
+        right: 4px !important;
+        width: auto !important;
+        z-index: 5 !important;
+    }}
+
+    [class*="st-key-charTabWrap_"] [class*="st-key-btnRenameChar_"] button {{
+        min-height: 1.35rem !important;
+        height: 1.35rem !important;
+        width: 1.35rem !important;
+        padding: 0 !important;
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        opacity: 0.46;
+        border-radius: 5px !important;
+        transition: opacity 0.15s ease, background-color 0.15s ease;
+    }}
+
+    [class*="st-key-charTabWrap_"] [class*="st-key-btnRenameChar_"] button p {{
+        font-size: 0.72rem !important;
+        line-height: 1 !important;
+        margin: 0 !important;
+    }}
+
+    [class*="st-key-charTabWrap_"] [class*="st-key-btnRenameChar_"] button:hover {{
+        opacity: 1 !important;
+        background: rgba(0, 0, 0, 0.28) !important;
+        border: none !important;
     }}
 
     .st-key-btnTopNavTheme button [data-testid="stMarkdownContainer"] p,
@@ -569,10 +616,12 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
 
     /* Duotone Fallout SVG icons attached via CSS ::before to nav tabs, Admin/Info dropdowns, mobile drawer & footer links */
     header[data-testid="stHeader"] a[href$="/"]::before,
+    header[data-testid="stHeader"] a[href$="/stash"]::before,
     header[data-testid="stHeader"] a[href$="/minerva"]::before,
     header[data-testid="stHeader"] a[href$="/events"]::before,
     header[data-testid="stHeader"] a[href$="/atomic-shop"]::before,
     [data-testid="stSidebar"] a[href$="/"]::before,
+    [data-testid="stSidebar"] a[href$="/stash"]::before,
     [data-testid="stSidebar"] a[href$="/minerva"]::before,
     [data-testid="stSidebar"] a[href$="/events"]::before,
     [data-testid="stSidebar"] a[href$="/atomic-shop"]::before,
@@ -624,6 +673,11 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
         background-image: {icoModeration};
     }}
 
+    header[data-testid="stHeader"] a[href$="/stash"]::before,
+    [data-testid="stSidebar"] a[href$="/stash"]::before {{
+        background-image: {icoStashBox};
+    }}
+
     a[href$="/vendor-shop"]::before {{
         background-image: {icoVendor};
     }}
@@ -657,6 +711,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
 
     /* Keyed Streamlit buttons with custom duotone SVGs centered right beside button text */
     .st-key-btnOpenProfile button [data-testid="stMarkdownContainer"] p,
+    .st-key-btnFooterQuickGuide button [data-testid="stMarkdownContainer"] p,
     .st-key-btnFooterDonatePlaceholder button [data-testid="stMarkdownContainer"] p,
     .st-key-btnFooterDonateLink a [data-testid="stMarkdownContainer"] p {{
         display: inline-flex;
@@ -666,6 +721,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
     }}
 
     .st-key-btnOpenProfile button [data-testid="stMarkdownContainer"] p::before,
+    .st-key-btnFooterQuickGuide button [data-testid="stMarkdownContainer"] p::before,
     .st-key-btnFooterDonatePlaceholder button [data-testid="stMarkdownContainer"] p::before,
     .st-key-btnFooterDonateLink a [data-testid="stMarkdownContainer"] p::before {{
         content: "";
@@ -682,13 +738,34 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
         background-image: {icoProfile};
     }}
 
+    .st-key-btnFooterQuickGuide button {{
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        padding: 0.25rem 0.45rem !important;
+        color: var(--m76-link) !important;
+        min-height: 0 !important;
+    }}
+
+    .st-key-btnFooterQuickGuide button:hover {{
+        color: var(--m76-accent) !important;
+        background: var(--m76-nav-hover-bg) !important;
+        border-color: var(--m76-border) !important;
+    }}
+
+    .st-key-btnFooterQuickGuide button [data-testid="stMarkdownContainer"] p::before {{
+        background-image: {icoGuide};
+        width: 1.24rem;
+        height: 1.24rem;
+    }}
+
     .st-key-btnFooterDonatePlaceholder button [data-testid="stMarkdownContainer"] p::before,
     .st-key-btnFooterDonateLink a [data-testid="stMarkdownContainer"] p::before {{
         background-image: {icoDonate};
     }}
 
-    /* Trading Platform Selector: custom PC / PS / XB SVG icons & signature platform colors */
-    .st-key-tradingPlatformSelector button::before {{
+    /* Platform Selectors (Trading & My Stash): custom PC / PS / XB SVG icons & signature platform colors */
+    .st-key-tradingPlatformSelector button::before,
+    .st-key-stashPlatformSeg button::before {{
         content: "";
         display: inline-block;
         width: 1.24rem;
@@ -700,44 +777,104 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
         background-position: center;
     }}
 
-    .st-key-tradingPlatformSelector button:nth-of-type(1)::before {{
+    .st-key-tradingPlatformSelector button:nth-of-type(1)::before,
+    .st-key-stashPlatformSeg button:nth-of-type(1)::before {{
         background-image: {icoPC};
     }}
 
-    .st-key-tradingPlatformSelector button:nth-of-type(2)::before {{
+    .st-key-tradingPlatformSelector button:nth-of-type(2)::before,
+    .st-key-stashPlatformSeg button:nth-of-type(2)::before {{
         background-image: {icoPS};
     }}
 
-    .st-key-tradingPlatformSelector button:nth-of-type(3)::before {{
+    .st-key-tradingPlatformSelector button:nth-of-type(3)::before,
+    .st-key-stashPlatformSeg button:nth-of-type(3)::before {{
         background-image: {icoXB};
     }}
 
-    /* Active platform highlight matching each platform's signature color */
-    .st-key-tradingPlatformSelector button:nth-of-type(1)[data-testid="stBaseButton-segmented_controlActive"] {{
+    /* Active platform highlight matching each platform's signature color (supports Streamlit 1.67+ React Aria [data-selected] & legacy BaseWeb) */
+    .st-key-tradingPlatformSelector button:nth-of-type(1)[data-selected],
+    .st-key-stashPlatformSeg button:nth-of-type(1)[data-selected],
+    .st-key-tradingPlatformSelector button:nth-of-type(1)[data-testid="stBaseButton-segmented_controlActive"],
+    .st-key-stashPlatformSeg button:nth-of-type(1)[data-testid="stBaseButton-segmented_controlActive"] {{
         background-color: rgba(56, 189, 248, 0.22) !important;
         border-color: #38bdf8 !important;
         color: #e0f2fe !important;
     }}
-    .st-key-tradingPlatformSelector button:nth-of-type(1)[data-testid="stBaseButton-segmented_controlActive"] p {{
+    .st-key-tradingPlatformSelector button:nth-of-type(1)[data-selected] p,
+    .st-key-stashPlatformSeg button:nth-of-type(1)[data-selected] p,
+    .st-key-tradingPlatformSelector button:nth-of-type(1)[data-testid="stBaseButton-segmented_controlActive"] p,
+    .st-key-stashPlatformSeg button:nth-of-type(1)[data-testid="stBaseButton-segmented_controlActive"] p {{
         color: #e0f2fe !important;
     }}
 
-    .st-key-tradingPlatformSelector button:nth-of-type(2)[data-testid="stBaseButton-segmented_controlActive"] {{
+    .st-key-tradingPlatformSelector button:nth-of-type(2)[data-selected],
+    .st-key-stashPlatformSeg button:nth-of-type(2)[data-selected],
+    .st-key-tradingPlatformSelector button:nth-of-type(2)[data-testid="stBaseButton-segmented_controlActive"],
+    .st-key-stashPlatformSeg button:nth-of-type(2)[data-testid="stBaseButton-segmented_controlActive"] {{
         background-color: rgba(37, 99, 235, 0.34) !important;
         border-color: #60a5fa !important;
         color: #eff6ff !important;
     }}
-    .st-key-tradingPlatformSelector button:nth-of-type(2)[data-testid="stBaseButton-segmented_controlActive"] p {{
+    .st-key-tradingPlatformSelector button:nth-of-type(2)[data-selected] p,
+    .st-key-stashPlatformSeg button:nth-of-type(2)[data-selected] p,
+    .st-key-tradingPlatformSelector button:nth-of-type(2)[data-testid="stBaseButton-segmented_controlActive"] p,
+    .st-key-stashPlatformSeg button:nth-of-type(2)[data-testid="stBaseButton-segmented_controlActive"] p {{
         color: #eff6ff !important;
     }}
 
-    .st-key-tradingPlatformSelector button:nth-of-type(3)[data-testid="stBaseButton-segmented_controlActive"] {{
+    .st-key-tradingPlatformSelector button:nth-of-type(3)[data-selected],
+    .st-key-stashPlatformSeg button:nth-of-type(3)[data-selected],
+    .st-key-tradingPlatformSelector button:nth-of-type(3)[data-testid="stBaseButton-segmented_controlActive"],
+    .st-key-stashPlatformSeg button:nth-of-type(3)[data-testid="stBaseButton-segmented_controlActive"] {{
         background-color: rgba(34, 197, 94, 0.24) !important;
         border-color: #38d975 !important;
         color: #ecfdf5 !important;
     }}
-    .st-key-tradingPlatformSelector button:nth-of-type(3)[data-testid="stBaseButton-segmented_controlActive"] p {{
+    .st-key-tradingPlatformSelector button:nth-of-type(3)[data-selected] p,
+    .st-key-stashPlatformSeg button:nth-of-type(3)[data-selected] p,
+    .st-key-tradingPlatformSelector button:nth-of-type(3)[data-testid="stBaseButton-segmented_controlActive"] p,
+    .st-key-stashPlatformSeg button:nth-of-type(3)[data-testid="stBaseButton-segmented_controlActive"] p {{
         color: #ecfdf5 !important;
+    }}
+
+    /* My Stash Main Tabs: custom Fallout 76 duotone SVGs (Streamlit 1.67+ React Aria [data-testid="stTab"]) */
+    .st-key-stashMainTabsWrap [data-testid="stTab"] {{
+        gap: 0.45rem !important;
+    }}
+
+    .st-key-stashMainTabsWrap [data-testid="stTab"]::before {{
+        content: "";
+        display: inline-block;
+        width: 1.24rem;
+        height: 1.24rem;
+        flex-shrink: 0;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+    }}
+
+    .st-key-stashMainTabsWrap [data-testid="stTab"]:nth-of-type(1)::before {{
+        background-image: {icoStashBox};
+    }}
+
+    .st-key-stashMainTabsWrap [data-testid="stTab"]:nth-of-type(2)::before {{
+        background-image: {icoTradeTracker};
+    }}
+
+    .st-key-stashMainTabsWrap [data-testid="stTab"]:nth-of-type(3)::before {{
+        background-image: {icoStashImport};
+    }}
+
+    .m76-section-heading {{
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 1.48rem;
+        font-weight: 700;
+        line-height: 1.25;
+        margin: 0.35rem 0 0.25rem 0;
+        color: var(--m76-text);
     }}
 
     .m76-pill-currency {{
@@ -1062,6 +1199,40 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
         border-color: var(--m76-accent-hover) !important;
         color: var(--m76-accent-ink) !important;
         box-shadow: 0 0 14px var(--m76-accent-glow);
+    }}
+
+    /* Same-tab OAuth sign-in button matching primary Vault-Tec button styling */
+    .stMarkdown a.m76-oauth-btn,
+    a.m76-oauth-btn {{
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        background-color: var(--m76-accent) !important;
+        color: var(--m76-accent-ink) !important;
+        border: 1px solid var(--m76-accent) !important;
+        border-radius: 8px !important;
+        padding: 0.48rem 1.05rem;
+        min-height: 2.5rem;
+        font-size: 0.96rem;
+        font-weight: 600 !important;
+        line-height: 1.3;
+        text-decoration: none !important;
+        cursor: pointer;
+        transition: background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+    }}
+
+    .stMarkdown a.m76-oauth-btn:hover,
+    a.m76-oauth-btn:hover {{
+        background-color: var(--m76-accent-hover) !important;
+        border-color: var(--m76-accent-hover) !important;
+        color: var(--m76-accent-ink) !important;
+        text-decoration: none !important;
+        box-shadow: 0 0 14px var(--m76-accent-glow);
+    }}
+
+    a.m76-oauth-btn-full {{
+        width: 100%;
     }}
 
     button[kind="primary"] p,
@@ -1437,6 +1608,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
         }}
 
         header[data-testid="stHeader"] a[href$="/"]::before,
+        header[data-testid="stHeader"] a[href$="/stash"]::before,
         header[data-testid="stHeader"] a[href$="/minerva"]::before,
         header[data-testid="stHeader"] a[href$="/events"]::before,
         header[data-testid="stHeader"] a[href$="/atomic-shop"]::before,

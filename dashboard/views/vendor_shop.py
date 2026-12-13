@@ -667,6 +667,8 @@ if activeSection.startswith("My Vendor Shop"):
         shopSearch = st.text_input(
             "Search your Vendor Shop",
             placeholder="Search by item name or notes...",
+            type="search",
+            live="300ms",
             key="vendorShopSearch",
         ).strip().lower()
 
@@ -887,6 +889,8 @@ else:
         stashSearch = st.text_input(
             "Filter inventory by item name",
             placeholder="e.g. Aegis, Arms Keeper, Serum, Plan, Marine Wetsuit, Backwoodsman...",
+            type="search",
+            live="300ms",
             key="stashBrowseSearch",
         ).strip().lower()
 

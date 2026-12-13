@@ -19,6 +19,7 @@ from pathlib import Path
 
 rootDir = Path(__file__).resolve().parent.parent
 wikiCachePath = rootDir / "data" / "fandom_cache.json"
+supplementCachePath = rootDir / "data" / "game_catalog_supplement.json"
 
 # Leading UI-tag symbols commonly added by Fallout 76 inventory tagger mods
 starPrefixRegex = re.compile(r"^\s*(¬+)\s*(.*)$")
@@ -57,20 +58,34 @@ def buildCleanLookupKey(rawText: str) -> str:
 
 def loadCatalogLookup() -> tuple[dict[str, str], list[str]]:
     """
-    Loads tradeable item names from data/fandom_cache.json.
+    Loads tradeable item names from data/fandom_cache.json (primary) complemented by
+    data/game_catalog_supplement.json (FWDekker/fo76-dumps missing items).
     Returns (cleanKey -> canonicalName dict, sorted canonicalName list).
     """
     lookupMap: dict[str, str] = {}
+
+    def _mergeKeys(rawCatalog: object) -> None:
+        if not isinstance(rawCatalog, dict):
+            return
+        for rawKey in rawCatalog.keys():
+            if str(rawKey).startswith("-"):
+                continue
+            cleanName = str(rawKey).lstrip("¬ ").strip()
+            if cleanName:
+                cleanKey = buildCleanLookupKey(cleanName)
+                if cleanKey and cleanKey not in lookupMap:
+                    lookupMap[cleanKey] = cleanName
+
     if wikiCachePath.exists():
         try:
-            rawCatalog = json.loads(wikiCachePath.read_text(encoding="utf-8"))
-            if isinstance(rawCatalog, dict):
-                for rawKey in rawCatalog.keys():
-                    if str(rawKey).startswith("-"):
-                        continue
-                    cleanName = str(rawKey).lstrip("¬ ").strip()
-                    if cleanName:
-                        lookupMap[buildCleanLookupKey(cleanName)] = cleanName
+            _mergeKeys(json.loads(wikiCachePath.read_text(encoding="utf-8")))
+        except (OSError, json.JSONDecodeError):
+            pass
+
+    if supplementCachePath.exists():
+        try:
+            suppObj = json.loads(supplementCachePath.read_text(encoding="utf-8"))
+            _mergeKeys(suppObj.get("items") if isinstance(suppObj, dict) else None)
         except (OSError, json.JSONDecodeError):
             pass
 

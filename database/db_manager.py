@@ -30,13 +30,16 @@ class DatabaseManager:
                     currency TEXT NOT NULL,
                     raw_title TEXT NOT NULL,
                     is_completed INTEGER NOT NULL DEFAULT 0,
+                    author TEXT,
                     UNIQUE(post_id, item_name, direction)
                 )
             """)
-            # Lightweight migration for existing databases
+            # Lightweight migrations for existing databases (non-destructive)
             cols = {row["name"] for row in conn.execute("PRAGMA table_info(trades)").fetchall()}
             if "is_completed" not in cols:
                 conn.execute("ALTER TABLE trades ADD COLUMN is_completed INTEGER NOT NULL DEFAULT 0")
+            if "author" not in cols:
+                conn.execute("ALTER TABLE trades ADD COLUMN author TEXT")
 
             conn.execute("""
                 CREATE INDEX IF NOT EXISTS idx_trades_platform_item
@@ -46,17 +49,22 @@ class DatabaseManager:
                 CREATE INDEX IF NOT EXISTS idx_trades_platform_created
                 ON trades (platform, created_utc DESC)
             """)
+            conn.execute("""
+                CREATE INDEX IF NOT EXISTS idx_trades_author_completed
+                ON trades (author, is_completed, created_utc DESC)
+            """)
 
     def insert_trade(self, trade: dict) -> bool:
         """Inserts a parsed trade record. Returns True if newly inserted."""
         trade.setdefault("is_completed", 0)
+        trade.setdefault("author", None)
         with closing(self._connect()) as conn, conn:
             cursor = conn.execute(
                 """
                 INSERT OR IGNORE INTO trades
-                    (post_id, created_utc, platform, direction, item_name, price, currency, raw_title, is_completed)
+                    (post_id, created_utc, platform, direction, item_name, price, currency, raw_title, is_completed, author)
                 VALUES
-                    (:post_id, :created_utc, :platform, :direction, :item_name, :price, :currency, :raw_title, :is_completed)
+                    (:post_id, :created_utc, :platform, :direction, :item_name, :price, :currency, :raw_title, :is_completed, :author)
                 """,
                 trade,
             )
