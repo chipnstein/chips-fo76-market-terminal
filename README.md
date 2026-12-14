@@ -129,4 +129,8 @@ fo76-market-terminal/
 * **[Bethesda Softworks](https://fallout.bethesda.net/en-EU/games/fallout-76/seasons)** - Official Season, Community Event, and Atomic Shop schedules *(Fallout 76 trademarks & IP © ZeniMax Media Inc.)*.
 * **[r/Market76](https://www.reddit.com/r/Market76/) & [Arctic Shift](https://arctic-shift.photon-reddit.com/)** - Public community trade data & historical archive.
 * **Development & AI Transparency:** Human-conceived, planned, designed, tested, and hosted by **Chipnstein**, with **Google Gemini (via Antigravity)** used as an AI coding assistant to write, debug, and review Python, SQLite, CSS, and JavaScript code.
+<<<<<<< HEAD
 * **License:** © 2026 Terminal76.trade (Chipnstein) - Application source code licensed under the [MIT License](LICENSE).
+=======
+* **License:** © 2026 Terminal76.trade (Chipnstein) - Application source code licensed under the [MIT License](LICENSE).
+>>>>>>> 0f488ace92f9d157a7ee0116f8e2cdffb2bf2f04
