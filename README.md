@@ -1,10 +1,10 @@
-# Terminal76.trade — Fallout 76 Market Terminal & Stash Tracker (Unofficial)
+# Terminal76.trade - Fallout 76 Market Terminal & Stash Tracker (Unofficial)
 
 **Live Site:** [https://terminal76.trade](https://terminal76.trade)
 
 > **Disclaimer:** **Terminal76.trade** is an **independent, unofficial, fan-made Fallout 76 community project**. It is not affiliated with, endorsed by, or sponsored by Bethesda Softworks LLC, ZeniMax Media Inc., Microsoft Corporation, Discord Inc., Reddit Inc., or the moderators of r/Market76. All game trademarks, item names, and intellectual property belong strictly to their respective owners.
 
-A lightweight, free, ad-free Fallout 76 market analytics terminal, private multi-character stash & trade tracker, and daily utility hub for **PC**, **PlayStation (PS)**, and **Xbox (XB)** — built with Python, Streamlit, SQLite, Tesseract OCR, and Discord OAuth2.
+A lightweight, free, ad-free Fallout 76 market analytics terminal, private multi-character stash & trade tracker, and daily utility hub for **PC**, **PlayStation (PS)**, and **Xbox (XB)** - built with Python, Streamlit, SQLite, Tesseract OCR, and Discord OAuth2.
 
 ---
 
@@ -16,7 +16,7 @@ A lightweight, free, ad-free Fallout 76 market analytics terminal, private multi
 * **Trend Charts & Recent Feed:** Clickable `fallout.wiki` item links, Sell Ratio, Daily Median Price Trend charts, and a searchable Recent Listings feed.
 
 ### 🧰 Personal Stash & Trade Tracker (`My Stash`)
-* **100% Browser-Local Guest Mode or Optional Discord Sync:** Use **My Stash** with zero sign-in (everything stays 100% local in your browser's `localStorage`, with JSON Export/Restore anytime), or sign in with Discord to sync privately across devices in an isolated database (`data/personal_stash.db` — never visible to other users and never mixed into public Trading analytics).
+* **100% Browser-Local Guest Mode or Optional Discord Sync:** Use **My Stash** with zero sign-in (everything stays 100% local in your browser's `localStorage`, with JSON Export/Restore anytime), or sign in with Discord to sync privately across devices in an isolated database (`data/personal_stash.db` - never visible to other users and never mixed into public Trading analytics).
 * **Multi-Account & Multi-Character Inventory:** Organize gear across **PC / PS / XB**, up to **3 Game Accounts**, and **5 Character Tabs** per account (with inline rename), complete with read-only 90-day **Median / Max** market unit estimates and Potential Value Totals.
 * **My Price + Currency & 1-Click WTS Exporter:** Enter expected asking prices (`0–40,000`) with a single-click **`Leaders` / `Caps`** toggle, select items, and copy-paste pre-formatted **Discord (`WTS`)** or **Reddit** trade lists (`- xxxL ea` / `- xxxc ea`, private mule names stripped and duplicate stacks merged).
 * **Trade Tracker & Optional Reddit Auto-Match:** Linked directly to your Inventory so marking items sold atomically updates stock and logs profit, with CSV export and opt-in completed r/Market76 trade auto-matching.
@@ -123,10 +123,10 @@ fo76-market-terminal/
 ---
 
 ## Community Data Credits, Licensing & AI Transparency
-* **[Fallout Wiki (`fallout.wiki`)](https://fallout.wiki/)** — Tradeable item catalog & Minerva plan lists, used under **[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)**.
-* **[FWDekker / fo76-dumps](https://github.com/FWDekker/fo76-dumps)** — Automated Fallout 76 game-file data dumps complementing newer items, mods, and plans.
-* **[NukaCrypt](https://nukacrypt.com/) & [Nuka Knights](https://nukaknights.com/)** — Weekly Nuclear Silo Launch Codes and community guides/galleries.
-* **[Bethesda Softworks](https://fallout.bethesda.net/en-EU/games/fallout-76/seasons)** — Official Season, Community Event, and Atomic Shop schedules *(Fallout 76 trademarks & IP © ZeniMax Media Inc.)*.
-* **[r/Market76](https://www.reddit.com/r/Market76/) & [Arctic Shift](https://arctic-shift.photon-reddit.com/)** — Public community trade data & historical archive.
+* **[Fallout Wiki (`fallout.wiki`)](https://fallout.wiki/)** - Tradeable item catalog & Minerva plan lists, used under **[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)**.
+* **[FWDekker / fo76-dumps](https://github.com/FWDekker/fo76-dumps)** - Automated Fallout 76 game-file data dumps complementing newer items, mods, and plans.
+* **[NukaCrypt](https://nukacrypt.com/) & [Nuka Knights](https://nukaknights.com/)** - Weekly Nuclear Silo Launch Codes and community guides/galleries.
+* **[Bethesda Softworks](https://fallout.bethesda.net/en-EU/games/fallout-76/seasons)** - Official Season, Community Event, and Atomic Shop schedules *(Fallout 76 trademarks & IP © ZeniMax Media Inc.)*.
+* **[r/Market76](https://www.reddit.com/r/Market76/) & [Arctic Shift](https://arctic-shift.photon-reddit.com/)** - Public community trade data & historical archive.
 * **Development & AI Transparency:** Human-conceived, planned, designed, tested, and hosted by **Chipnstein**, with **Google Gemini (via Antigravity)** used as an AI coding assistant to write, debug, and review Python, SQLite, CSS, and JavaScript code.
-* **License:** © 2026 Terminal76.trade (Chipnstein) — Application source code licensed under the [MIT License](LICENSE).
+* **License:** © 2026 Terminal76.trade (Chipnstein) - Application source code licensed under the [MIT License](LICENSE).
