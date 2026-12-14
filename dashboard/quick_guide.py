@@ -45,10 +45,10 @@ quickGuideSteps: list[dict] = [
             ".st-key-tradingFiltersExpander",
             ".m76-page-heading",
         ],
-        "title": "Trading — Live 90-Day Market Feed",
+        "title": "Trading - Live 90-Day Market Feed",
         "body": (
             "Near real-time market analytics covering the last 90 days of trade posts. Right now data comes "
-            "from r/Market76 — which is why Console volume often looks higher than PC (PC traders lean "
+            "from r/Market76, which is why Console volume often looks higher than PC (PC traders lean "
             "heavier on Discord). Use the live search & filters below to check Median price, outlier-cleaned "
             "Min–Max, Sell Ratio (sellers vs buyers), the Daily Median Trend chart, and Recent Listings."
         ),
@@ -62,12 +62,12 @@ quickGuideSteps: list[dict] = [
             ".st-key-stashPlatformSeg",
             ".m76-page-heading",
         ],
-        "title": "My Stash — Your Private Inventory",
+        "title": "My Stash - Your Private Inventory",
         "body": (
             "Something you won't find on most FO76 trackers: an interactive private stash supporting up to "
             "3 accounts and 5 characters per platform. Without signing in, all your data stays 100% local to "
             "your browser/device (or connect Discord to sync privately across devices). Every item pulls live "
-            "90-day Median / Max estimates & potential totals — and setting My Price + Leaders/Caps feeds "
+            "90-day Median / Max estimates & potential totals, and setting My Price + Leaders/Caps feeds "
             "straight into Export WTS for ready-to-paste Discord or Reddit posts."
         ),
         "note": "",
@@ -79,7 +79,7 @@ quickGuideSteps: list[dict] = [
             ".st-key-stashMainTabsWrap [data-testid='stTab']:nth-of-type(2)",
             ".st-key-stashMainTabsWrap",
         ],
-        "title": "My Stash — Trade Tracker",
+        "title": "My Stash - Trade Tracker",
         "body": (
             "Linked straight to your Inventory so marking an item sold updates your stock and logs your "
             "profits automatically. You can also flip on Reddit Auto-Match with your Reddit username to "
@@ -94,10 +94,10 @@ quickGuideSteps: list[dict] = [
             ".st-key-stashMainTabsWrap [data-testid='stTab']:nth-of-type(3)",
             ".st-key-stashMainTabsWrap",
         ],
-        "title": "My Stash — Fast Import (PC Mod & OCR Beta)",
+        "title": "My Stash - Fast Import (PC Mod & OCR Beta)",
         "body": (
-            "Hate typing items one by one? PC players using inventory extraction mods — like "
-            "Invent-O-Matic-Stash (Unofficial) or similar — can upload a full JSON/CSV/INI export and pick "
+            "Hate typing items one by one? PC players using inventory extraction mods, like "
+            "Invent-O-Matic-Stash (Unofficial) or similar, can upload a full JSON/CSV/INI export and pick "
             "what to import. Everyone (especially console players) can snap screenshots or TV photos with our "
             "Screenshot OCR (Beta): tweak the crop & contrast sliders using the live preview, fix any quick "
             "qty or name in the table, and import."
@@ -114,7 +114,7 @@ quickGuideSteps: list[dict] = [
         ],
         "title": "Minerva's Emporium",
         "body": (
-            "Plenty of sites show where Minerva is — this one lets you search any plan, check its Gold "
+            "Plenty of sites show where Minerva is; this one lets you search any plan, check its Gold "
             "Bullion price, and see the exact next date & location she'll carry it. Use the filters right "
             "here to browse Current/Next sales, specific list numbers, locations, or sort by price."
         ),
@@ -147,7 +147,7 @@ quickGuideSteps: list[dict] = [
         "title": "Atomic Shop Tracker",
         "body": (
             "Browse current active Atomic Shop discounts, daily deals, featured bundles, and how long "
-            "each offer sticks around — with search and filters for the full month."
+            "each offer sticks around, with search and filters for the full month."
         ),
         "note": "More features, like dedicated tracking for today's free items, are planned soon.",
     },
@@ -769,5 +769,5 @@ def renderQuickGuideOverlay(
             st.rerun()
         else:
             dismissQuickGuide()
-            st.toast("Quick Guide dismissed — re-open it anytime from the footer!")
+            st.toast("Quick Guide dismissed. Re-open it anytime from the footer!")
             st.rerun()

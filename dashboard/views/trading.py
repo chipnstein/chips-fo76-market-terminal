@@ -19,7 +19,7 @@ from database.listings_db import ListingsDB
 renderPageHeading(
     "trading",
     "Fallout 76 Market Terminal",
-    "Unofficial Fallout 76 community trade analytics — not affiliated with Bethesda Softworks or ZeniMax Media.",
+    "Unofficial Fallout 76 community trade analytics - not affiliated with Bethesda Softworks or ZeniMax Media.",
 )
 
 CATEGORY_RULES = [

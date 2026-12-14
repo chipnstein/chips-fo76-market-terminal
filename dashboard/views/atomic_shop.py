@@ -37,7 +37,7 @@ def _formatAtomsDisplay(itemDict: dict) -> str:
         if discountPct is not None:
             return f"{baseStr} ({discountPct}% off)"
         return baseStr
-    return str(itemDict.get("price_text") or "—")
+    return str(itemDict.get("price_text") or "N/A")
 
 
 def _buildOfferBadgesHTML(itemDict: dict, statusLabel: str | None = None) -> str:
@@ -114,7 +114,7 @@ def _renderItemCardHTML(
 renderPageHeading(
     "shop",
     "Atomic Shop",
-    "Weekly & monthly Fallout 76 Atomic Shop schedule — free claims, daily 50% off deals, and featured bundles.",
+    "Weekly & monthly Fallout 76 Atomic Shop schedule: free claims, daily 50% off deals, and featured bundles.",
 )
 
 shopData = getCachedAtomicShopData()
@@ -263,7 +263,7 @@ if activeWeek:
     ]
 
     if activeFreeOrDiscount:
-        st.markdown(f"#### {activeWeek['label']} — Free & Discounted Featured Offers")
+        st.markdown(f"#### {activeWeek['label']} - Free & Discounted Featured Offers")
         for rowIdx in range(0, len(activeFreeOrDiscount), 2):
             dealCols = st.columns(2)
             for colIdx, featItem in enumerate(activeFreeOrDiscount[rowIdx : rowIdx + 2]):
@@ -280,7 +280,7 @@ if activeWeek:
     st.divider()
 
     # --- SECTION 2: THIS WEEK'S FEATURED BUNDLES & 7-DAY DEALS ---
-    st.subheader(f"{activeWeek['label']} — Featured Bundles & Weekly Schedule")
+    st.subheader(f"{activeWeek['label']} - Featured Bundles & Weekly Schedule")
     if activeWeek.get("summary"):
         st.caption(activeWeek["summary"])
 
@@ -299,17 +299,17 @@ if activeWeek:
         classifyDailyDealWindow(d, nowUTC=nowUTC) for d in (activeWeek.get("daily_offers") or [])
     ]
     if activeWeekDailies:
-        st.markdown(f"#### {activeWeek['label']} — Daily 50%-Off Schedule")
+        st.markdown(f"#### {activeWeek['label']} - Daily 50%-Off Schedule")
         dailyRows = []
         for deal in activeWeekDailies:
             stateDisplay = {
                 "active": f"🟢 Live Today (ends in {deal['countdownText']})",
                 "upcoming": f"⏳ Starts in {deal['countdownText']}",
                 "expired": "Ended",
-            }.get(deal["state"], "—")
+            }.get(deal["state"], "N/A")
             dailyRows.append(
                 {
-                    "Available On": deal.get("available_label") or deal.get("available_date") or "—",
+                    "Available On": deal.get("available_label") or deal.get("available_date") or "N/A",
                     "Item": _buildWikiSearchURL(deal["name"]),
                     "Price": _formatAtomsDisplay(deal),
                     "Status": stateDisplay,
@@ -404,7 +404,7 @@ for wk in classifiedWeeks:
                 "active": f"🟢 Live Today ({deal['countdownText']} left)",
                 "upcoming": f"⏳ {deal['countdownText']}",
                 "expired": "Ended",
-            }.get(deal["state"], "—")
+            }.get(deal["state"], "N/A")
             scheduleRecords.append(
                 {
                     "_sortDate": deal.get("available_date") or wk["start_date"],
@@ -413,7 +413,7 @@ for wk in classifiedWeeks:
                     "Type": "Daily Deal",
                     "Item": _buildWikiSearchURL(deal["name"]),
                     "Price": _formatAtomsDisplay(deal),
-                    "Fallout 1st": "Yes" if deal.get("is_fallout_1st") else "—",
+                    "Fallout 1st": "Yes" if deal.get("is_fallout_1st") else "N/A",
                     "Status": statusText,
                 }
             )
@@ -433,7 +433,7 @@ for wk in classifiedWeeks:
                 "active": f"🟢 Active Week ({wk['countdownText']} left)",
                 "upcoming": f"⏳ Starts in {wk['countdownText']}",
                 "expired": "Ended",
-            }.get(wk["state"], "—")
+            }.get(wk["state"], "N/A")
             scheduleRecords.append(
                 {
                     "_sortDate": wk["start_date"],
@@ -442,7 +442,7 @@ for wk in classifiedWeeks:
                     "Type": "Featured",
                     "Item": _buildWikiSearchURL(feat["name"]),
                     "Price": _formatAtomsDisplay(feat),
-                    "Fallout 1st": "Yes" if feat.get("is_fallout_1st") else "—",
+                    "Fallout 1st": "Yes" if feat.get("is_fallout_1st") else "N/A",
                     "Status": statusText,
                 }
             )

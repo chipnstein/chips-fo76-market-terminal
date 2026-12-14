@@ -74,7 +74,7 @@ def buildInventoryRows(
         targetSaleNum = int(currentStatus["listNumber"])
         targetEvent = currentStatus
     else:
-        # Format: "List #11 — Fort Atlas" or "Big Sale #12 — The Whitespring Resort"
+        # Format: "List #11 - Fort Atlas" or "Big Sale #12 - The Whitespring Resort"
         numToken = scopeSelection.split("#", 1)[1].split(" ", 1)[0]
         targetSaleNum = int(numToken)
         targetEvent = getNextSaleForList(targetSaleNum, nowUTC=nowUTC)
@@ -163,13 +163,13 @@ if not catalogData.get("lists"):
 
 # --- Inventory Explorer Filters ---
 currentOptionLabel = (
-    f"Current / Next ({minervaStatus['saleLabel']} — {minervaStatus['location']})"
+    f"Current / Next ({minervaStatus['saleLabel']} - {minervaStatus['location']})"
 )
 specificSaleOptions = [
     (
-        f"Big Sale #{num} — {getLocationForSale(num)}"
+        f"Big Sale #{num} - {getLocationForSale(num)}"
         if num % 4 == 0
-        else f"List #{num} — {getLocationForSale(num)}"
+        else f"List #{num} - {getLocationForSale(num)}"
     )
     for num in range(1, 25)
 ]

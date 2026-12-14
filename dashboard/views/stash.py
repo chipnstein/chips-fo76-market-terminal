@@ -188,7 +188,7 @@ def buildWTSTradeListMarkdown(
                 elif includeMedians:
                     medVal, _, currCode = lookupItemMedianMax(rec["name"], platformCode)
                     if medVal is not None and currCode:
-                        priceSuffix = f" — ~{_formatCompactNumber(medVal)} {currCode} ea"
+                        priceSuffix = f" - ~{_formatCompactNumber(medVal)} {currCode} ea"
                 lines.append(f"- {qtyTag}{rec['name']}{starTag}{priceSuffix}")
             lines.append("")
 
@@ -223,7 +223,7 @@ def inferItemCategory(itemName: str) -> str:
 
 def _formatCompactNumber(val: float | None) -> str:
     if val is None:
-        return "—"
+        return "N/A"
     rounded = round(float(val), 2)
     if rounded.is_integer():
         return f"{int(rounded):,}"
@@ -250,7 +250,7 @@ def lookupItemMedianMax(itemName: str, platformCode: str) -> tuple[float | None,
 
 def formatMedianMaxCell(medVal: float | None, maxVal: float | None, currCode: str | None) -> str:
     if medVal is None or not currCode:
-        return "—"
+        return "N/A"
     return f"{_formatCompactNumber(medVal)} / {_formatCompactNumber(maxVal)} {currCode}"
 
 
@@ -696,7 +696,7 @@ def sellFromStashDialog(itemRow: dict) -> None:
             st.toast(f"Logged sale of {int(soldQty)}x {itemRow['item_name']} ({remMsg})!")
             st.rerun()
         else:
-            st.error("Could not locate that stash item — please refresh and try again.")
+            st.error("Could not locate that stash item. Please refresh and try again.")
 
 
 @st.dialog("Log Manual Trade", width="medium")
@@ -795,7 +795,7 @@ def exportWTSDialog(
         ) or "reddit"
     with colWant:
         wantInput = st.text_input(
-            "Looking For (W:) — Reddit title",
+            "Looking For (W:) - Reddit title",
             value="Leaders / Offers",
             placeholder="e.g. Leaders, Rare Apparel, Offers",
             disabled=(fmtChoice == "discord"),
@@ -889,7 +889,7 @@ with st.container(border=True):
         with colWarn:
             st.markdown(
                 f"<div style='margin-bottom:0.2rem;'>{buildPillHTML('BROWSER CACHE ONLY', 'partial')} "
-                "<strong>Guest Mode</strong> — saved locally in this browser only. "
+                "<strong>Guest Mode</strong> - saved locally in this browser only. "
                 "<span style='opacity:0.84; font-size:0.88rem;'>Clearing browser cache/data will erase your stash. "
                 "Sign in with Discord to sync across devices, or export a JSON backup anytime.</span></div>",
                 unsafe_allow_html=True,
@@ -975,7 +975,7 @@ with tabStash:
 
     # Character Tabs Bar: All (default) + up to 5 Character Tabs (each with top-right ✏️ rename pencil)
     st.caption(
-        f"Characters ({len(charactersList)}/{maxCharacterSlots} slots for {selectedPlatform} • Account {selectedAccountSlot}) — click ✏️ to rename any character:"
+        f"Characters ({len(charactersList)}/{maxCharacterSlots} slots for {selectedPlatform} • Account {selectedAccountSlot}) - click ✏️ to rename any character:"
     )
     canAddChar = len(charactersList) < maxCharacterSlots
     slotColCount = 1 + len(charactersList) + (1 if canAddChar else 0)
@@ -1107,16 +1107,16 @@ with tabStash:
     k1.metric("Items Shown", f"{totals['uniqueItems']:,}")
     k2.metric("Total Quantity", f"{totals['totalUnits']:,}")
     k3.metric(
-        "Potential Value — Leaders (Med / Max)",
+        "Potential Value - Leaders (Med / Max)",
         f"{_formatCompactNumber(totals['leadersMed'])} / {_formatCompactNumber(totals['leadersMax'])} L"
         if totals["leadersMed"] > 0
-        else "—",
+        else "N/A",
     )
     k4.metric(
-        "Potential Value — Caps (Med / Max)",
+        "Potential Value - Caps (Med / Max)",
         f"{_formatCompactNumber(totals['capsMed'])} / {_formatCompactNumber(totals['capsMax'])} c"
         if totals["capsMed"] > 0
-        else "—",
+        else "N/A",
     )
 
     if not filteredStashItems:
@@ -1452,7 +1452,7 @@ with tabTracker:
         charSlot=None,
     )
     with st.expander(
-        f"📦 Linked Stash Stock ({len(linkedStashItems):,} item(s)) — Mark Sold to auto-update Inventory",
+        f"📦 Linked Stash Stock ({len(linkedStashItems):,} item(s)) - Mark Sold to auto-update Inventory",
         expanded=bool(linkedStashItems),
         key="expLinkedStashQuickSell",
     ):
@@ -1502,7 +1502,7 @@ with tabTracker:
                     if st.button("Mark Sold", type="primary", width="stretch", key=f"trSell_{it['id']}"):
                         sellFromStashDialog(it)
             if len(shownLinked) > 60:
-                st.caption(f"Showing first 60 of {len(shownLinked):,} items — use the filter box above to narrow down.")
+                st.caption(f"Showing first 60 of {len(shownLinked):,} items; use the filter box above to narrow down.")
 
     # --- Confirmed Trade History Ledger ---
     st.subheader("Confirmed Trade History")
@@ -1522,7 +1522,7 @@ with tabTracker:
             priceText = (
                 f"{_formatCompactNumber(tr['price_total'])} {tr['currency']}"
                 if tr.get("price_total") is not None
-                else ("Swap / Unspecified" if tr["currency"] == "OTHER" else "—")
+                else ("Swap / Unspecified" if tr["currency"] == "OTHER" else "N/A")
             )
             dateShort = str(tr.get("traded_at") or "")[:16].replace("T", " ")
             metaBits = [f"Acc {int(tr.get('account_slot') or 1)}", f"{dateShort} UTC"]
@@ -1564,10 +1564,10 @@ with tabImport:
         unsafe_allow_html=True,
     )
     st.caption(
-        "If you use PC inventory extraction mods — such as **Invent-O-Matic-Stash (Unofficial)** or similar "
-        "(`JSON`, `CSV`, or `itemsmod.ini`) — upload your export here. "
-        "Format, delimiter, stack counts, and 1★–4★ star tiers are detected automatically — "
-        "then review, resolve any custom-renamed items, and choose which character tab to import into."
+        "If you use PC inventory extraction mods, such as **Invent-O-Matic-Stash (Unofficial)** or similar "
+        "(`JSON`, `CSV`, or `itemsmod.ini`), upload your export here. "
+        "Format, delimiter, stack counts, and 1★–4★ star tiers are detected automatically. "
+        "Review, resolve any custom-renamed items, and choose which character tab to import into."
     )
 
     with st.container(border=True):
@@ -1769,7 +1769,7 @@ with tabImport:
                             "_key": it["itemKey"],
                             "Import": it["itemKey"] in selectedKeys,
                             "Item Name": resolvedName,
-                            "Stars": "★" * int(it.get("starCount") or 0) if int(it.get("starCount") or 0) > 0 else "—",
+                            "Stars": "★" * int(it.get("starCount") or 0) if int(it.get("starCount") or 0) > 0 else "N/A",
                             "Category": mappedCat,
                             "Qty": int(it["totalQty"]),
                             "Status": statusText,
@@ -1927,7 +1927,7 @@ with tabImport:
             st.session_state["ocrThreshMode"] = presetCfg["thresholdMode"]
 
         uploadedShots = st.file_uploader(
-            f"Upload screenshot(s) — PNG, JPG, or WebP (max {maxScreenshotsPerBatch} images, 5 MB each)",
+            f"Upload screenshot(s) - PNG, JPG, or WebP (max {maxScreenshotsPerBatch} images, 5 MB each)",
             type=["png", "jpg", "jpeg", "webp"],
             accept_multiple_files=True,
             key="ocrScreenshotUploader",
@@ -1947,7 +1947,7 @@ with tabImport:
                     previewIdx = st.selectbox(
                         "Preview / Adjust Screenshot in Queue",
                         options=list(range(shotCount)),
-                        format_func=lambda idx: f"Image {idx + 1} of {shotCount} — {uploadedShots[idx].name}",
+                        format_func=lambda idx: f"Image {idx + 1} of {shotCount} - {uploadedShots[idx].name}",
                         key="ocrQueuePreviewIdx",
                     )
                 previewFileKey = f"{uploadedShots[previewIdx].name}:{uploadedShots[previewIdx].size}"
@@ -2026,9 +2026,9 @@ with tabImport:
                     "OCR Layout (PSM)",
                     options=["6", "4"],
                     format_func=lambda p: (
-                        "Text Block (6) — Best for Photos"
+                        "Text Block (6) - Best for Photos"
                         if p == "6"
-                        else "Single Column (4) — Best for Screenshots"
+                        else "Single Column (4) - Best for Screenshots"
                     ),
                     help=(
                         "Text Block (6) is recommended for phone/TV photos of your screen (console & camera captures). "
@@ -2062,7 +2062,7 @@ with tabImport:
                     presetDualROIs = presetCfg.get("dualPanelROIs")
                     colPrevOrig, colPrevProc = st.columns(2)
                     with colPrevOrig:
-                        st.caption(f"Crop Preview — Image {previewIdx + 1}/{shotCount} ({previewShot.name})")
+                        st.caption(f"Crop Preview - Image {previewIdx + 1}/{shotCount} ({previewShot.name})")
                         st.image(
                             renderCropOverlayPreview(previewImg, activeROI, extraROIs=presetDualROIs),
                             width="stretch",
@@ -2128,7 +2128,7 @@ with tabImport:
                     st.session_state["ocrManualOverrides"] = {}
                     st.session_state["ocrReviewNonce"] = st.session_state.get("ocrReviewNonce", 0) + 1
                     st.toast(
-                        f"Scanned {ocrScanRes['images_scanned']} image(s) in {ocrScanRes['elapsed_ms']} ms — "
+                        f"Scanned {ocrScanRes['images_scanned']} image(s) in {ocrScanRes['elapsed_ms']} ms - "
                         f"found {len(ocrScanRes['items'])} item(s)!"
                     )
                 except Exception as scanErr:

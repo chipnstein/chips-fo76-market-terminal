@@ -30,7 +30,7 @@ if liveUser:
     st.session_state["discord_user"] = liveUser
 
 if not isApproverUser(liveUser):
-    st.error("Access denied — Admin or Moderator privileges are required to view this page.")
+    st.error("Access denied: Admin or Moderator privileges are required to view this page.")
     st.stop()
 
 isAdmin = isAdminUser(liveUser)
@@ -42,7 +42,7 @@ actorRoleLabel = "ADMIN" if isAdmin else "MODERATOR"
 
 def formatTimestampUTC(isoText: str | None) -> str:
     if not isoText:
-        return "—"
+        return "N/A"
     return str(isoText)[:16].replace("T", " ") + " UTC"
 
 

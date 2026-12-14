@@ -27,7 +27,7 @@ logoSVGPath = str(ROOT_DIR / "dashboard" / "assets" / "logo.svg")
 iconSVGPath = str(ROOT_DIR / "dashboard" / "assets" / "icon.svg")
 
 st.set_page_config(
-    page_title="Terminal76.trade — Fallout 76 Market Terminal (Unofficial)",
+    page_title="Terminal76.trade - Fallout 76 Market Terminal (Unofficial)",
     page_icon=iconSVGPath,
     layout="wide",
 )

@@ -47,9 +47,9 @@ st.divider()
 with st.container(border=True):
     st.subheader("Privacy, Data Storage & Essential Cookies")
     st.markdown(
-        "- **Guest Mode (Not Signed In — 100% Local):** When using **My Stash & Trade Tracker** without signing in, "
+        "- **Guest Mode (Not Signed In, 100% Local):** When using **My Stash & Trade Tracker** without signing in, "
         "all inventory items, character names, asking prices, and logged trades stay **100% local to your browser/device "
-        "(`localStorage`)** — never sent to or stored on our server. Export a JSON backup anytime if you plan to clear browser data.\n"
+        "(`localStorage`)**, never sent to or stored on our server. Export a JSON backup anytime if you plan to clear browser data.\n"
         "- **Optional Discord Sign-In (Private Cloud Sync):** Signing in with Discord stores only your Discord user ID, "
         "username/display name, optional Fallout 76 **IGN** / **Reddit username**, and your private Stash & Trade Tracker records "
         "in an isolated database scoped strictly to your account. Your private stash is **never visible to other users** "
@@ -57,12 +57,12 @@ with st.container(border=True):
         "backups are encrypted at rest.\n"
         "- **Why No Separate \"Vault Passphrase\" (End-to-End Encryption):** We carefully reviewed requiring a user-memorized "
         "passphrase for client-side zero-knowledge encryption and chose not to enforce one. Requiring a separate passphrase adds "
-        "friction across devices and creates the risk of players permanently losing access to their stash if forgotten — and "
+        "friction across devices and creates the risk of players permanently losing access to their stash if forgotten, and "
         "gently put, Terminal76.trade only tracks Fallout 76 in-game items and public gaming handles (never PII, passwords, "
         "payment details, or sensitive personal data). Anyone who prefers zero server storage can use Guest Mode anytime.\n"
         "- **Screenshot OCR Uploads:** Screenshots and photos uploaded to the OCR scanner are processed strictly in memory "
-        "(RAM) to extract item names and quantities, and are **immediately discarded** — never saved to disk, logged, or shared.\n"
-        "- **Strictly Necessary Functional Cookies Only:** We set only four functional cookies — "
+        "(RAM) to extract item names and quantities, and are **immediately discarded** (never saved to disk, logged, or shared).\n"
+        "- **Strictly Necessary Functional Cookies Only:** We set only four functional cookies: "
         "`terminal76_session` (keeps you signed in across refreshes), `terminal76_theme` "
         "(remembers your selected visual theme), `terminal76_guide_dismissed` (remembers if you dismissed the floating Quick Guide pill), "
         "and `terminal76_cookie_ack` (remembers that you acknowledged the cookie notice). "

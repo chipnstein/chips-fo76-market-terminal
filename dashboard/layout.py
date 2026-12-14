@@ -116,10 +116,10 @@ def essentialCookieDialog(triggeredByGuideDismiss: bool = False) -> None:
         "**Terminal76.trade** uses **strictly necessary functional cookies only**:"
     )
     st.markdown(
-        "- **`terminal76_session`** — keeps you signed in across page refreshes and server restarts.\n"
-        "- **`terminal76_theme`** — remembers your selected visual theme preference.\n"
-        "- **`terminal76_guide_dismissed`** — remembers if you dismissed the floating Quick Guide pill.\n"
-        "- **`terminal76_cookie_ack`** — remembers that you acknowledged this notice."
+        "- **`terminal76_session`** - keeps you signed in across page refreshes and server restarts.\n"
+        "- **`terminal76_theme`** - remembers your selected visual theme preference.\n"
+        "- **`terminal76_guide_dismissed`** - remembers if you dismissed the floating Quick Guide pill.\n"
+        "- **`terminal76_cookie_ack`** - remembers that you acknowledged this notice."
     )
     st.caption(
         "No ads, no analytics, and no third-party tracking cookies are used on this site."
@@ -136,7 +136,7 @@ def essentialCookieDialog(triggeredByGuideDismiss: bool = False) -> None:
                 st.session_state["pendingGuideDismissCookiePrompt"] = False
                 acknowledgeEssentialCookies()
                 dismissQuickGuide()
-                st.toast("Quick Guide dismissed — re-open it anytime from the footer!")
+                st.toast("Quick Guide dismissed. Re-open it anytime from the footer!")
                 st.rerun()
         with colKeep:
             if st.button(
@@ -161,7 +161,7 @@ def essentialCookieDialog(triggeredByGuideDismiss: bool = False) -> None:
 def donationPlaceholderDialog() -> None:
     st.markdown(
         "That's **very kind of you** to want to donate! 💛\n\n"
-        "The donations page isn't up just yet—we're waiting until full public launch. "
+        "The donations page isn't up just yet; we're waiting until full public launch. "
         "Thanks for supporting **Terminal76.trade** and helping keep the Vault lights on!"
     )
     if st.button("Got it!", type="primary", width="stretch", key="btnCloseDonatePlaceholder"):

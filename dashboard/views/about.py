@@ -33,18 +33,18 @@ with row1Left:
     with st.container(border=True, height="stretch"):
         st.markdown("#### Weekly Nuke Codes & Community Guides")
         st.markdown(
-            "- **[NukaCrypt](https://nukacrypt.com/)** — Primary source for weekly Alpha, Bravo, and Charlie silo launch codes.\n"
-            "- **[Nuka Knights](https://nukaknights.com/fallout-76-nuke-codes)** — Community Fallout 76 news, Atomic Shop galleries, and synced schedules."
+            "- **[NukaCrypt](https://nukacrypt.com/)** - Primary source for weekly Alpha, Bravo, and Charlie silo launch codes.\n"
+            "- **[Nuka Knights](https://nukaknights.com/fallout-76-nuke-codes)** - Community Fallout 76 news, Atomic Shop galleries, and synced schedules."
         )
 with row1Right:
     with st.container(border=True, height="stretch"):
         st.markdown("#### Item Catalog, Minerva, Events & Atomic Shop")
         st.markdown(
-            "- **[Fallout Wiki (fallout.wiki)](https://fallout.wiki/)** — Item catalog names, tradeable flags, direct wiki links, "
+            "- **[Fallout Wiki (fallout.wiki)](https://fallout.wiki/)** - Item catalog names, tradeable flags, direct wiki links, "
             "and Minerva's Emporium plan lists. Extracted wiki data is used under **[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)** "
             "(Share-Alike applies to adapted wiki content).\n"
-            "- **[FWDekker / fo76-dumps](https://github.com/FWDekker/fo76-dumps)** — Automated Fallout 76 game-file data dumps complementing missing newer items, legendary mods, and plans in the Stash & OCR catalog.\n"
-            "- **[Bethesda Fallout 76 News & Seasons](https://fallout.bethesda.net/en-EU/games/fallout-76/seasons)** — Official Season overview, "
+            "- **[FWDekker / fo76-dumps](https://github.com/FWDekker/fo76-dumps)** - Automated Fallout 76 game-file data dumps complementing missing newer items, legendary mods, and plans in the Stash & OCR catalog.\n"
+            "- **[Bethesda Fallout 76 News & Seasons](https://fallout.bethesda.net/en-EU/games/fallout-76/seasons)** - Official Season overview, "
             "Community Event calendar, and Monthly Atomic Shop schedules *(Fallout 76 trademarks & game content © ZeniMax Media Inc. / Bethesda Softworks LLC)*."
         )
 
@@ -53,8 +53,8 @@ with row2Left:
     with st.container(border=True, height="stretch"):
         st.markdown("#### Market History & Analytics")
         st.markdown(
-            "- **[r/Market76](https://www.reddit.com/r/Market76/)** — Public community trade posts across PC, PlayStation, and Xbox.\n"
-            "- **[Arctic Shift](https://arctic-shift.photon-reddit.com/)** — Community Reddit archive powering historical market backfills."
+            "- **[r/Market76](https://www.reddit.com/r/Market76/)** - Public community trade posts across PC, PlayStation, and Xbox.\n"
+            "- **[Arctic Shift](https://arctic-shift.photon-reddit.com/)** - Community Reddit archive powering historical market backfills."
         )
 with row2Right:
     with st.container(border=True, height="stretch"):
@@ -62,7 +62,7 @@ with row2Right:
         st.markdown(
             "- **Core Stack:** Built with **[Streamlit](https://streamlit.io/)** (Apache 2.0), **[Tesseract OCR](https://github.com/tesseract-ocr/tesseract)** (Apache 2.0), "
             "**[RapidFuzz](https://github.com/rapidfuzz/RapidFuzz)** (MIT), and **[Pillow](https://python-pillow.org/)**.\n"
-            "- **Source Code:** [GitHub — chips-fo76-market-terminal](https://github.com/chipnstein/chips-fo76-market-terminal)\n"
+            "- **Source Code:** [GitHub - chips-fo76-market-terminal](https://github.com/chipnstein/chips-fo76-market-terminal)\n"
             "- **Report a Bug / Suggestions:** [Open a GitHub Issue](https://github.com/chipnstein/chips-fo76-market-terminal/issues)\n"
             "- **Support Hosting:** Voluntary tip jar *(opening before full launch)*"
         )
@@ -79,11 +79,11 @@ with st.container(border=True):
         "Because my own hands-on experience in Python is limited, **Google Gemini** (via **Antigravity**) was used as an "
         "AI coding assistant throughout development to help write, debug, refactor, and review Python, SQLite, CSS, and "
         "JavaScript code under direct human direction and testing. No AI-generated content is used to fabricate market prices "
-        "or trade data — every price, schedule, and stat comes straight from real community and official sources listed above."
+        "or trade data; every price, schedule, and stat comes straight from real community and official sources listed above."
     )
 
 st.caption(
-    "© 2026 Terminal76.trade (Chipnstein) — Licensed under the "
+    "© 2026 Terminal76.trade (Chipnstein) - Licensed under the "
     "[MIT License](https://github.com/chipnstein/chips-fo76-market-terminal/blob/main/LICENSE). "
     "Extracted Fallout Wiki data remains under CC BY-SA 3.0; all Fallout 76 trademarks belong to Bethesda Softworks / ZeniMax Media."
 )

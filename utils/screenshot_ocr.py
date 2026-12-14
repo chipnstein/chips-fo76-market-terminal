@@ -61,19 +61,19 @@ ocrUIPresets: dict[str, dict] = {
         "thresholdMode": "softContrast",
     },
     "fullScreenStashRight": {
-        "label": "Full-Screen 16:9 — Stash / Container (Right Panel)",
+        "label": "Full-Screen 16:9 - Stash / Container (Right Panel)",
         "roi": {"x": 0.67, "y": 0.10, "w": 0.32, "h": 0.72},
         "hudMode": "whiteStash",
         "thresholdMode": "softContrast",
     },
     "fullScreenInvLeft": {
-        "label": "Full-Screen 16:9 — My Inventory (Left Panel)",
+        "label": "Full-Screen 16:9 - My Inventory (Left Panel)",
         "roi": {"x": 0.00, "y": 0.10, "w": 0.32, "h": 0.72},
         "hudMode": "whiteStash",
         "thresholdMode": "softContrast",
     },
     "fullScreenBothPanels": {
-        "label": "Full-Screen 16:9 — Both Panels (Inventory + Stash, Skips Center Stats)",
+        "label": "Full-Screen 16:9 - Both Panels (Inventory + Stash, Skips Center Stats)",
         "roi": {"x": 0.00, "y": 0.10, "w": 0.99, "h": 0.72},
         "dualPanelROIs": [
             {"x": 0.00, "y": 0.10, "w": 0.32, "h": 0.72},
@@ -83,7 +83,7 @@ ocrUIPresets: dict[str, dict] = {
         "thresholdMode": "softContrast",
     },
     "pipBoyList": {
-        "label": "Full-Screen 16:9 — Pip-Boy Inventory",
+        "label": "Full-Screen 16:9 - Pip-Boy Inventory",
         "roi": {"x": 0.14, "y": 0.20, "w": 0.44, "h": 0.64},
         "hudMode": "greenPipBoy",
         "thresholdMode": "adaptive",

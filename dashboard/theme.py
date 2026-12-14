@@ -149,7 +149,7 @@ seasonalThemeCatalog: dict[int, dict[str, str]] = {
     27: {
         "seasonNumber": "27",
         "label": "Season 27: You Are S.P.E.C.I.A.L.",
-        "tagline": "Vault-Tec Training Camp — midnight cobalt, sunlit gold, and obstacle-course turf green.",
+        "tagline": "Vault-Tec Training Camp: midnight cobalt, sunlit gold, and obstacle-course turf green.",
         "bgBase": "#0c1726",
         "surface": "#122238",
         "surfaceAlt": "#182d49",
