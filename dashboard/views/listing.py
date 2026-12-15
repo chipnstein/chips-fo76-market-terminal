@@ -118,7 +118,7 @@ if isInviteGateEnabled():
 
             if user:
                 st.caption(
-                    f"Signed in as **{user.get('global_name') or user.get('username')}** — "
+                    f"Signed in as **{user.get('global_name') or user.get('username')}**; "
                     "enter an invite code above to activate Listings beta access for your account."
                 )
                 if validatedCodeID is not None:
@@ -330,7 +330,7 @@ def new_listing_dialog(draftData: dict | None = None) -> None:
     )
 
     if resubmitID is not None:
-        noteText = f" — **Moderator note:** {rejectionNote}" if rejectionNote else ""
+        noteText = f" (**Moderator note:** {rejectionNote})" if rejectionNote else ""
         st.info(
             f"✏️ Editing rejected listing **#{resubmitID}**{noteText}. "
             "Adjust your price(s) into normal range to publish immediately, or resubmit for review.",
@@ -365,7 +365,7 @@ def new_listing_dialog(draftData: dict | None = None) -> None:
     # Static column_config labels prevent resets when toggling currency
     item_options = load_item_catalog()
 
-    st.markdown(f"**Items** *(Prices in **{curr_code}** — click the bottom row to add more)*")
+    st.markdown(f"**Items** *(Prices in **{curr_code}**; click the bottom row to add more)*")
     if draftData and draftData.get("items"):
         starter_df = pd.DataFrame(draftData["items"])
     else:
@@ -440,7 +440,7 @@ def new_listing_dialog(draftData: dict | None = None) -> None:
     bundle_price = None
     if len(valid_items) > 1:
         rec_bundle = int(effective_bundle_base * 0.9 + 0.5) if effective_bundle_base > 0 else None
-        rec_hint = f" — Recommended (-10%): {rec_bundle:,} {curr_code}" if rec_bundle is not None else ""
+        rec_hint = f" - Recommended (-10%): {rec_bundle:,} {curr_code}" if rec_bundle is not None else ""
 
         bundle_price = st.number_input(
             f"Bundle Price for All Items ({curr_code}){rec_hint}",
@@ -485,7 +485,7 @@ def new_listing_dialog(draftData: dict | None = None) -> None:
     elif priceStatus == "SOFT_WARNING":
         warnLines = "\n".join(f"- {warn['message']}" for warn in priceCheck["softWarnings"])
         st.warning(
-            "⚠️ **Price Check — Are you sure?**\n\n"
+            "⚠️ **Price Check - Are you sure?**\n\n"
             "One or more prices differ by more than **±40%** from the 90-day median:\n"
             f"{warnLines}",
             icon="⚠️",
@@ -497,7 +497,7 @@ def new_listing_dialog(draftData: dict | None = None) -> None:
         )
     else:
         if resubmitID is not None:
-            st.caption("✅ Price(s) are within normal market range — clicking **Publish Listing** will make it live immediately.")
+            st.caption("✅ Price(s) are within normal market range; clicking **Publish Listing** will make it live immediately.")
         else:
             st.caption(
                 f"⏱️ Listings enter a **{publishGraceSeconds}-second grace window** before publishing so you can review or fix mistakes."
@@ -926,9 +926,9 @@ if user and st.session_state.get("pendingListing"):
 st.divider()
 
 def formatPriceText(priceVal: float | None, currCode: str) -> str:
-    """Formats numeric prices cleanly without trailing zeroes; renders None as '—'."""
+    """Formats numeric prices cleanly without trailing zeroes; renders None as 'N/A'."""
     if priceVal is None:
-        return "—"
+        return "N/A"
     roundedVal = round(float(priceVal), 2)
     if roundedVal.is_integer():
         return f"{int(roundedVal):,} {currCode}"
@@ -1055,7 +1055,7 @@ def filterAndSortListings(
     return resultEntries
 
 
-@st.dialog("Update Listing — Partial Sale", width="medium")
+@st.dialog("Update Listing - Partial Sale", width="medium")
 def partialSaleDialog(listingData: dict, itemData: dict) -> None:
     listingID = int(listingData["id"])
     itemID = int(itemData["item_id"])
@@ -1113,7 +1113,7 @@ def partialSaleDialog(listingData: dict, itemData: dict) -> None:
             min_value=0.0,
             value=None,
             step=1.0,
-            placeholder="Cleared — leave blank or enter new lot price",
+            placeholder="Cleared; leave blank or enter new lot price",
             key=f"partialNewLot_{listingID}_{itemID}",
         )
 
@@ -1152,7 +1152,7 @@ def completeItemDialog(listingData: dict, itemData: dict) -> None:
     remainingQty = int(itemData["quantity"])
     activeItemsLeft = sum(1 for row in listingData["items"] if int(row["quantity"]) > 0)
 
-    st.markdown(f"**{itemData['item_name']}** — **{remainingQty:,}** remaining")
+    st.markdown(f"**{itemData['item_name']}** - **{remainingQty:,}** remaining")
     st.caption(
         f"Price Each: **{formatPriceText(itemData['price_each'], currCode)}** • "
         f"Price Lot: **{formatPriceText(itemData['price_lot'], currCode)}**"
@@ -1214,7 +1214,7 @@ def completeItemDialog(listingData: dict, itemData: dict) -> None:
 
     if activeItemsLeft == 1:
         st.caption(
-            "🔒 This is the last active item — confirming will auto-archive this listing as **COMPLETED**."
+            "🔒 This is the last active item; confirming will auto-archive this listing as **COMPLETED**."
         )
 
     st.divider()
@@ -1242,13 +1242,13 @@ def completeItemDialog(listingData: dict, itemData: dict) -> None:
                 return
 
             if resultInfo["archived"]:
-                st.toast("✅ All items completed — listing archived!")
+                st.toast("✅ All items completed; listing archived!")
             else:
                 st.toast(f"✅ Marked {itemData['item_name']} completed!")
             st.rerun()
 
 
-@st.dialog("Complete Entire Trade — Are you sure?", width="medium")
+@st.dialog("Complete Entire Trade - Are you sure?", width="medium")
 def completeListingDialog(listingData: dict) -> None:
     listingID = int(listingData["id"])
     currCode = listingData["currency"]
@@ -1270,7 +1270,7 @@ def completeListingDialog(listingData: dict) -> None:
         )
         with st.container(border=True):
             st.markdown(
-                f"**{itemRow['item_name']}** — **{remQty:,}** remaining • "
+                f"**{itemRow['item_name']}** - **{remQty:,}** remaining • "
                 f"Each: {formatPriceText(itemRow['price_each'], currCode)} • "
                 f"Lot: {formatPriceText(itemRow['price_lot'], currCode)}"
             )
@@ -1327,7 +1327,7 @@ def completeListingDialog(listingData: dict) -> None:
             st.rerun()
 
 
-@st.dialog("Cancel Trade — Are you sure?", width="medium")
+@st.dialog("Cancel Trade - Are you sure?", width="medium")
 def cancelListingDialog(listingData: dict) -> None:
     listingID = int(listingData["id"])
     hasSales = bool(listingData.get("has_sales"))
@@ -1336,7 +1336,7 @@ def cancelListingDialog(listingData: dict) -> None:
     if hasSales:
         st.warning(
             "This listing already has completed sales. Cancelling will archive it as "
-            "**PARTIALLY COMPLETE** — completed sales remain preserved in verified trade history, "
+            "**PARTIALLY COMPLETE**; completed sales remain preserved in verified trade history, "
             "and all remaining unsold quantities below will be removed.",
             icon="⚠️",
         )
@@ -1687,7 +1687,7 @@ def renderActiveListingsFeed(
                                     help=(
                                         "Record a partial sale (reduce quantity downward)"
                                         if activeQty > 1
-                                        else "Only 1 unit left — use Done to complete"
+                                        else "Only 1 unit left; use Done to complete"
                                     ),
                                     key=f"btnSplit_{listingID}_{itemID}",
                                 ):

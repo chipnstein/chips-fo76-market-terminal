@@ -69,6 +69,16 @@ atomicShopPage = st.Page(
     title="Atomic Shop",
     url_path="atomic-shop",
 )
+mapPage = st.Page(
+    "views/map_explorer.py",
+    title="Map",
+    url_path="map",
+)
+challengesPage = st.Page(
+    "views/challenges.py",
+    title="Challenges",
+    url_path="challenges",
+)
 aboutPage = st.Page(
     "views/about.py",
     title="About & Credits",
@@ -85,7 +95,7 @@ statusPage = st.Page(
     url_path="status",
 )
 
-navPages = [trading_page, stashPage, minervaPage, eventsPage, atomicShopPage]
+navPages = [trading_page, stashPage, minervaPage, eventsPage, atomicShopPage, challengesPage, mapPage]
 
 # Staff-only Moderation Console (Site Banner, Audit Log, and Admin-only Manage Moderators)
 if isModerator:
@@ -101,9 +111,10 @@ navSections: dict[str, list] = {
     "Info": [statusPage, aboutPage, disclaimerPage],
 }
 
-# Expose footer page refs cleanly so all pages get live footer links
+# Expose footer & cross-page deep-link page refs cleanly so all pages get instant SPA navigation
 st.session_state["footerCreditsPage"] = aboutPage
 st.session_state["footerDisclaimerPage"] = disclaimerPage
+st.session_state["mapExplorerPage"] = mapPage
 
 pg = st.navigation(
     navSections,
@@ -122,6 +133,8 @@ guidePageRegistry = {
     "minerva": minervaPage,
     "events": eventsPage,
     "atomic-shop": atomicShopPage,
+    "challenges": challengesPage,
+    "map": mapPage,
 }
 handlePendingQuickGuideNavigation(currentURLPath=pg.url_path, pageRegistry=guidePageRegistry)
 

@@ -389,6 +389,25 @@ iconTemplates: dict[str, str] = {
         'fill="none" stroke="{primarySoft}" stroke-width="1.85" stroke-linecap="round"/>'
         '<circle cx="12" cy="16.9" r="1.2" fill="{green}"/>'
     ),
+    # 26. Interactive Map - Folded Appalachia Vault-Tec Map with Spawn Target Pin
+    "map": (
+        '<polygon points="2.6,6.2 8.8,3.8 15.2,6.2 21.4,3.8 21.4,17.8 15.2,20.2 8.8,17.8 2.6,20.2" '
+        'fill="{surface}" stroke="{primary}" stroke-width="1.55" stroke-linejoin="round"/>'
+        '<polygon points="8.8,3.8 15.2,6.2 15.2,20.2 8.8,17.8" fill="{secondary}" fill-opacity="0.22"/>'
+        '<line x1="8.8" y1="3.8" x2="8.8" y2="17.8" stroke="{primary}" stroke-width="1.25" stroke-opacity="0.78"/>'
+        '<line x1="15.2" y1="6.2" x2="15.2" y2="20.2" stroke="{primary}" stroke-width="1.25" stroke-opacity="0.78"/>'
+        '<path d="M12 6.8a3.2 3.2 0 0 1 3.2 3.2c0 2.3-3.2 5.4-3.2 5.4S8.8 12.3 8.8 10A3.2 3.2 0 0 1 12 6.8Z" '
+        'fill="{green}" fill-opacity="0.28" stroke="{green}" stroke-width="1.45" stroke-linejoin="round"/>'
+        '<circle cx="12" cy="10" r="1.15" fill="{primarySoft}"/>'
+    ),
+    # 27. Daily & Weekly Challenges - Vault-Tec S.C.O.R.E. Star Crest
+    "challenges": (
+        '<circle cx="12" cy="12" r="9.2" fill="{surface}" stroke="{primary}" stroke-width="1.6"/>'
+        '<circle cx="12" cy="12" r="6.7" fill="{secondary}" fill-opacity="0.16" stroke="{secondary}" stroke-width="1.1" stroke-dasharray="2.2 1.8"/>'
+        '<polygon points="12,5.6 13.7,9.4 17.8,9.8 14.7,12.5 15.6,16.5 12,14.4 8.4,16.5 9.3,12.5 6.2,9.8 10.3,9.4" '
+        'fill="{primary}" fill-opacity="0.32" stroke="{primarySoft}" stroke-width="1.35" stroke-linejoin="round"/>'
+        '<circle cx="12" cy="11.6" r="1.2" fill="{green}"/>'
+    ),
 }
 
 

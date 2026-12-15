@@ -276,6 +276,8 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
     icoMinerva = buildIconDataURI("minerva", themeKey)
     icoEvents = buildIconDataURI("events", themeKey)
     icoShop = buildIconDataURI("shop", themeKey)
+    icoMap = buildIconDataURI("map", themeKey)
+    icoChallenges = buildIconDataURI("challenges", themeKey)
     icoModeration = buildIconDataURI("moderation", themeKey)
     icoVendor = buildIconDataURI("vendor", themeKey)
     icoStashBox = buildIconDataURI("stashBox", themeKey)
@@ -538,6 +540,169 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
         background: var(--m76-nav-hover-bg) !important;
     }}
 
+    /* Prevent desktop top-nav items from colliding with the fixed top-right Theme button */
+    @media (min-width: 769px) {{
+        header[data-testid="stHeader"] nav,
+        header[data-testid="stHeader"] [data-testid="stTopNavSection"] {{
+            flex-wrap: nowrap !important;
+            white-space: nowrap !important;
+        }}
+    }}
+
+    /* Medium desktop screens (769px-1380px): slightly tighter nav padding before overflow collapse */
+    @media (min-width: 769px) and (max-width: 1380px) {{
+        [data-testid="stLogo"] {{
+            height: 2.25rem !important;
+            max-width: 18.5rem !important;
+            margin-right: 0.55rem;
+        }}
+
+        header[data-testid="stHeader"] nav a,
+        header[data-testid="stHeader"] [data-testid="stTopNavLink"] {{
+            padding: 0.68rem 0.72rem !important;
+            font-size: 0.96rem !important;
+        }}
+
+        header[data-testid="stHeader"] [data-testid="stTopNavSection"] button {{
+            padding: 0.62rem 0.68rem !important;
+        }}
+    }}
+
+    /* React-safe desktop top-nav overflow hiding + themed More dropdown */
+    .t76-nav-overflow-hidden {{
+        display: none !important;
+    }}
+
+    #t76-nav-more-wrap {{
+        position: fixed;
+        z-index: 999994;
+        display: none;
+        align-items: center;
+    }}
+
+    .t76-nav-more-btn {{
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.42rem 0.82rem;
+        border-radius: 999px;
+        border: 1px solid var(--m76-border);
+        background: var(--m76-surface);
+        color: var(--m76-text);
+        font-family: inherit;
+        font-size: 0.94rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }}
+
+    .t76-nav-more-btn:hover,
+    .t76-nav-more-btn[aria-expanded="true"] {{
+        border-color: var(--m76-accent);
+        background: var(--m76-surface-hover);
+        color: var(--m76-accent);
+    }}
+
+    .t76-nav-more-menu {{
+        position: absolute;
+        top: calc(100% + 0.42rem);
+        right: 0;
+        min-width: 12.5rem;
+        padding: 0.4rem;
+        border-radius: 12px;
+        border: 1px solid var(--m76-border-hover);
+        background: linear-gradient(180deg, var(--m76-dialog-top) 0%, var(--m76-dialog-bottom) 100%);
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.56);
+        display: none;
+        flex-direction: column;
+        gap: 0.18rem;
+    }}
+
+    .t76-nav-more-menu.is-open {{
+        display: flex;
+    }}
+
+    .t76-nav-more-item {{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        width: 100%;
+        padding: 0.55rem 0.78rem;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--m76-text);
+        font-family: inherit;
+        font-size: 0.94rem;
+        font-weight: 500;
+        text-align: left;
+        cursor: pointer;
+        white-space: nowrap;
+    }}
+
+    .t76-nav-more-item:hover {{
+        background: var(--m76-nav-hover-bg);
+        color: var(--m76-accent);
+    }}
+
+    .t76-nav-more-item.is-active {{
+        background: var(--m76-accent-soft-bg);
+        color: var(--m76-accent);
+        font-weight: 700;
+    }}
+
+    /* Upgrade Streamlit's subtle '>>' sidebar drawer chevron into an unmistakable Vault-Tec Menu pill.
+       In Streamlit 1.67+, data-testid="stExpandSidebarButton" is on the <button> itself.
+       Placed outside media queries so it also applies cleanly on tablet/narrow-desktop drawers. */
+    header[data-testid="stHeader"] button[data-testid="stExpandSidebarButton"],
+    button[data-testid="stExpandSidebarButton"] {{
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 0.38rem !important;
+        width: auto !important;
+        min-width: 5.1rem !important;
+        height: 2.25rem !important;
+        padding: 0.28rem 0.78rem !important;
+        border-radius: 999px !important;
+        border: 1.5px solid var(--m76-accent) !important;
+        background: var(--m76-surface-alt) !important;
+        color: var(--m76-text) !important;
+        box-shadow: 0 0 12px var(--m76-accent-glow) !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+    }}
+
+    button[data-testid="stExpandSidebarButton"]:hover {{
+        background: var(--m76-surface-hover) !important;
+        border-color: var(--m76-accent-hover) !important;
+    }}
+
+    button[data-testid="stExpandSidebarButton"] > *,
+    button[data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"],
+    button[data-testid="stExpandSidebarButton"] svg {{
+        display: none !important;
+    }}
+
+    button[data-testid="stExpandSidebarButton"]::before {{
+        content: "☰";
+        color: var(--m76-accent);
+        font-size: 1.02rem;
+        font-weight: 700;
+        line-height: 1;
+    }}
+
+    button[data-testid="stExpandSidebarButton"]::after {{
+        content: "Menu";
+        color: var(--m76-text);
+        font-size: 0.86rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        line-height: 1;
+    }}
+
     /* Segmented controls (PC | PS | XB, Active | Archived): solid Vault-Tec Gold active pill */
     button[data-testid="stBaseButton-segmented_controlActive"] {{
         background-color: var(--m76-accent) !important;
@@ -620,11 +785,15 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
     header[data-testid="stHeader"] a[href$="/minerva"]::before,
     header[data-testid="stHeader"] a[href$="/events"]::before,
     header[data-testid="stHeader"] a[href$="/atomic-shop"]::before,
+    header[data-testid="stHeader"] a[href$="/map"]::before,
+    header[data-testid="stHeader"] a[href$="/challenges"]::before,
     [data-testid="stSidebar"] a[href$="/"]::before,
     [data-testid="stSidebar"] a[href$="/stash"]::before,
     [data-testid="stSidebar"] a[href$="/minerva"]::before,
     [data-testid="stSidebar"] a[href$="/events"]::before,
     [data-testid="stSidebar"] a[href$="/atomic-shop"]::before,
+    [data-testid="stSidebar"] a[href$="/map"]::before,
+    [data-testid="stSidebar"] a[href$="/challenges"]::before,
     a[href$="/listing"]::before,
     a[href$="/moderation"]::before,
     a[href$="/vendor-shop"]::before,
@@ -667,6 +836,16 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
     header[data-testid="stHeader"] a[href$="/atomic-shop"]::before,
     [data-testid="stSidebar"] a[href$="/atomic-shop"]::before {{
         background-image: {icoShop};
+    }}
+
+    header[data-testid="stHeader"] a[href$="/map"]::before,
+    [data-testid="stSidebar"] a[href$="/map"]::before {{
+        background-image: {icoMap};
+    }}
+
+    header[data-testid="stHeader"] a[href$="/challenges"]::before,
+    [data-testid="stSidebar"] a[href$="/challenges"]::before {{
+        background-image: {icoChallenges};
     }}
 
     a[href$="/moderation"]::before {{
@@ -1612,6 +1791,8 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
         header[data-testid="stHeader"] a[href$="/minerva"]::before,
         header[data-testid="stHeader"] a[href$="/events"]::before,
         header[data-testid="stHeader"] a[href$="/atomic-shop"]::before,
+        header[data-testid="stHeader"] a[href$="/map"]::before,
+        header[data-testid="stHeader"] a[href$="/challenges"]::before,
         a[href$="/listing"]::before,
         a[href$="/moderation"]::before,
         a[href$="/vendor-shop"]::before,
@@ -1818,8 +1999,30 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
         }}
 
         [data-testid="stLogo"] {{
-            height: 1.85rem !important;
-            max-width: min(15.8rem, calc(100vw - 6.5rem)) !important;
+            height: 1.48rem !important;
+            max-width: min(11.2rem, calc(100vw - 10.6rem)) !important;
+            margin-right: 0.35rem !important;
+        }}
+
+        header[data-testid="stHeader"] button[data-testid="stExpandSidebarButton"],
+        button[data-testid="stExpandSidebarButton"] {{
+            min-width: auto !important;
+            height: 2.05rem !important;
+            padding: 0.22rem 0.62rem !important;
+            gap: 0.3rem !important;
+            margin-right: 0.25rem !important;
+        }}
+
+        button[data-testid="stExpandSidebarButton"]::before {{
+            font-size: 0.94rem;
+        }}
+
+        button[data-testid="stExpandSidebarButton"]::after {{
+            font-size: 0.82rem;
+        }}
+
+        #t76-nav-more-wrap {{
+            display: none !important;
         }}
 
         /* Mobile uses the clean sidebar nav drawer button; hide desktop overlay on narrow viewports */

@@ -132,10 +132,22 @@ with st.container(border=True):
         timerLabel = "Leaves In" if minervaStatus["isActive"] else "Arrives In"
         st.metric(timerLabel, minervaStatus["countdownText"])
 
-    st.caption(
-        f"Sale window: **{formatSaleWindow(minervaStatus['startUTC'], minervaStatus['endUTC'])}** "
-        f"({minervaStatus['startUTC'].strftime('%H:%M UTC')} – {minervaStatus['endUTC'].strftime('%H:%M UTC')} / 12:00 PM ET)"
-    )
+    colWindowNote, colMapLink = st.columns([3.0, 1.3], vertical_alignment="center")
+    with colWindowNote:
+        st.caption(
+            f"Sale window: **{formatSaleWindow(minervaStatus['startUTC'], minervaStatus['endUTC'])}** "
+            f"({minervaStatus['startUTC'].strftime('%H:%M UTC')} – {minervaStatus['endUTC'].strftime('%H:%M UTC')} / 12:00 PM ET)"
+        )
+    with colMapLink:
+        mapExplorerPage = st.session_state.get("mapExplorerPage")
+        if mapExplorerPage is not None:
+            if st.button(
+                f"🗺️ View {minervaStatus['location']} on Map",
+                width="stretch",
+                key="btnMinervaViewOnMap",
+            ):
+                st.session_state["mapDeepLinkRequest"] = {"poi": minervaStatus["location"]}
+                st.switch_page(mapExplorerPage)
 
 # --- Upcoming Rotation Preview ---
 with st.expander("📅 Upcoming Minerva Schedule (Next 6 Visits)", expanded=False):

@@ -28,7 +28,10 @@ from utils.notifier import (
 
 watchdogStatePath = rootDir / "data" / "watchdog_state.json"
 seasonsCachePath = rootDir / "data" / "seasons_calendar.json"
+mapSpawnsDBPath = rootDir / "data" / "appalachia_spawns.db"
 marketDBPath = rootDir / "data" / "market_history.db"
+mappalachiaReleaseAPI = "https://api.github.com/repos/AHeroicLlama/Mappalachia/releases/latest"
+mapReleaseCheckIntervalHours = 12.0
 defaultServices = ("fo76-dashboard", "fo76-collector", "cloudflared")
 defaultHealthURL = "http://127.0.0.1:8501/_stcore/health"
 defaultMaxDiskPct = 85.0
@@ -391,6 +394,102 @@ def checkSeasonalThemeCoverage(
     }
 
 
+def checkMapSpawnsUpstreamUpdate(
+    prevState: dict,
+    nowUTC: datetime,
+    dbPath: Path = mapSpawnsDBPath,
+) -> tuple[tuple[str, str], dict | None, str | None]:
+    """
+    Checks GitHub Releases at most once every 12h to detect newer Mappalachia game-patch DBs
+    compared against local `data/appalachia_spawns.db`.
+    Informational only: never marks server health as failing.
+    Returns (reportRow, updateMetaOrNone, updatedCheckTimestampISO).
+    """
+    if not dbPath.exists():
+        return ("Map Spawns DB", "SKIP (appalachia_spawns.db not built yet)"), None, prevState.get("lastMapReleaseCheckAt")
+
+    try:
+        conn = sqlite3.connect(f"file:{dbPath.as_posix()}?mode=ro", uri=True)
+        row = conn.execute("SELECT value FROM meta WHERE key = 'release_tag' LIMIT 1").fetchone()
+        verRow = conn.execute("SELECT value FROM meta WHERE key = 'game_version' LIMIT 1").fetchone()
+        conn.close()
+        localTag = str(row[0]).strip() if row else ""
+        localGameVer = str(verRow[0]).strip() if verRow else "unknown"
+    except sqlite3.Error as err:
+        return ("Map Spawns DB", f"SKIP (unreadable DB: {err})"), None, prevState.get("lastMapReleaseCheckAt")
+
+    # Throttle GitHub Releases polling to once per 12h to stay well inside unauthenticated rate limits
+    lastCheckISO = prevState.get("lastMapReleaseCheckAt")
+    if lastCheckISO:
+        try:
+            lastCheckDT = datetime.fromisoformat(str(lastCheckISO))
+            if (nowUTC - lastCheckDT).total_seconds() < mapReleaseCheckIntervalHours * 3600:
+                return (
+                    "Map Spawns DB",
+                    f"OK (local {localTag or 'unknown'}, Game {localGameVer}; upstream check throttled)",
+                ), None, lastCheckISO
+        except ValueError:
+            pass
+
+    try:
+        resp = requests.get(
+            mappalachiaReleaseAPI,
+            headers={"User-Agent": "Terminal76-Watchdog/1.0 (+https://terminal76.trade)"},
+            timeout=10,
+        )
+        if resp.status_code != 200:
+            return (
+                "Map Spawns DB",
+                f"OK (local {localTag or 'unknown'}; GitHub HTTP {resp.status_code})",
+            ), None, nowUTC.isoformat()
+        relPayload = resp.json()
+    except (requests.RequestException, ValueError):
+        return (
+            "Map Spawns DB",
+            f"OK (local {localTag or 'unknown'}; upstream check skipped)",
+        ), None, nowUTC.isoformat()
+
+    upstreamTag = str(relPayload.get("tag_name") or "").strip()
+    releaseURL = str(
+        relPayload.get("html_url") or "https://github.com/AHeroicLlama/Mappalachia/releases/latest"
+    ).strip()
+    releaseName = str(relPayload.get("name") or upstreamTag).strip()
+
+    if not upstreamTag or upstreamTag == localTag:
+        return (
+            "Map Spawns DB",
+            f"OK (up to date: {localTag or upstreamTag}, Game {localGameVer})",
+        ), None, nowUTC.isoformat()
+
+    return (
+        "Map Spawns DB",
+        f"INFO (Upstream Mappalachia {upstreamTag} available; local is {localTag or 'unknown'})",
+    ), {
+        "localTag": localTag or "unknown",
+        "localGameVer": localGameVer,
+        "upstreamTag": upstreamTag,
+        "releaseName": releaseName,
+        "releaseURL": releaseURL,
+    }, nowUTC.isoformat()
+
+
+def formatMapUpdateHeadsUpBody(mapUpdateMeta: dict, nowUTC: datetime) -> str:
+    lines = [
+        "A newer Mappalachia game-update database release was detected on GitHub:",
+        "",
+        f"Upstream Release: {mapUpdateMeta['releaseName']} ({mapUpdateMeta['upstreamTag']})",
+        f"Local Curated DB: {mapUpdateMeta['localTag']} (Game {mapUpdateMeta['localGameVer']})",
+        f"Release Notes: {mapUpdateMeta['releaseURL']}",
+        f"Detected: {nowUTC.strftime('%Y-%m-%d %H:%M:%S UTC')}",
+        "",
+        "To refresh Terminal76.trade's curated spawn database on the Pi, run:",
+        "  /opt/market76/.venv/bin/python /opt/market76/collectors/sync_map_spawns.py",
+        "",
+        "- Terminal76.trade Watchdog",
+    ]
+    return "\n".join(lines)
+
+
 def sendAlertEmail(subjectText: str, bodyText: str) -> None:
     """Backward-compatible SMTP email helper delegated to utils.notifier."""
     sendEmailMessage(subjectText, bodyText)
@@ -479,9 +578,12 @@ def main() -> int:
     args = parser.parse_args()
 
     nowUTC = datetime.now(timezone.utc)
+    prevState = loadWatchdogState()
     reportRows, activeAlerts = runAllHealthChecks()
     seasonRow, missingSeasonMeta = checkSeasonalThemeCoverage()
     reportRows.append(seasonRow)
+    mapRow, mapUpdateMeta, updatedMapCheckISO = checkMapSpawnsUpstreamUpdate(prevState, nowUTC)
+    reportRows.append(mapRow)
 
     configuredChannels = getConfiguredChannels()
     channelSummary = ", ".join(configuredChannels) if configuredChannels else "none"
@@ -518,7 +620,6 @@ def main() -> int:
         return 0
 
     reminderHours = _getEnvFloat("WATCHDOG_REMINDER_HOURS", defaultReminderHours)
-    prevState = loadWatchdogState()
     eventType, _ = shouldSendAlertEmail(prevState, activeAlerts, nowUTC, reminderHours=reminderHours)
 
     newState = {
@@ -526,6 +627,8 @@ def main() -> int:
         "lastAlertSentAt": prevState.get("lastAlertSentAt"),
         "lastCheckedAt": nowUTC.isoformat(),
         "notifiedSeasonNumber": prevState.get("notifiedSeasonNumber"),
+        "lastMapReleaseCheckAt": updatedMapCheckISO,
+        "notifiedMapReleaseTag": prevState.get("notifiedMapReleaseTag"),
     }
 
     if eventType == "ALERT":
@@ -559,6 +662,17 @@ def main() -> int:
             seasonBody = formatSeasonHeadsUpBody(missingSeasonMeta, nowUTC)
             dispatchNotification(seasonSubject, seasonBody)
             newState["notifiedSeasonNumber"] = newSeasonNum
+
+    # One-time informational heads-up when a newer Mappalachia game-patch DB drops
+    if mapUpdateMeta is not None:
+        newMapTag = mapUpdateMeta["upstreamTag"]
+        if prevState.get("notifiedMapReleaseTag") != newMapTag:
+            mapSubject = (
+                f"🗺️ [MAP UPDATE] Mappalachia {newMapTag} available - refresh appalachia_spawns.db"
+            )
+            mapBody = formatMapUpdateHeadsUpBody(mapUpdateMeta, nowUTC)
+            dispatchNotification(mapSubject, mapBody)
+            newState["notifiedMapReleaseTag"] = newMapTag
 
     saveWatchdogState(newState)
 

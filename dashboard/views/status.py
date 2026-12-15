@@ -9,6 +9,7 @@ import streamlit as st
 
 from dashboard.icons import renderPageHeading
 from dashboard.theme import buildPillHTML
+from database.map_spawns_db import MapSpawnsDB
 from utils.maintenance import (
     bethesdaStatusURL,
     bethesdaSupportURL,
@@ -161,6 +162,56 @@ def _collectFeedHealthCards(nowUTC: datetime) -> list[dict]:
         )
     else:
         cards.append({"name": "Minerva Emporium Catalog", "variant": "partial", "badge": "UNCACHED", "detail": "Awaiting catalog sync."})
+
+    challengesData, challengesDT = _readJSONTimestamp(dataDir / "challenges.json", "fetched_at")
+    if challengesData:
+        dailyCount = len(challengesData.get("daily") or [])
+        weeklyCount = len(challengesData.get("weekly") or [])
+        dailyStat = str(challengesData.get("daily_status") or "PENDING_UPDATE").upper()
+        nextResetRaw = challengesData.get("daily_next_reset_utc")
+        isPastReset = False
+        if nextResetRaw:
+            try:
+                nextResetDT = datetime.fromisoformat(str(nextResetRaw).replace("Z", "+00:00"))
+                if nextResetDT.tzinfo is None:
+                    nextResetDT = nextResetDT.replace(tzinfo=timezone.utc)
+                isPastReset = nowUTC >= nextResetDT.astimezone(timezone.utc)
+            except ValueError:
+                pass
+        isAwaiting = (dailyStat != "CURRENT") or isPastReset or dailyCount == 0
+        srcLabel = str(challengesData.get("daily_source_name") or "").strip()
+        srcTag = f" via {srcLabel}" if srcLabel else ""
+        cards.append(
+            {
+                "name": "Daily & Weekly Challenges",
+                "variant": "partial" if isAwaiting else "completed",
+                "badge": "UPDATING" if isAwaiting else "OPERATIONAL",
+                "detail": (
+                    f"Reset passed; awaiting new daily list • {weeklyCount} weekly cached."
+                    if isAwaiting
+                    else f"{dailyCount} daily & {weeklyCount} weekly{srcTag} • Synced {_formatAgeText(challengesDT, nowUTC)}."
+                ),
+            }
+        )
+    else:
+        cards.append({"name": "Daily & Weekly Challenges", "variant": "partial", "badge": "UNCACHED", "detail": "Awaiting next sync."})
+
+    mapDB = MapSpawnsDB()
+    if mapDB.isAvailable():
+        mapMeta = mapDB.getMetadata()
+        cards.append(
+            {
+                "name": "Appalachia Map & Spawn DB",
+                "variant": "completed",
+                "badge": "OPERATIONAL",
+                "detail": (
+                    f"Game {mapMeta.get('game_version', 'N/A')} ({mapMeta.get('release_tag', 'N/A')}) • "
+                    f"{mapMeta.get('entity_count', '0')} spawn groups & {mapMeta.get('location_count', '0')} POIs."
+                ),
+            }
+        )
+    else:
+        cards.append({"name": "Appalachia Map & Spawn DB", "variant": "partial", "badge": "UNCACHED", "detail": "Run sync_map_spawns.py to build."})
 
     return cards
 

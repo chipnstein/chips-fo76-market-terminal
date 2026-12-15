@@ -34,15 +34,17 @@ with row1Left:
         st.markdown("#### Weekly Nuke Codes & Community Guides")
         st.markdown(
             "- **[NukaCrypt](https://nukacrypt.com/)** - Primary source for weekly Alpha, Bravo, and Charlie silo launch codes.\n"
-            "- **[Nuka Knights](https://nukaknights.com/fallout-76-nuke-codes)** - Community Fallout 76 news, Atomic Shop galleries, and synced schedules."
+            "- **[Nuka Knights](https://nukaknights.com/fallout-76-nuke-codes)** - Community Fallout 76 news, Atomic Shop galleries, and synced schedules.\n"
+            "- **[snooptodd (Lemmy](https://lemmy.world/u/snooptodd) & [r/fo76)](https://www.reddit.com/r/fo76/)** - Daily & Weekly S.C.O.R.E. Challenges and Daily Ops updates."
         )
 with row1Right:
     with st.container(border=True, height="stretch"):
         st.markdown("#### Item Catalog, Minerva, Events & Atomic Shop")
         st.markdown(
             "- **[Fallout Wiki (fallout.wiki)](https://fallout.wiki/)** - Item catalog names, tradeable flags, direct wiki links, "
-            "and Minerva's Emporium plan lists. Extracted wiki data is used under **[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)** "
+            "Minerva's Emporium plan lists, and the Burning Springs Appalachia map artwork. Extracted wiki data and map artwork are used under **[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)** "
             "(Share-Alike applies to adapted wiki content).\n"
+            "- **[Mappalachia (AHeroicLlama)](https://github.com/AHeroicLlama/Mappalachia)** - Open-source Fallout 76 datamining reference providing the curated worldspace spawn coordinates and POI positions powering the Appalachia Map.\n"
             "- **[FWDekker / fo76-dumps](https://github.com/FWDekker/fo76-dumps)** - Automated Fallout 76 game-file data dumps complementing missing newer items, legendary mods, and plans in the Stash & OCR catalog.\n"
             "- **[Bethesda Fallout 76 News & Seasons](https://fallout.bethesda.net/en-EU/games/fallout-76/seasons)** - Official Season overview, "
             "Community Event calendar, and Monthly Atomic Shop schedules *(Fallout 76 trademarks & game content © ZeniMax Media Inc. / Bethesda Softworks LLC)*."
@@ -60,7 +62,7 @@ with row2Right:
     with st.container(border=True, height="stretch"):
         st.markdown("#### Open-Source Libraries & Quick Links")
         st.markdown(
-            "- **Core Stack:** Built with **[Streamlit](https://streamlit.io/)** (Apache 2.0), **[Tesseract OCR](https://github.com/tesseract-ocr/tesseract)** (Apache 2.0), "
+            "- **Core Stack:** Built with **[Streamlit](https://streamlit.io/)** (Apache 2.0), **[Leaflet](https://leafletjs.com/)** (BSD-2-Clause), **[Tesseract OCR](https://github.com/tesseract-ocr/tesseract)** (Apache 2.0), "
             "**[RapidFuzz](https://github.com/rapidfuzz/RapidFuzz)** (MIT), and **[Pillow](https://python-pillow.org/)**.\n"
             "- **Source Code:** [GitHub - chips-fo76-market-terminal](https://github.com/chipnstein/chips-fo76-market-terminal)\n"
             "- **Report a Bug / Suggestions:** [Open a GitHub Issue](https://github.com/chipnstein/chips-fo76-market-terminal/issues)\n"

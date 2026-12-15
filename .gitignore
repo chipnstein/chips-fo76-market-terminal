@@ -233,7 +233,11 @@ data/game_catalog_supplement.json
 data/maintenance.json
 data/update_state.json
 data/watchdog_state.json
+data/challenges.json
 data/itemsmod.ini
+data/map_assets/
+static/map_assets/
+dashboard/static/map_assets/
 
 # Browser Scraper Profiles
 reddit_profile/

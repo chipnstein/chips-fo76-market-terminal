@@ -230,12 +230,209 @@ def themePickerDialog() -> None:
     )
 
 
+desktopNavOverflowJS = r"""
+export default function(component) {
+    // React-safe desktop top-nav overflow handler: hides overflowing <a> tabs via CSS class
+    // (never reparenting React DOM nodes) and mirrors them inside a themed "More" dropdown.
+    if (window.__t76NavOverflowCleanup) {
+        try { window.__t76NavOverflowCleanup(); } catch (_e) {}
+    }
+
+    const wrapID = "t76-nav-more-wrap";
+    let wrapEl = document.getElementById(wrapID);
+    if (!wrapEl) {
+        wrapEl = document.createElement("div");
+        wrapEl.id = wrapID;
+        wrapEl.innerHTML = `
+            <button type="button" class="t76-nav-more-btn" aria-haspopup="true" aria-expanded="false">
+                <span>More</span><span aria-hidden="true">▾</span>
+            </button>
+            <div class="t76-nav-more-menu" role="menu"></div>
+        `;
+        document.body.appendChild(wrapEl);
+    }
+
+    const moreBtn = wrapEl.querySelector(".t76-nav-more-btn");
+    const moreMenu = wrapEl.querySelector(".t76-nav-more-menu");
+
+    const closeMenu = () => {
+        moreMenu.classList.remove("is-open");
+        moreBtn.setAttribute("aria-expanded", "false");
+    };
+
+    const onBtnClick = (ev) => {
+        ev.stopPropagation();
+        const isOpen = moreMenu.classList.toggle("is-open");
+        moreBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    };
+
+    const onDocClick = (ev) => {
+        if (!wrapEl.contains(ev.target)) {
+            closeMenu();
+        }
+    };
+
+    const onKeyDown = (ev) => {
+        if (ev.key === "Escape") {
+            closeMenu();
+        }
+    };
+
+    moreBtn.addEventListener("click", onBtnClick);
+    document.addEventListener("click", onDocClick);
+    document.addEventListener("keydown", onKeyDown);
+
+    const getNavLinks = (headerEl) => {
+        const rawLinks = Array.from(
+            headerEl.querySelectorAll('nav a, a[data-testid="stTopNavLink"]')
+        );
+        const seen = new Set();
+        return rawLinks.filter((el) => {
+            if (seen.has(el)) return false;
+            seen.add(el);
+            const hrefVal = el.getAttribute("href") || "";
+            if (hrefVal.endsWith("/listing")) return false;
+            // Exclude links inside dropdown popovers
+            if (el.closest('[role="menu"], [data-baseweb="popover"]')) return false;
+            return true;
+        });
+    };
+
+    const recalcOverflow = () => {
+        const headerEl = document.querySelector('header[data-testid="stHeader"]');
+        if (!headerEl) return;
+        const navLinks = getNavLinks(headerEl);
+
+        // Always unhide first so true widths can be measured accurately
+        navLinks.forEach((a) => a.classList.remove("t76-nav-overflow-hidden"));
+
+        if (window.innerWidth <= 768 || navLinks.length === 0) {
+            wrapEl.style.display = "none";
+            closeMenu();
+            return;
+        }
+
+        const headerRect = headerEl.getBoundingClientRect();
+        const themeBtn = document.querySelector(".st-key-btnTopNavTheme");
+        const themeRect = themeBtn ? themeBtn.getBoundingClientRect() : null;
+        const rightLimit = themeRect && themeRect.width > 0
+            ? themeRect.left - 14
+            : headerRect.right - 160;
+
+        // Also account for Streamlit's "Info" dropdown button width if present
+        const sectionBtns = Array.from(
+            headerEl.querySelectorAll('[data-testid="stTopNavSection"] button')
+        ).filter((b) => b.offsetParent !== null);
+        let maxRight = 0;
+        navLinks.forEach((a) => {
+            const r = a.getBoundingClientRect();
+            if (r.right > maxRight) maxRight = r.right;
+        });
+        sectionBtns.forEach((b) => {
+            const r = b.getBoundingClientRect();
+            if (r.right > maxRight) maxRight = r.right;
+        });
+
+        if (maxRight <= rightLimit) {
+            wrapEl.style.display = "none";
+            closeMenu();
+            return;
+        }
+
+        // Collapse trailing nav links that push past the reserved More + Info budget
+        let sectionExtraWidth = 0;
+        sectionBtns.forEach((b) => {
+            sectionExtraWidth += b.getBoundingClientRect().width + 8;
+        });
+        const moreReservePx = 104;
+        const allowedLinkRight = rightLimit - moreReservePx - sectionExtraWidth;
+
+        const overflowed = [];
+        for (let i = navLinks.length - 1; i >= 1; i -= 1) {
+            const linkEl = navLinks[i];
+            const rect = linkEl.getBoundingClientRect();
+            if (rect.right > allowedLinkRight) {
+                linkEl.classList.add("t76-nav-overflow-hidden");
+                overflowed.unshift(linkEl);
+            }
+        }
+
+        if (overflowed.length === 0) {
+            wrapEl.style.display = "none";
+            closeMenu();
+            return;
+        }
+
+        // Position More pill neatly left of the fixed Theme button
+        const anchorTop = themeRect && themeRect.height > 0
+            ? Math.round(themeRect.top + (themeRect.height - 34) / 2)
+            : Math.round(headerRect.top + (headerRect.height - 34) / 2);
+        const anchorRight = themeRect && themeRect.width > 0
+            ? Math.round(window.innerWidth - themeRect.left + 10)
+            : 165;
+
+        wrapEl.style.top = `${Math.max(8, anchorTop)}px`;
+        wrapEl.style.right = `${Math.max(12, anchorRight)}px`;
+        wrapEl.style.display = "inline-flex";
+
+        const hasActiveChild = overflowed.some(
+            (a) => a.getAttribute("aria-current") === "page"
+        );
+        moreBtn.style.borderColor = hasActiveChild ? "var(--m76-accent)" : "";
+
+        moreMenu.innerHTML = "";
+        overflowed.forEach((linkEl) => {
+            const itemBtn = document.createElement("button");
+            itemBtn.type = "button";
+            itemBtn.className = "t76-nav-more-item";
+            if (linkEl.getAttribute("aria-current") === "page") {
+                itemBtn.classList.add("is-active");
+            }
+            const labelTxt = (linkEl.textContent || "").trim() || "Page";
+            itemBtn.textContent = labelTxt;
+            itemBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                closeMenu();
+                linkEl.click();
+            });
+            moreMenu.appendChild(itemBtn);
+        });
+    };
+
+    const ro = new ResizeObserver(() => requestAnimationFrame(recalcOverflow));
+    const headerNode = document.querySelector('header[data-testid="stHeader"]');
+    if (headerNode) ro.observe(headerNode);
+    window.addEventListener("resize", recalcOverflow, { passive: true });
+    requestAnimationFrame(recalcOverflow);
+    const t1 = window.setTimeout(recalcOverflow, 220);
+    const t2 = window.setTimeout(recalcOverflow, 700);
+
+    window.__t76NavOverflowCleanup = () => {
+        window.clearTimeout(t1);
+        window.clearTimeout(t2);
+        ro.disconnect();
+        window.removeEventListener("resize", recalcOverflow);
+        moreBtn.removeEventListener("click", onBtnClick);
+        document.removeEventListener("click", onDocClick);
+        document.removeEventListener("keydown", onKeyDown);
+    };
+}
+"""
+
+desktopNavOverflowComponent = st.components.v2.component(
+    "terminal76_nav_overflow",
+    js=desktopNavOverflowJS,
+    isolate_styles=False,
+)
+
+
 def renderTopNavThemeButton() -> None:
     """
     Renders the Theme Switcher button cleanly per form factor:
-    - Desktop: fixed pill in the top-right of the frosted navbar (left of ⋮).
+    - Desktop: fixed pill in the top-right of the frosted navbar (left of ⋮) +
+      lightweight ResizeObserver nav-overflow collapse helper.
     - Mobile: placed inside the pull-out navigation drawer (st.sidebar) so the narrow
-      mobile header stays 100% clear with zero overlap on the logo or >> menu arrows.
+      mobile header stays 100% clear with zero overlap on the logo or Menu pill.
     """
     if isMobileRequest():
         with st.sidebar:
@@ -254,6 +451,7 @@ def renderTopNavThemeButton() -> None:
             key="btnTopNavTheme",
         ):
             themePickerDialog()
+        desktopNavOverflowComponent(key="t76DesktopNavOverflowBridge")
 
 
 def renderCookieNoticeIfNeeded(currentUser: dict | None = None) -> None:

@@ -33,34 +33,44 @@ const bypassCookieMaxAge = 21600; // 6 hours
 
 // Route-aware OpenGraph / Discord embed metadata (injected via Cloudflare HTMLRewriter)
 const defaultSocialMeta = {
-  title: "Terminal76.trade — Fallout 76 Market Terminal & Stash Tracker",
+  title: "Terminal76.trade - Fallout 76 Market Terminal & Stash Tracker",
   description:
     "Free, ad-free Fallout 76 companion for PC, PlayStation & Xbox: live 90-day market analytics, private My Stash & Trade Tracker (PC mod & Screenshot OCR + 1-click WTS export), Nuke Codes, Minerva, Events & Atomic Shop. No login required.",
 };
 
 const routeSocialMetaMap = {
   "/stash": {
-    title: "My Stash & Trade Tracker — Terminal76.trade",
+    title: "My Stash & Trade Tracker - Terminal76.trade",
     description:
       "Track your private Fallout 76 inventory across 3 accounts & 5 characters per platform. Import via PC mod export or Screenshot OCR (Beta), set Leaders/Caps asking prices, and generate 1-click Discord/Reddit WTS lists.",
   },
   "/minerva": {
-    title: "Minerva's Emporium Tracker — Terminal76.trade",
+    title: "Minerva's Emporium Tracker - Terminal76.trade",
     description:
       "Search every Fallout 76 Minerva plan, check Gold Bullion prices, and see the exact next sale dates and locations across her 24-list rotation.",
   },
   "/events": {
-    title: "Fallout 76 Seasons & Community Events — Terminal76.trade",
+    title: "Fallout 76 Seasons & Community Events - Terminal76.trade",
     description:
       "Track the live Fallout 76 Season, active & upcoming Double XP / Scrip / Seasonal events with countdowns, and download .ics calendar reminders.",
   },
   "/atomic-shop": {
-    title: "Fallout 76 Atomic Shop Deals & Schedule — Terminal76.trade",
+    title: "Fallout 76 Atomic Shop Deals & Schedule - Terminal76.trade",
     description:
       "Browse active Atomic Shop discounts, daily deals, featured bundles, and weekly schedules with countdowns.",
   },
+  "/challenges": {
+    title: "Daily & Weekly Challenges & Spawn Map - Terminal76.trade",
+    description:
+      "Track today's Fallout 76 Daily & Weekly S.C.O.R.E. Challenges with smart target detection, auto-resetting checklists, and an interactive Appalachia spawn map.",
+  },
+  "/map": {
+    title: "Appalachia Interactive Spawn Map - Terminal76.trade",
+    description:
+      "Search curated Fallout 76 enemy spawns, collectibles, challenge items, scrap spots, flora, and named locations on an interactive Burning Springs map.",
+  },
   "/status": {
-    title: "Server & Feed Status — Terminal76.trade",
+    title: "Server & Feed Status - Terminal76.trade",
     description:
       "Live Terminal76.trade data feed health, Fallout 76 maintenance notices, and quick links to official Bethesda Server Status.",
   },
@@ -183,7 +193,7 @@ function buildFallbackHTML({ mode, title, message, etaText, retrySeconds }) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>${safeTitle} — Terminal76.trade</title>
+  <title>${safeTitle} - Terminal76.trade</title>
   <style>
     :root {
       --bg: #0d141c;
@@ -505,7 +515,7 @@ export default {
         title: String(env?.MAINTENANCE_TITLE || "").trim() || "Scheduled Maintenance in Progress",
         message:
           String(env?.MAINTENANCE_MESSAGE || "").trim() ||
-          "Terminal76.trade is temporarily offline for planned updates or host maintenance. All trade history and listings are safe—we'll be right back online shortly!",
+          "Terminal76.trade is temporarily offline for planned updates or host maintenance. All trade history and listings are safe; we'll be right back online shortly!",
         etaText: String(env?.MAINTENANCE_ETA || "").trim(),
         retrySeconds: 0,
       });
@@ -524,7 +534,7 @@ export default {
           mode: "down",
           title: "Vault-Tec Terminal Temporarily Offline",
           message:
-            "We couldn't reach the Terminal76.trade server right now—it may be restarting or experiencing a brief hiccup. This page will automatically retry your connection.",
+            "We couldn't reach the Terminal76.trade server right now; it may be restarting or experiencing a brief hiccup. This page will automatically retry your connection.",
           etaText: "",
           retrySeconds: 30,
         });
@@ -544,7 +554,7 @@ export default {
         mode: "down",
         title: "Vault-Tec Terminal Temporarily Offline",
         message:
-          "We couldn't reach the Terminal76.trade server right now—it may be restarting or experiencing a brief hiccup. This page will automatically retry your connection.",
+          "We couldn't reach the Terminal76.trade server right now; it may be restarting or experiencing a brief hiccup. This page will automatically retry your connection.",
         etaText: "",
         retrySeconds: 30,
       });

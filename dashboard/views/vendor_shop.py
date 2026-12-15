@@ -38,7 +38,7 @@ if liveUser:
 
 # Strict Admin-only gate: hidden prototype not accessible to non-Admin users or regular Approvers
 if not isAdminUser(liveUser):
-    st.error("Access denied — Admin privileges are required to view this page.")
+    st.error("Access denied: Admin privileges are required to view this page.")
     st.stop()
 
 ownerID = str(liveUser["discord_id"])
@@ -68,7 +68,7 @@ def _formatStarsPill(starCount: int) -> str:
 
 def _formatPriceDisplay(priceVal: float | None, currCode: str) -> str:
     if priceVal is None:
-        return "—"
+        return "N/A"
     roundedVal = round(float(priceVal), 2)
     if roundedVal.is_integer():
         return f"{int(roundedVal):,} {currCode}"
@@ -126,12 +126,12 @@ def _buildPublicTradeMarkdown(shopItems: list[dict]) -> str:
         if row.get("price_lot") is not None:
             priceParts.append(f"{_formatPriceDisplay(row['price_lot'], row['currency'])} lot")
         priceText = " / ".join(priceParts) if priceParts else row["currency"]
-        lineStr = f"- {int(row['listed_qty']):,}x {starsPrefix}{row['display_name']} — {priceText}"
+        lineStr = f"- {int(row['listed_qty']):,}x {starsPrefix}{row['display_name']} - {priceText}"
         if row.get("notes"):
             lineStr += f" ({row['notes']})"
         grouped.setdefault(row["item_type"], []).append(lineStr)
 
-    outLines = ["**WTS — Personal Vendor Shop**", ""]
+    outLines = ["**WTS - Personal Vendor Shop**", ""]
     for itemType in sorted(grouped.keys()):
         outLines.append(f"**{itemType}**")
         outLines.extend(grouped[itemType])
@@ -264,7 +264,7 @@ def batchAddToShopDialog(selectedRows: list[dict], defaultPlatform: str) -> None
             {
                 "Item": rDict["Item"],
                 "Quantity": rDict["Quantity"],
-                "90d Median": _formatPriceDisplay(medVal, currCode) if medVal is not None else "—",
+                "90d Median": _formatPriceDisplay(medVal, currCode) if medVal is not None else "N/A",
                 "Price Each": rDict["Price Each"],
                 "Price Lot": rDict["Price Lot"],
             }
@@ -272,7 +272,7 @@ def batchAddToShopDialog(selectedRows: list[dict], defaultPlatform: str) -> None
 
     st.markdown(
         f"**Selected Items ({len(displayRows)})** "
-        f"*(Prices in **{currCode}** — leave Price Each / Price Lot blank if not set)*"
+        f"*(Prices in **{currCode}**; leave Price Each / Price Lot blank if not set)*"
     )
     tableVer = int(st.session_state.get(verStateKey, 0))
     editedDF = st.data_editor(
@@ -616,7 +616,7 @@ def addManualItemDialog(existingChars: list[str], platformCode: str) -> None:
 renderPageHeading(
     "vendor",
     "Vendor Shop (Admin Prototype)",
-    "Private personal storefront & Invent-O-Matic-Stash inventory sync — completely isolated from public Listings & Trading.",
+    "Private personal storefront & Invent-O-Matic-Stash inventory sync, completely isolated from public Listings & Trading.",
 )
 
 adminBadgeHTML = (
@@ -725,7 +725,7 @@ if activeSection.startswith("My Vendor Shop"):
             mulePill = buildPillHTML(f"Mule: {sRow['character_name']}", "currency")
 
             eachStr = _formatPriceDisplay(sRow.get("price_each"), sRow["currency"])
-            lotStr = _formatPriceDisplay(sRow.get("price_lot"), sRow["currency"]) if sRow.get("price_lot") is not None else "—"
+            lotStr = _formatPriceDisplay(sRow.get("price_lot"), sRow["currency"]) if sRow.get("price_lot") is not None else "N/A"
             notesHTML = (
                 f"<div style='opacity:0.76; font-size:0.84rem; margin-top:0.2rem;'>Note: {escape(sRow['notes'])}</div>"
                 if sRow.get("notes")
@@ -775,7 +775,7 @@ if activeSection.startswith("My Vendor Shop"):
                             st.toast(f"Removed {sRow['display_name']} from shop.")
                             st.rerun()
 
-        with st.expander("📋 Export Public Trade List (Markdown — Character/Mule Names Stripped)", expanded=False):
+        with st.expander("📋 Export Public Trade List (Markdown, Character/Mule Names Stripped)", expanded=False):
             exportMD = _buildPublicTradeMarkdown(filteredShop)
             if exportMD:
                 st.code(exportMD, language="markdown")
