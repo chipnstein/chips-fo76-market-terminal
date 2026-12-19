@@ -298,120 +298,206 @@ export default function(component) {
         });
     };
 
-    const recalcOverflow = () => {
+    let isRecalculating = false;
+    let rafHandle = 0;
+    let lastMenuSig = "";
+    let lastLayoutKey = "";
+
+    const computeNavStateKey = (headerEl) => {
+        const themeBtn = document.querySelector(".st-key-btnTopNavTheme");
+        const themeLeft = themeBtn ? Math.round(themeBtn.getBoundingClientRect().left) : -1;
+        const navLinks = getNavLinks(headerEl);
+        const activeSig = navLinks
+            .map((a) => `${a.getAttribute("href") || ""}:${a.getAttribute("aria-current") || ""}:${a.getAttribute("data-t76-overflow") || ""}`)
+            .join("|");
+        return `${window.innerWidth}|${Math.round(headerEl.getBoundingClientRect().width)}|${themeLeft}|${activeSig}`;
+    };
+
+    const recalcOverflow = (forceRecalc = false) => {
+        if (isRecalculating) return;
         const headerEl = document.querySelector('header[data-testid="stHeader"]');
         if (!headerEl) return;
-        const navLinks = getNavLinks(headerEl);
 
-        // Always unhide first so true widths can be measured accurately
-        navLinks.forEach((a) => a.classList.remove("t76-nav-overflow-hidden"));
-
-        if (window.innerWidth <= 768 || navLinks.length === 0) {
-            wrapEl.style.display = "none";
-            closeMenu();
+        const currentKey = computeNavStateKey(headerEl);
+        if (!forceRecalc && currentKey === lastLayoutKey) {
             return;
         }
 
-        const headerRect = headerEl.getBoundingClientRect();
-        const themeBtn = document.querySelector(".st-key-btnTopNavTheme");
-        const themeRect = themeBtn ? themeBtn.getBoundingClientRect() : null;
-        const rightLimit = themeRect && themeRect.width > 0
-            ? themeRect.left - 14
-            : headerRect.right - 160;
+        isRecalculating = true;
+        mo.disconnect();
+        try {
+            const navLinks = getNavLinks(headerEl);
 
-        // Also account for Streamlit's "Info" dropdown button width if present
-        const sectionBtns = Array.from(
-            headerEl.querySelectorAll('[data-testid="stTopNavSection"] button')
-        ).filter((b) => b.offsetParent !== null);
-        let maxRight = 0;
-        navLinks.forEach((a) => {
-            const r = a.getBoundingClientRect();
-            if (r.right > maxRight) maxRight = r.right;
-        });
-        sectionBtns.forEach((b) => {
-            const r = b.getBoundingClientRect();
-            if (r.right > maxRight) maxRight = r.right;
-        });
-
-        if (maxRight <= rightLimit) {
-            wrapEl.style.display = "none";
-            closeMenu();
-            return;
-        }
-
-        // Collapse trailing nav links that push past the reserved More + Info budget
-        let sectionExtraWidth = 0;
-        sectionBtns.forEach((b) => {
-            sectionExtraWidth += b.getBoundingClientRect().width + 8;
-        });
-        const moreReservePx = 104;
-        const allowedLinkRight = rightLimit - moreReservePx - sectionExtraWidth;
-
-        const overflowed = [];
-        for (let i = navLinks.length - 1; i >= 1; i -= 1) {
-            const linkEl = navLinks[i];
-            const rect = linkEl.getBoundingClientRect();
-            if (rect.right > allowedLinkRight) {
-                linkEl.classList.add("t76-nav-overflow-hidden");
-                overflowed.unshift(linkEl);
-            }
-        }
-
-        if (overflowed.length === 0) {
-            wrapEl.style.display = "none";
-            closeMenu();
-            return;
-        }
-
-        // Position More pill neatly left of the fixed Theme button
-        const anchorTop = themeRect && themeRect.height > 0
-            ? Math.round(themeRect.top + (themeRect.height - 34) / 2)
-            : Math.round(headerRect.top + (headerRect.height - 34) / 2);
-        const anchorRight = themeRect && themeRect.width > 0
-            ? Math.round(window.innerWidth - themeRect.left + 10)
-            : 165;
-
-        wrapEl.style.top = `${Math.max(8, anchorTop)}px`;
-        wrapEl.style.right = `${Math.max(12, anchorRight)}px`;
-        wrapEl.style.display = "inline-flex";
-
-        const hasActiveChild = overflowed.some(
-            (a) => a.getAttribute("aria-current") === "page"
-        );
-        moreBtn.style.borderColor = hasActiveChild ? "var(--m76-accent)" : "";
-
-        moreMenu.innerHTML = "";
-        overflowed.forEach((linkEl) => {
-            const itemBtn = document.createElement("button");
-            itemBtn.type = "button";
-            itemBtn.className = "t76-nav-more-item";
-            if (linkEl.getAttribute("aria-current") === "page") {
-                itemBtn.classList.add("is-active");
-            }
-            const labelTxt = (linkEl.textContent || "").trim() || "Page";
-            itemBtn.textContent = labelTxt;
-            itemBtn.addEventListener("click", (ev) => {
-                ev.stopPropagation();
-                closeMenu();
-                linkEl.click();
+            // Always unhide first (using React-safe data-* attribute) to measure true widths
+            navLinks.forEach((a) => {
+                a.removeAttribute("data-t76-overflow");
+                a.classList.remove("t76-nav-overflow-hidden");
             });
-            moreMenu.appendChild(itemBtn);
+
+            if (window.innerWidth <= 768 || navLinks.length === 0) {
+                wrapEl.style.display = "none";
+                lastMenuSig = "";
+                closeMenu();
+                lastLayoutKey = computeNavStateKey(headerEl);
+                return;
+            }
+
+            const headerRect = headerEl.getBoundingClientRect();
+            const themeBtn = document.querySelector(".st-key-btnTopNavTheme");
+            const themeRect = themeBtn ? themeBtn.getBoundingClientRect() : null;
+            const rightLimit = themeRect && themeRect.width > 0
+                ? themeRect.left - 14
+                : headerRect.right - 160;
+
+            // Also account for Streamlit's "Info" dropdown button width if present
+            const sectionBtns = Array.from(
+                headerEl.querySelectorAll('[data-testid="stTopNavSection"] button')
+            ).filter((b) => b.offsetParent !== null);
+            let maxRight = 0;
+            navLinks.forEach((a) => {
+                const r = a.getBoundingClientRect();
+                if (r.right > maxRight) maxRight = r.right;
+            });
+            sectionBtns.forEach((b) => {
+                const r = b.getBoundingClientRect();
+                if (r.right > maxRight) maxRight = r.right;
+            });
+
+            if (maxRight <= rightLimit) {
+                wrapEl.style.display = "none";
+                lastMenuSig = "";
+                closeMenu();
+                lastLayoutKey = computeNavStateKey(headerEl);
+                return;
+            }
+
+            // Collapse trailing nav links that push past the reserved More + Info budget
+            let sectionExtraWidth = 0;
+            sectionBtns.forEach((b) => {
+                sectionExtraWidth += b.getBoundingClientRect().width + 16;
+            });
+            const moreReservePx = 108;
+            const allowedLinkRight = rightLimit - moreReservePx - sectionExtraWidth;
+
+            const overflowed = [];
+            for (let i = navLinks.length - 1; i >= 1; i -= 1) {
+                const linkEl = navLinks[i];
+                const rect = linkEl.getBoundingClientRect();
+                if (rect.right > allowedLinkRight) {
+                    linkEl.setAttribute("data-t76-overflow", "1");
+                    overflowed.unshift(linkEl);
+                }
+            }
+
+            if (overflowed.length === 0) {
+                wrapEl.style.display = "none";
+                lastMenuSig = "";
+                closeMenu();
+                lastLayoutKey = computeNavStateKey(headerEl);
+                return;
+            }
+
+            // Position More pill neatly left of the fixed Theme button
+            const anchorTop = themeRect && themeRect.height > 0
+                ? Math.round(themeRect.top + (themeRect.height - 34) / 2)
+                : Math.round(headerRect.top + (headerRect.height - 34) / 2);
+            const anchorRight = themeRect && themeRect.width > 0
+                ? Math.round(window.innerWidth - themeRect.left + 10)
+                : 165;
+
+            wrapEl.style.top = `${Math.max(8, anchorTop)}px`;
+            wrapEl.style.right = `${Math.max(12, anchorRight)}px`;
+            wrapEl.style.display = "inline-flex";
+
+            const hasActiveChild = overflowed.some(
+                (a) => a.getAttribute("aria-current") === "page"
+            );
+            moreBtn.style.borderColor = hasActiveChild ? "var(--m76-accent)" : "";
+
+            // Only rebuild dropdown buttons when the overflowed items or active state actually changed
+            // (prevents destroying hovered/clicked buttons mid-interaction)
+            const nextMenuSig = overflowed
+                .map((a) => `${a.getAttribute("href") || ""}|${(a.textContent || "").trim()}|${a.getAttribute("aria-current") || ""}`)
+                .join(";;");
+
+            if (nextMenuSig !== lastMenuSig) {
+                lastMenuSig = nextMenuSig;
+                moreMenu.innerHTML = "";
+                overflowed.forEach((linkEl) => {
+                    const itemBtn = document.createElement("button");
+                    itemBtn.type = "button";
+                    itemBtn.className = "t76-nav-more-item";
+                    if (linkEl.getAttribute("aria-current") === "page") {
+                        itemBtn.classList.add("is-active");
+                    }
+                    const labelTxt = (linkEl.textContent || "").trim() || "Page";
+                    itemBtn.textContent = labelTxt;
+                    const targetHref = linkEl.getAttribute("href") || "";
+                    itemBtn.addEventListener("click", (ev) => {
+                        ev.stopPropagation();
+                        closeMenu();
+                        const liveHeader = document.querySelector('header[data-testid="stHeader"]');
+                        const liveLink = liveHeader
+                            ? getNavLinks(liveHeader).find((a) => (a.getAttribute("href") || "") === targetHref)
+                            : null;
+                        (liveLink || linkEl).click();
+                        window.setTimeout(() => scheduleRecalc(true), 120);
+                        window.setTimeout(() => scheduleRecalc(true), 380);
+                    });
+                    moreMenu.appendChild(itemBtn);
+                });
+            }
+
+            lastLayoutKey = computeNavStateKey(headerEl);
+        } finally {
+            isRecalculating = false;
+            if (headerNode) {
+                mo.observe(headerNode, {
+                    childList: true,
+                    subtree: true,
+                    attributes: true,
+                    attributeFilter: ["aria-current"],
+                });
+            }
+        }
+    };
+
+    const scheduleRecalc = (forceRecalc = false) => {
+        if (isRecalculating) return;
+        if (rafHandle) window.cancelAnimationFrame(rafHandle);
+        rafHandle = window.requestAnimationFrame(() => {
+            rafHandle = 0;
+            recalcOverflow(forceRecalc);
         });
     };
 
-    const ro = new ResizeObserver(() => requestAnimationFrame(recalcOverflow));
+    const ro = new ResizeObserver(() => scheduleRecalc(false));
+    const mo = new MutationObserver(() => {
+        if (!isRecalculating) scheduleRecalc(true);
+    });
     const headerNode = document.querySelector('header[data-testid="stHeader"]');
-    if (headerNode) ro.observe(headerNode);
-    window.addEventListener("resize", recalcOverflow, { passive: true });
-    requestAnimationFrame(recalcOverflow);
-    const t1 = window.setTimeout(recalcOverflow, 220);
-    const t2 = window.setTimeout(recalcOverflow, 700);
+    if (headerNode) {
+        ro.observe(headerNode);
+    }
+    const onResize = () => scheduleRecalc(false);
+    const onPopState = () => {
+        scheduleRecalc(true);
+        window.setTimeout(() => scheduleRecalc(true), 160);
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("popstate", onPopState, { passive: true });
+    scheduleRecalc(true);
+    const t1 = window.setTimeout(() => scheduleRecalc(true), 220);
+    const t2 = window.setTimeout(() => scheduleRecalc(true), 700);
 
     window.__t76NavOverflowCleanup = () => {
+        if (rafHandle) window.cancelAnimationFrame(rafHandle);
         window.clearTimeout(t1);
         window.clearTimeout(t2);
         ro.disconnect();
-        window.removeEventListener("resize", recalcOverflow);
+        mo.disconnect();
+        window.removeEventListener("resize", onResize);
+        window.removeEventListener("popstate", onPopState);
         moreBtn.removeEventListener("click", onBtnClick);
         document.removeEventListener("click", onDocClick);
         document.removeEventListener("keydown", onKeyDown);

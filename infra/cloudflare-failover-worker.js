@@ -69,6 +69,11 @@ const routeSocialMetaMap = {
     description:
       "Search curated Fallout 76 enemy spawns, collectibles, challenge items, scrap spots, flora, and named locations on an interactive Burning Springs map.",
   },
+  "/builds": {
+    title: "Fallout 76 Builds & Synergy Generator - Terminal76.trade",
+    description:
+      "Generate live 2026 Fallout 76 Human & Ghoul builds with exact 56-point S.P.E.C.I.A.L., 6 Legendary Perks, 1*-4* weapon & armor mods, BiS Power Armor rankings, mutations, and consumables.",
+  },
   "/status": {
     title: "Server & Feed Status - Terminal76.trade",
     description:

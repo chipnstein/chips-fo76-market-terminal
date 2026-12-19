@@ -1,0 +1,780 @@
+{
+  "_meta": {
+    "schemaVersion": 1,
+    "gameVersionTarget": "1.7.28.16 (Patch 72 / Dec 2026)",
+    "description": "Curated Fallout 76 build synergy graph, Human/Ghoul constraints, Armor/PA BiS rankings, QoL vs Min/Max profiles, and 5-build veteran benchmark fixtures."
+  },
+  "specialConstraints": {
+    "basePointsBudget": 56,
+    "minStat": 1,
+    "maxBaseStat": 15,
+    "maxPerkSlotsPerStat": 15,
+    "maxLegendaryPerkSlots": 6,
+    "legendarySpecialBonusAtRank4": 5
+  },
+  "raceProfiles": {
+    "human_full_health": {
+      "label": "Human (Full Health)",
+      "race": "human",
+      "allowGhoulPerks": false,
+      "blockedPerks": [],
+      "blockedLegendaryPerks": ["action_diet", "feral_rage"],
+      "blockedLegendaryMods": [
+        "armor_1star_lucid", "power_armor_1star_lucid", "weapon_1star_lucid",
+        "weapon_1star_ferals", "weapon_3star_glowing",
+        "armor_1star_unyielding", "armor_1star_bolstering", "power_armor_1star_bolstering",
+        "weapon_1star_bloodied"
+      ],
+      "preferredArmor1Star": ["armor_1star_overeaters", "armor_1star_mutants", "armor_1star_aristocrats"],
+      "preferredPA1Star": ["power_armor_1star_overeaters", "power_armor_1star_mutants", "power_armor_1star_aristocrats"],
+      "coreRacePerks": [
+        {"perkKey": "rejuvenated", "rank": 1, "weight": 62, "reason": "Strong AP regen and HP boost when well fed and hydrated."},
+        {"perkKey": "thirst_quencher", "rank": 1, "weight": 60, "reason": "Scales max AP off Endurance while hydrated."}
+      ],
+      "preferredMutations": ["herd_mentality", "marsupial", "speed_demon", "bird_bones", "egg_head", "adrenal_reaction"],
+      "sustainConsumables": ["company_tea", "canned_coffee"]
+    },
+    "human_low_health": {
+      "label": "Human (Low Health / 20% HP Bloodied)",
+      "race": "human",
+      "allowGhoulPerks": false,
+      "blockedPerks": ["what_rads"],
+      "blockedLegendaryPerks": ["action_diet", "feral_rage", "what_rads"],
+      "blockedLegendaryMods": [
+        "armor_1star_lucid", "power_armor_1star_lucid", "weapon_1star_lucid",
+        "weapon_1star_ferals", "weapon_3star_glowing",
+        "armor_1star_vanguards", "power_armor_1star_vanguards", "weapon_1star_juggernauts"
+      ],
+      "preferredArmor1Star": ["armor_1star_unyielding", "armor_1star_bolstering", "armor_1star_overeaters"],
+      "preferredPA1Star": ["power_armor_1star_bolstering", "power_armor_1star_overeaters", "power_armor_1star_mutants"],
+      "coreRacePerks": [
+        {"perkKey": "nerd_rage", "rank": 1, "weight": 94, "reason": "High damage, DR, and AP regen automatically active at 20% HP."},
+        {"perkKey": "serendipity", "rank": 1, "weight": 78, "reason": "Strong low-health damage avoidance outside Power Armor."},
+        {"perkKey": "rejuvenated", "rank": 1, "weight": 60, "reason": "Boosts AP regen and survivability while well fed."},
+        {"perkKey": "thirst_quencher", "rank": 1, "weight": 58, "reason": "Extra max AP scaling with Endurance."}
+      ],
+      "preferredMutations": ["adrenal_reaction", "herd_mentality", "marsupial", "speed_demon", "bird_bones", "egg_head"],
+      "sustainConsumables": ["company_tea", "canned_coffee"]
+    },
+    "ghoul_high_feral": {
+      "label": "Ghoul (High Feral >80% / Ranged & Glow)",
+      "race": "ghoul",
+      "allowGhoulPerks": true,
+      "blockedPerks": ["nerd_rage", "rejuvenated", "thirst_quencher", "serendipity"],
+      "blockedLegendaryPerks": ["what_rads"],
+      "blockedLegendaryMods": [
+        "armor_1star_overeaters", "power_armor_1star_overeaters",
+        "power_armor_4star_rejuvenators",
+        "armor_1star_unyielding", "armor_1star_bolstering", "power_armor_1star_bolstering",
+        "weapon_1star_bloodied", "weapon_1star_ferals"
+      ],
+      "preferredArmor1Star": ["armor_1star_lucid", "armor_1star_mutants", "armor_1star_chameleon"],
+      "preferredPA1Star": ["power_armor_1star_lucid", "power_armor_1star_mutants", "power_armor_1star_aristocrats"],
+      "coreRacePerks": [
+        {"perkKey": "glowing_gut", "rank": 3, "weight": 88, "reason": "Multiplies radiation intake from Toxic Goo so Glow stays maxed in combat."},
+        {"perkKey": "faulty_spots", "rank": 1, "weight": 84, "reason": "Ghoul Luck card granting strong weak-spot bonus damage."},
+        {"perkKey": "united_ordeal", "rank": 3, "weight": 72, "reason": "Strong SPECIAL stat bonus when teamed with fellow Ghouls."},
+        {"perkKey": "jaguar_speed", "rank": 2, "weight": 62, "reason": "High sprint and movement mobility while maintaining Glow."},
+        {"perkKey": "chem_diet", "rank": 1, "weight": 55, "reason": "Keeps Feral meter topped up cleanly with fewer chems."},
+        {"perkKey": "science_monster", "rank": 2, "weight": 70, "reason": "Converts incoming hits into bonus damage while Glow is active."}
+      ],
+      "preferredMutations": ["adrenal_reaction", "herd_mentality", "marsupial", "speed_demon", "bird_bones", "egg_head"],
+      "sustainConsumables": ["toxic_goo", "company_tea", "canned_coffee"]
+    },
+    "ghoul_zero_feral_melee": {
+      "label": "Ghoul (0% Feral / +150% Melee & Glow)",
+      "race": "ghoul",
+      "allowGhoulPerks": true,
+      "blockedPerks": ["nerd_rage", "rejuvenated", "thirst_quencher", "serendipity", "concentrated_fire", "awareness"],
+      "blockedLegendaryPerks": ["what_rads", "action_diet"],
+      "blockedLegendaryMods": [
+        "armor_1star_overeaters", "power_armor_1star_overeaters",
+        "power_armor_4star_rejuvenators",
+        "armor_1star_lucid", "power_armor_1star_lucid", "weapon_1star_lucid",
+        "armor_1star_unyielding", "armor_1star_bolstering", "power_armor_1star_bolstering",
+        "weapon_1star_bloodied"
+      ],
+      "preferredArmor1Star": ["armor_1star_mutants", "armor_1star_chameleon", "armor_1star_vanguards"],
+      "preferredPA1Star": ["power_armor_1star_mutants", "power_armor_1star_vanguards", "power_armor_1star_aristocrats"],
+      "coreRacePerks": [
+        {"perkKey": "rad_reaver", "rank": 1, "weight": 92, "reason": "Melee hits generate Glow directly in combat."},
+        {"perkKey": "glowing_gut", "rank": 3, "weight": 86, "reason": "Rapidly refills Glow via Toxic Goo between fights."},
+        {"perkKey": "science_monster", "rank": 3, "weight": 84, "reason": "Scales melee damage when taking hits with active Glow."},
+        {"perkKey": "glowing_one", "rank": 2, "weight": 72, "reason": "Sustains Glow and radiates nearby targets/teammates."},
+        {"perkKey": "faulty_spots", "rank": 1, "weight": 78, "reason": "Adds weak-point melee damage in Luck."},
+        {"perkKey": "radioactive_strength", "rank": 3, "weight": 74, "reason": "Spends Glow for heavy power-attack burst damage."}
+      ],
+      "preferredMutations": ["talons", "twisted_muscles", "adrenal_reaction", "herd_mentality", "marsupial", "speed_demon", "bird_bones", "egg_head"],
+      "sustainConsumables": ["toxic_goo", "tasty_yao_guai_roast", "tasty_mutant_hound_stew", "fury"]
+    }
+  },
+  "combatEngines": {
+    "onslaught_ranged": {
+      "label": "Onslaught Stack Engine (Ranged)",
+      "summary": "Stacks Furious Onslaught rapidly using Agility Gunslinger and Guerrilla cards for sustained boss DPS.",
+      "weaponMods": {"1": ["weapon_1star_furious"]},
+      "perks": [
+        {"perkKey": "gunslinger", "rank": 3, "weight": 88, "reason": "Boosts weak-spot / ranged Onslaught damage."},
+        {"perkKey": "gunslinger_expert", "rank": 1, "weight": 86, "reason": "Adds max Onslaught stacks and reload speed."},
+        {"perkKey": "guerrilla_expert", "rank": 1, "weight": 86, "reason": "Adds max Onslaught stacks and faster reload per stack."},
+        {"perkKey": "guerrilla_master", "rank": 1, "weight": 90, "reason": "Adds +5 max Onslaught stacks and close-range damage per stack."}
+      ]
+    },
+    "onslaught_melee": {
+      "label": "Onslaught Melee Engine",
+      "summary": "Combines Furious (1*) with Pounder's (4*) for massive stacking melee damage on bosses.",
+      "weaponMods": {"1": ["weapon_1star_furious"], "4": ["weapon_4star_pounders"]},
+      "perks": [
+        {"perkKey": "incisor", "rank": 3, "weight": 95, "reason": "Essential 75% melee armor penetration."},
+        {"perkKey": "martial_artist", "rank": 3, "weight": 90, "reason": "Faster swing speed and reduced melee weapon weight."}
+      ]
+    },
+    "bullet_storm": {
+      "label": "Bullet Storm Sustained Fire",
+      "summary": "Rewards high fire rate and large magazines by stacking damage per ammo spent while retaining half stacks on reload.",
+      "weaponMods": {"2": ["weapon_2star_rapid"]},
+      "perks": [
+        {"perkKey": "bullet_storm", "rank": 3, "weight": 92, "reason": "Core Strength damage stacker for rapid-fire and large-mag guns."},
+        {"perkKey": "lock_and_load", "rank": 1, "weight": 88, "reason": "Keeps half of Bullet Storm stacks on reload plus reload speed per stack."},
+        {"perkKey": "bringing_the_big_guns", "rank": 1, "weight": 91, "reason": "Doubles Bullet Storm max stack cap for heavy/high-mag raid DPS."},
+        {"perkKey": "wild_west_hands", "rank": 3, "weight": 76, "ghoulOnly": true, "reason": "36% chance to instantly refill magazine on empty, preserving Bullet Storm stacks."}
+      ]
+    },
+    "vats_crit_loop": {
+      "label": "V.A.T.S. Critical Hit Loop",
+      "summary": "Minimizes crit meter cost with Limit-Breaking + Critical Savvy so every other shot triggers boosted crits and Conductor's sustain.",
+      "weaponMods": {
+        "3": ["weapon_3star_vats_optimized"],
+        "4": ["weapon_4star_pin_pointers", "weapon_4star_conductors"]
+      },
+      "armorMods": {
+        "2": ["armor_2star_agility", "armor_2star_luck"],
+        "3": ["armor_3star_active"],
+        "4": ["armor_4star_limit_breaking"]
+      },
+      "paMods": {
+        "2": ["power_armor_2star_agility", "power_armor_2star_endurance"],
+        "3": ["power_armor_3star_active", "power_armor_3star_healthy"],
+        "4": ["power_armor_4star_limit_breaking", "power_armor_4star_rejuvenators"]
+      },
+      "perks": [
+        {"perkKey": "better_criticals", "rank": 3, "weight": 96, "reason": "Core +100% V.A.T.S. critical hit damage."},
+        {"perkKey": "critical_savvy", "rank": 3, "weight": 96, "reason": "Consumes only 55% of crit meter, enabling every-other-shot crits with Limit-Breaking."},
+        {"perkKey": "glowing_criticals", "rank": 3, "weight": 94, "ghoulOnly": true, "reason": "+50% bonus V.A.T.S. crit damage while Glow is high."},
+        {"perkKey": "concentrated_fire", "rank": 3, "weight": 90, "reason": "Targets weak points with stacking V.A.T.S. accuracy and damage."},
+        {"perkKey": "awareness", "rank": 1, "weight": 80, "reason": "Scales V.A.T.S. accuracy directly from Perception."},
+        {"perkKey": "four_leaf_clover", "rank": 1, "weight": 70, "reason": "Missed V.A.T.S. shots still feed crit meter."},
+        {"perkKey": "action_boy", "rank": 3, "weight": 76, "reason": "Core AP regeneration to sustain long V.A.T.S. bursts."},
+        {"perkKey": "packin_light", "rank": 1, "weight": 74, "reason": "Cheap 1-point AP regeneration boost while lightly encumbered."}
+      ]
+    },
+    "weak_point_crippling": {
+      "label": "Weak-Point & Crippling Amplifier",
+      "summary": "Amplifies direct and crippled-limb damage via Number Cruncher, Tank Killer, Center Masochist, and Tenderizer.",
+      "weaponMods": {"4": ["weapon_4star_pin_pointers", "weapon_4star_bullys"]},
+      "perks": [
+        {"perkKey": "number_cruncher", "rank": 1, "weight": 93, "reason": "+2% weapon damage per AP cost; universal endgame Perception multiplier."},
+        {"perkKey": "tank_killer", "rank": 2, "weight": 91, "reason": "40% ranged armor penetration."},
+        {"perkKey": "center_masochist", "rank": 3, "weight": 84, "reason": "Strong torso/body hit multiplier when not exclusively headshotting."},
+        {"perkKey": "deal_sealer", "rank": 1, "weight": 80, "reason": "Bonus damage against crippled or status-afflicted targets."},
+        {"perkKey": "tenderizer", "rank": 1, "weight": 88, "reason": "Multiplicative target damage vulnerability debuff."},
+        {"perkKey": "easy_target", "rank": 2, "weight": 76, "reason": "Bonus damage to crippled enemies in Strength."},
+        {"perkKey": "tormentor", "rank": 1, "weight": 74, "reason": "+20% damage per crippled limb on target."},
+        {"perkKey": "scattershot", "rank": 1, "weight": 74, "reason": "Spreads limb damage across multiple limbs to trigger crippling multipliers."},
+        {"perkKey": "enforcer", "rank": 2, "weight": 76, "reason": "High limb-crippling chance to trigger Bully's and Tormentor multipliers."},
+        {"perkKey": "modern_renegade", "rank": 2, "weight": 72, "reason": "Extra hip-fire accuracy and limb crippling in Agility."},
+        {"perkKey": "one_gun_army", "rank": 3, "weight": 74, "reason": "Stagger and limb crippling multiplier in Luck."}
+      ]
+    },
+    "stealth_ranged": {
+      "label": "Stealth Ranged Multiplier",
+      "summary": "Maximizes sneak attack multipliers with Covert Operative, Mister Sandman, and Follow Through.",
+      "legendaryPerks": ["follow_through"],
+      "perks": [
+        {"perkKey": "covert_operative", "rank": 3, "weight": 90, "reason": "Core ranged sneak attack multiplier."},
+        {"perkKey": "mister_sandman", "rank": 2, "weight": 84, "reason": "Stacks silenced weapon sneak attack damage."},
+        {"perkKey": "escape_artist", "rank": 1, "weight": 92, "reason": "1-point stealth reset and movement noise silence."},
+        {"perkKey": "eye_of_the_hunter", "rank": 2, "weight": 72, "ghoulOnly": true, "reason": "Boosts ranged V.A.T.S. accuracy for Ghoul stealth sharpshooters."}
+      ]
+    },
+    "stealth_melee": {
+      "label": "Stealth Melee Multiplier",
+      "summary": "Pairs Thorn Armor bleed with Ninja, Sneak, and Secret Agent for massive silent melee burst.",
+      "armorMods": {"1": ["armor_1star_chameleon"], "3": ["armor_3star_secret_agents"]},
+      "perks": [
+        {"perkKey": "ninja", "rank": 2, "weight": 88, "reason": "Core melee sneak attack damage multiplier."},
+        {"perkKey": "sneak", "rank": 3, "weight": 84, "reason": "Keeps melee attackers undetected at point-blank range."},
+        {"perkKey": "secret_agent", "rank": 3, "weight": 78, "reason": "Extends Stealth Boy and stealth utility duration."},
+        {"perkKey": "escape_artist", "rank": 1, "weight": 82, "reason": "Instant crouch stealth re-entry."}
+      ]
+    },
+    "elemental_energy": {
+      "label": "Energy INT Scaling",
+      "summary": "Scales Energy weapon damage directly with Intelligence via Science! and Ghoul Science Monster / Mad Scientist.",
+      "perks": [
+        {"perkKey": "science", "rank": 1, "weight": 94, "reason": "Scales all Energy damage directly off your Intelligence stat."},
+        {"perkKey": "batteries_included", "rank": 2, "weight": 90, "reason": "90% energy ammo weight reduction (Fusion Cells, 2mm EC, Plasma Cartridges, Fusion Cores)."},
+        {"perkKey": "science_monster", "rank": 3, "weight": 80, "ghoulOnly": true, "reason": "Stacks bonus damage with Glow in Intelligence."},
+        {"perkKey": "mad_scientist", "rank": 3, "weight": 78, "ghoulOnly": true, "reason": "Spends Glow for bonus energy weapon damage."}
+      ]
+    },
+    "elemental_fire": {
+      "label": "Fire INT Scaling (Patch 72)",
+      "summary": "Scales innate or modded Fire damage off Intelligence via Pyro-Technician and Pyromaniac's (4*).",
+      "weaponMods": {"2": ["weapon_2star_rapid", "weapon_2star_pyro_technicians"], "4": ["weapon_4star_pyromaniacs", "weapon_4star_pin_pointers"]},
+      "perks": [
+        {"perkKey": "pyro_technician", "rank": 1, "weight": 94, "reason": "Scales all Fire weapon damage directly off Intelligence."}
+      ]
+    },
+    "elemental_cryo": {
+      "label": "Cryo INT Scaling (Patch 72)",
+      "summary": "Scales Cryo weapon damage off Intelligence via Cryologist and Icemen's (4*, now works on guns and melee).",
+      "weaponMods": {"2": ["weapon_2star_cryologists", "weapon_2star_rapid"], "4": ["weapon_4star_icemens", "weapon_4star_pin_pointers"]},
+      "perks": [
+        {"perkKey": "cryologist", "rank": 1, "weight": 92, "reason": "Scales all Cryo weapon damage directly off Intelligence."}
+      ]
+    },
+    "explosive_splash": {
+      "label": "Explosive & Splash Amplifier",
+      "summary": "Boosts explosive launchers, Gauss splash, and Tesla arc radius with Demolition Expert and Grenadier.",
+      "perks": [
+        {"perkKey": "demolition_expert", "rank": 3, "weight": 90, "reason": "Increases explosive weapon and Gauss/Explosive 2* splash damage."},
+        {"perkKey": "grenadier", "rank": 2, "weight": 86, "reason": "Doubles explosive blast radius and extends Tesla Rifle arc chaining."}
+      ]
+    },
+    "bow_archer": {
+      "label": "Bow & Arrow Precision",
+      "summary": "Combines bow armor penetration, bounce/multi-target tricks, and elemental arrows.",
+      "perks": [
+        {"perkKey": "master_archer", "rank": 1, "weight": 92, "reason": "Core bow damage and projectile synergy."},
+        {"perkKey": "bow_before_me", "rank": 2, "weight": 92, "reason": "Bow armor penetration and stagger."},
+        {"perkKey": "hat_trick", "rank": 3, "weight": 88, "reason": "Arrows bounce between nearby targets for rapid crowd clearing."}
+      ]
+    },
+    "melee_core": {
+      "label": "Melee & Unarmed Core",
+      "summary": "Maximizes melee armor penetration, swing speed, bleed/wound scaling, and high effective Strength (up to 15+5=20).",
+      "armorMods": {"2": ["armor_2star_strength"], "4": ["armor_4star_bruisers"]},
+      "paMods": {"2": ["power_armor_2star_strength"], "4": ["power_armor_4star_bruisers"]},
+      "legendaryPerks": ["hack_and_slash"],
+      "perks": [
+        {"perkKey": "incisor", "rank": 3, "weight": 96, "reason": "75% melee armor penetration; mandatory on every melee build."},
+        {"perkKey": "martial_artist", "rank": 3, "weight": 92, "reason": "Faster melee swing speed and weight reduction."},
+        {"perkKey": "wound_salter", "rank": 3, "weight": 86, "reason": "High bonus damage against bleeding targets (pairs with Thorn / melee bleed)."},
+        {"perkKey": "blood_luster", "rank": 1, "weight": 82, "reason": "Boosts bleed damage over time for 1 point."},
+        {"perkKey": "adrenaline", "rank": 1, "weight": 76, "reason": "Stacks damage on kill streaks in Agility."}
+      ]
+    },
+    "power_armor_core": {
+      "label": "Power Armor Combat Core",
+      "summary": "Adds Power Armor heavy gun accuracy/penetration, fusion core longevity, and team-tank damage amplification.",
+      "legendaryPerks": ["taking_one_for_the_team", "electric_absorption"],
+      "perks": [
+        {"perkKey": "stabilized", "rank": 1, "weight": 86, "reason": "Boosts heavy gun accuracy and armor penetration while in Power Armor."},
+        {"perkKey": "power_user", "rank": 3, "weight": 72, "reason": "Doubles Fusion Core duration for V.A.T.S. and Jetpack usage in PA."},
+        {"perkKey": "one_gun_army", "rank": 3, "weight": 78, "reason": "Heavy gun stagger and limb crippling in Luck."}
+      ]
+    }
+  },
+  "qolAnchors": {
+    "universal": [
+      {"perkKey": "arms_keeper", "rank": 2, "generalWeight": 92, "minMaxWeight": 55, "reason": "Reduces weapon weight up to 75% across all weapon classes."},
+      {"perkKey": "traveling_pharmacy", "rank": 2, "generalWeight": 90, "minMaxWeight": 55, "reason": "90% chem weight reduction (essential for Toxic Goo / Stimpaks / Overdrive)."},
+      {"perkKey": "thru_hiker", "rank": 2, "generalWeight": 90, "minMaxWeight": 55, "reason": "90% food and drink weight reduction (or swap for Thru-Hiker's 3* armor)."},
+      {"perkKey": "good_with_salt", "rank": 2, "generalWeight": 88, "minMaxWeight": 50, "reason": "Keeps buff foods (Blight Soup, Cranberry Relish, Yao Guai Roast) from spoiling."},
+      {"perkKey": "starched_genes", "rank": 1, "generalWeight": 95, "minMaxWeight": 72, "reason": "1-point lock preventing accidental mutation loss or unwanted mutations."},
+      {"perkKey": "class_freak", "rank": 3, "generalWeight": 92, "minMaxWeight": 68, "reason": "Cuts negative effects of your mutation stack by 75%."},
+      {"perkKey": "strange_in_numbers", "rank": 1, "generalWeight": 96, "minMaxWeight": 96, "reason": "1-point +25% boost to ALL positive mutations on a team (mandatory in both modes)."},
+      {"perkKey": "ironclad", "rank": 3, "generalWeight": 84, "minMaxWeight": 68, "reason": "Strong universal Resistance boost in Endurance."},
+      {"perkKey": "life_giver", "rank": 1, "generalWeight": 80, "minMaxWeight": 62, "reason": "Scales max HP cleanly from Endurance."},
+      {"perkKey": "strong_back", "rank": 1, "generalWeight": 70, "minMaxWeight": 35, "reason": "Extra carry weight in Strength."},
+      {"perkKey": "gunsmith", "rank": 3, "generalWeight": 66, "minMaxWeight": 25, "reason": "Slows weapon condition loss during raids and long sessions."},
+      {"perkKey": "curator", "rank": 1, "generalWeight": 68, "minMaxWeight": 58, "reason": "Doubles duration of Bobbleheads and Magazines for 1 INT point."},
+      {"perkKey": "action_boy", "rank": 3, "generalWeight": 74, "minMaxWeight": 68, "reason": "Universal AP regeneration for V.A.T.S., sprinting, and Jetpack use."},
+      {"perkKey": "packin_light", "rank": 1, "generalWeight": 72, "minMaxWeight": 64, "reason": "1-point AP regeneration boost in Agility."},
+      {"perkKey": "adrenaline", "rank": 1, "generalWeight": 76, "minMaxWeight": 74, "reason": "Kill-streak weapon damage bonus in Agility."},
+      {"perkKey": "evasive", "rank": 1, "generalWeight": 64, "minMaxWeight": 55, "reason": "1-point evasion / damage avoidance scaling with Agility."},
+      {"perkKey": "ricochet", "rank": 1, "generalWeight": 75, "minMaxWeight": 72, "reason": "1-point Luck deflection against ranged enemy fire."},
+      {"perkKey": "bloody_mess", "rank": 1, "generalWeight": 68, "minMaxWeight": 64, "reason": "1-point Luck bonus damage utility."},
+      {"perkKey": "junk_shield", "rank": 1, "generalWeight": 66, "minMaxWeight": 58, "reason": "1-point Luck DR/ER boost while carrying light junk."}
+    ],
+    "ammoWeightByDamageType": {
+      "ballistic": {"perkKey": "bandolier", "rank": 2, "generalWeight": 88, "minMaxWeight": 52, "reason": "90% ballistic ammo weight reduction."},
+      "energy": {"perkKey": "batteries_included", "rank": 2, "generalWeight": 92, "minMaxWeight": 68, "reason": "90% energy ammo and Fusion Core weight reduction."},
+      "fire": {"perkKey": "batteries_included", "rank": 2, "generalWeight": 84, "minMaxWeight": 55, "reason": "Reduces Fuel / energy cell weight for flame weapons (use Bandolier for ballistic-fire guns like Red Terror)."}
+    }
+  },
+  "optimizationModes": {
+    "general_optimized": {
+      "label": "General Well-Optimized",
+      "description": "Balances top meta DPS with real-world carry weight, food preservation, mutation safety, and smooth daily/raid play.",
+      "preferLegendarySpecialCount": 5,
+      "allowPrimaryStatOverflow20": false,
+      "keepQoLThreshold": 70
+    },
+    "min_max": {
+      "label": "Min/Max Boss & Raid DPS",
+      "description": "Pushes maximum damage multipliers, enables 15+5=20 effective primary stat overflow where impactful (e.g. Melee STR or Elemental INT), and trims optional QoL cards.",
+      "preferLegendarySpecialCount": 4,
+      "allowPrimaryStatOverflow20": true,
+      "keepQoLThreshold": 88
+    }
+  },
+  "categoryDefaults": {
+    "commando": {
+      "engines": ["onslaught_ranged", "vats_crit_loop", "weak_point_crippling"],
+      "optionalEngines": ["bullet_storm", "stealth_ranged"],
+      "primaryScalingStats": ["A", "P", "L"],
+      "weaponMods": {
+        "1": ["weapon_1star_furious", "weapon_1star_quad", "weapon_1star_bloodied"],
+        "2": ["weapon_2star_rapid", "weapon_2star_vital", "weapon_2star_explosive"],
+        "3": ["weapon_3star_vats_optimized", "weapon_3star_swift"],
+        "4": ["weapon_4star_pin_pointers", "weapon_4star_conductors", "weapon_4star_bullys"]
+      },
+      "defaultNormalMods": ["Prime Receiver (or Tweaked/Calibrated Automatic)", "Aligned Long Barrel", "Aligned/Forceful Stock", "Large/Drum Magazine", "Reflex Sight (Dot)", "Suppressor (if stealth)"]
+    },
+    "heavy": {
+      "engines": ["onslaught_ranged", "bullet_storm", "vats_crit_loop", "weak_point_crippling"],
+      "optionalEngines": ["power_armor_core"],
+      "primaryScalingStats": ["S", "A", "P", "L"],
+      "weaponMods": {
+        "1": ["weapon_1star_furious", "weapon_1star_anti_armor", "weapon_1star_bloodied"],
+        "2": ["weapon_2star_rapid", "weapon_2star_explosive", "weapon_2star_vital"],
+        "3": ["weapon_3star_vats_optimized", "weapon_3star_swift"],
+        "4": ["weapon_4star_pin_pointers", "weapon_4star_conductors", "weapon_4star_polished"]
+      },
+      "defaultNormalMods": ["Prime / Calibrated Receiver", "High-DPS Barrel (Penta / Aligned Long)", "Gunner / Reflex Sights", "Large Magazine"]
+    },
+    "rifle": {
+      "engines": ["vats_crit_loop", "weak_point_crippling", "stealth_ranged"],
+      "optionalEngines": ["onslaught_ranged"],
+      "primaryScalingStats": ["P", "A", "L"],
+      "weaponMods": {
+        "1": ["weapon_1star_furious", "weapon_1star_quad", "weapon_1star_bloodied"],
+        "2": ["weapon_2star_vital", "weapon_2star_rapid", "weapon_2star_explosive"],
+        "3": ["weapon_3star_vats_optimized", "weapon_3star_swift"],
+        "4": ["weapon_4star_pin_pointers", "weapon_4star_conductors", "weapon_4star_polished"]
+      },
+      "defaultNormalMods": ["Prime / Calibrated Receiver", "Aligned Long Barrel", "Aligned Stock", "Reflex Sight (Dot)", "Suppressor"]
+    },
+    "pistol": {
+      "engines": ["onslaught_ranged", "vats_crit_loop", "weak_point_crippling"],
+      "optionalEngines": ["stealth_ranged"],
+      "primaryScalingStats": ["A", "P", "L"],
+      "weaponMods": {
+        "1": ["weapon_1star_furious", "weapon_1star_quad", "weapon_1star_bloodied"],
+        "2": ["weapon_2star_rapid", "weapon_2star_vital"],
+        "3": ["weapon_3star_vats_optimized"],
+        "4": ["weapon_4star_pin_pointers", "weapon_4star_conductors"]
+      },
+      "defaultNormalMods": ["Calibrated / Prime Receiver", "Aligned Long Barrel", "Aligned Grip", "Reflex Sight", "Suppressor"]
+    },
+    "shotgun": {
+      "engines": ["weak_point_crippling", "vats_crit_loop", "onslaught_ranged"],
+      "optionalEngines": ["bullet_storm"],
+      "primaryScalingStats": ["S", "P", "A", "L"],
+      "weaponMods": {
+        "1": ["weapon_1star_furious", "weapon_1star_quad", "weapon_1star_anti_armor"],
+        "2": ["weapon_2star_vital", "weapon_2star_explosive", "weapon_2star_crippling"],
+        "3": ["weapon_3star_vats_optimized", "weapon_3star_swift"],
+        "4": ["weapon_4star_bullys", "weapon_4star_pin_pointers"]
+      },
+      "defaultNormalMods": ["Prime / Hardened Receiver", "Aligned Long Barrel", "Aligned Stock", "Perforating Magazine", "Reflex Sight"]
+    },
+    "bow": {
+      "engines": ["bow_archer", "vats_crit_loop", "stealth_ranged", "weak_point_crippling"],
+      "optionalEngines": ["elemental_fire", "elemental_cryo"],
+      "primaryScalingStats": ["P", "A", "L", "I"],
+      "weaponMods": {
+        "1": ["weapon_1star_furious", "weapon_1star_bloodied", "weapon_1star_anti_armor"],
+        "2": ["weapon_2star_vital", "weapon_2star_pyro_technicians", "weapon_2star_cryologists"],
+        "3": ["weapon_3star_vats_optimized"],
+        "4": ["weapon_4star_pin_pointers", "weapon_4star_pyromaniacs"]
+      },
+      "defaultNormalMods": ["Flaming / Plasma / Cryo Arrows", "Glow Sights"]
+    },
+    "explosive": {
+      "engines": ["explosive_splash", "weak_point_crippling", "power_armor_core"],
+      "optionalEngines": ["vats_crit_loop"],
+      "primaryScalingStats": ["I", "P", "S"],
+      "weaponMods": {
+        "1": ["weapon_1star_two_shot", "weapon_1star_furious", "weapon_1star_bloodied"],
+        "2": ["weapon_2star_rapid", "weapon_2star_vital"],
+        "3": ["weapon_3star_swift", "weapon_3star_vats_optimized"],
+        "4": ["weapon_4star_polished", "weapon_4star_bullys"]
+      },
+      "defaultNormalMods": ["Heavy / Long Barrel", "Standard / Napalm Tank", "Reflex / Gunner Sights"]
+    },
+    "melee": {
+      "engines": ["melee_core", "onslaught_melee"],
+      "optionalEngines": ["stealth_melee", "elemental_energy", "elemental_fire", "elemental_cryo"],
+      "primaryScalingStats": ["S", "I", "A"],
+      "weaponMods": {
+        "1": ["weapon_1star_furious", "weapon_1star_ferals", "weapon_1star_vampires", "weapon_1star_juggernauts"],
+        "2": ["weapon_2star_rapid", "weapon_2star_heavy_hitters", "weapon_2star_pyro_technicians"],
+        "3": ["weapon_3star_strength", "weapon_3star_glowing", "weapon_3star_toxic"],
+        "4": ["weapon_4star_pounders", "weapon_4star_fencers", "weapon_4star_combo_breakers"]
+      },
+      "defaultNormalMods": ["Highest Elemental/Bleed Blade Mod (Electrified / Plasma / Super-Heated / Aftershock)"]
+    },
+    "unarmed": {
+      "engines": ["melee_core", "onslaught_melee"],
+      "optionalEngines": ["stealth_melee"],
+      "primaryScalingStats": ["S", "A", "E"],
+      "weaponMods": {
+        "1": ["weapon_1star_furious", "weapon_1star_ferals", "weapon_1star_vampires"],
+        "2": ["weapon_2star_rapid", "weapon_2star_heavy_hitters"],
+        "3": ["weapon_3star_strength", "weapon_3star_frozen", "weapon_3star_glowing"],
+        "4": ["weapon_4star_pounders", "weapon_4star_combo_breakers", "weapon_4star_fencers"]
+      },
+      "defaultNormalMods": ["Extra Blade / Puncturing / Heating Coil"]
+    }
+  },
+  "signatureWeapons": {
+    "elders_mark": {
+      "engines": ["onslaught_ranged", "bullet_storm", "vats_crit_loop", "stealth_ranged", "weak_point_crippling"],
+      "ammoPerk": "bandolier",
+      "weaponMods": {"1": ["weapon_1star_furious"], "2": ["weapon_2star_rapid"], "3": ["weapon_3star_vats_optimized"], "4": ["weapon_4star_conductors", "weapon_4star_pin_pointers"]},
+      "normalMods": ["Prime Receiver", "Short Light Barrel", "Recoil Compensating Stock", "Large Quick Eject Drum", "Glow Sights", "Suppressor"]
+    },
+    "anchorage_ace": {
+      "engines": ["onslaught_ranged", "vats_crit_loop", "stealth_ranged", "weak_point_crippling"],
+      "ammoPerk": "bandolier",
+      "weaponMods": {"1": ["weapon_1star_furious"], "2": ["weapon_2star_rapid"], "3": ["weapon_3star_vats_optimized"], "4": ["weapon_4star_pin_pointers", "weapon_4star_conductors"]},
+      "normalMods": ["Prime Receiver", "Aligned Long Barrel", "Aligned Stock", "Drum Magazine", "Reflex Sight (Dot)", "Prototype Integrated Silencer (Innate)"]
+    },
+    "red_terror": {
+      "engines": ["onslaught_ranged", "bullet_storm", "vats_crit_loop", "weak_point_crippling", "elemental_fire"],
+      "ammoPerk": "bandolier",
+      "weaponMods": {"1": ["weapon_1star_furious"], "2": ["weapon_2star_rapid"], "3": ["weapon_3star_vats_optimized"], "4": ["weapon_4star_pin_pointers", "weapon_4star_pyromaniacs"]},
+      "normalMods": ["Prime .45 Chamber", "Calibrated Receiver (+50% Crit Dmg)", "Aligned Long Barrel", "Aligned Stock (-10% AP)", "Large Magazine (200 cap)"]
+    },
+    "gauss_minigun": {
+      "engines": ["onslaught_ranged", "bullet_storm", "vats_crit_loop", "weak_point_crippling", "elemental_energy", "explosive_splash", "power_armor_core"],
+      "ammoPerk": "batteries_included",
+      "weaponMods": {"1": ["weapon_1star_furious", "weapon_1star_bloodied"], "2": ["weapon_2star_rapid"], "3": ["weapon_3star_vats_optimized"], "4": ["weapon_4star_pin_pointers", "weapon_4star_conductors"]},
+      "normalMods": ["Tesla Coil Capacitor", "Penta Barrel", "Gunner Sights"]
+    },
+    "v63_bertha": {
+      "engines": ["weak_point_crippling", "elemental_energy", "explosive_splash"],
+      "ammoPerk": "batteries_included",
+      "weaponMods": {"1": ["weapon_1star_two_shot", "weapon_1star_furious"], "2": ["weapon_2star_rapid"], "3": ["weapon_3star_swift", "weapon_3star_vats_optimized"], "4": ["weapon_4star_bullys", "weapon_4star_conductors"]},
+      "normalMods": ["Automatic Barrel", "Reflex Sight"]
+    },
+    "flatliner": {
+      "engines": ["vats_crit_loop", "weak_point_crippling", "elemental_energy", "explosive_splash", "stealth_ranged"],
+      "ammoPerk": "batteries_included",
+      "weaponMods": {"1": ["weapon_1star_furious", "weapon_1star_quad"], "2": ["weapon_2star_vital", "weapon_2star_rapid"], "3": ["weapon_3star_vats_optimized"], "4": ["weapon_4star_pin_pointers", "weapon_4star_conductors"]},
+      "normalMods": ["Prime Capacitors", "Aligned Shielded Barrel", "Forceful Stock", "Perforating Capacitors", "Reflex Sight", "Suppressor"]
+    },
+    "ticket_to_revenge": {
+      "engines": ["onslaught_ranged", "vats_crit_loop", "weak_point_crippling"],
+      "ammoPerk": "bandolier",
+      "weaponMods": {"1": ["weapon_1star_furious"], "2": ["weapon_2star_rapid", "weapon_2star_vital"], "3": ["weapon_3star_vats_optimized"], "4": ["weapon_4star_pin_pointers", "weapon_4star_conductors"]},
+      "normalMods": ["Automatic Piston Receiver", "Long Barrel", "Recoil Compensating Stock", "Reflex Sight"]
+    },
+    "lickety_split": {
+      "engines": ["onslaught_ranged", "vats_crit_loop", "weak_point_crippling"],
+      "ammoPerk": "bandolier",
+      "weaponMods": {"1": ["weapon_1star_furious", "weapon_1star_quad"], "2": ["weapon_2star_rapid"], "3": ["weapon_3star_vats_optimized"], "4": ["weapon_4star_pin_pointers", "weapon_4star_conductors"]},
+      "normalMods": ["Automatic Piston Receiver", "Long Barrel", "Recoil Compensating Stock", "Reflex Sight"]
+    },
+    "holy_fire": {
+      "engines": ["elemental_fire", "onslaught_ranged", "weak_point_crippling", "power_armor_core"],
+      "ammoPerk": "batteries_included",
+      "weaponMods": {"1": ["weapon_1star_furious", "weapon_1star_vampires", "weapon_1star_anti_armor"], "2": ["weapon_2star_rapid"], "3": ["weapon_3star_vats_optimized", "weapon_3star_swift"], "4": ["weapon_4star_pyromaniacs", "weapon_4star_pin_pointers"]},
+      "normalMods": ["Napalm Tank", "Huge Propellant Tank", "Long Barrel", "Vaporization Nozzle (or Standard Nozzle for range)"]
+    },
+    "the_fixer": {
+      "engines": ["onslaught_ranged", "vats_crit_loop", "stealth_ranged", "weak_point_crippling"],
+      "ammoPerk": "bandolier",
+      "weaponMods": {"1": ["weapon_1star_furious", "weapon_1star_quad", "weapon_1star_bloodied"], "2": ["weapon_2star_rapid", "weapon_2star_vital"], "3": ["weapon_3star_vats_optimized"], "4": ["weapon_4star_pin_pointers", "weapon_4star_conductors"]},
+      "normalMods": ["Tweaked Automatic Receiver", "Aligned Long Barrel", "Forceful Stock", "Stinging / Perforating Magazine", "Reflex Sight (Dot)", "Suppressor"]
+    },
+    "plasma_caster": {
+      "engines": ["vats_crit_loop", "weak_point_crippling", "elemental_energy"],
+      "ammoPerk": "batteries_included",
+      "weaponMods": {"1": ["weapon_1star_furious", "weapon_1star_bloodied", "weapon_1star_anti_armor"], "2": ["weapon_2star_vital", "weapon_2star_rapid"], "3": ["weapon_3star_vats_optimized"], "4": ["weapon_4star_pin_pointers", "weapon_4star_conductors"]},
+      "normalMods": ["Calibrated Capacitor (or Prime Capacitor)", "Aligned Sniper Barrel"]
+    },
+    "v63_zweihaender": {
+      "engines": ["melee_core", "onslaught_melee", "elemental_energy"],
+      "ammoPerk": "",
+      "weaponMods": {"1": ["weapon_1star_furious", "weapon_1star_juggernauts", "weapon_1star_ferals"], "2": ["weapon_2star_rapid", "weapon_2star_heavy_hitters"], "3": ["weapon_3star_strength"], "4": ["weapon_4star_pounders", "weapon_4star_fencers"]},
+      "normalMods": ["Aftershock Blade", "Static Turbine"]
+    },
+    "auto_axe": {
+      "engines": ["melee_core", "onslaught_melee", "elemental_energy"],
+      "ammoPerk": "",
+      "weaponMods": {"1": ["weapon_1star_furious", "weapon_1star_vampires"], "2": ["weapon_2star_heavy_hitters"], "3": ["weapon_3star_strength"], "4": ["weapon_4star_pounders"]},
+      "normalMods": ["Electrified (scales with Science! INT)"]
+    }
+  },
+  "armorRankings": {
+    "regular": {
+      "stealth_ranged": {
+        "bisOrder": ["secret_service_armor", "brotherhood_recon_armor", "covert_scout_armor"],
+        "chestSwapNotes": {
+          "secret_service_armor": {"uniqueSetKey": "bulwark", "reason": "Swap chest to Bulwark (+35% protection, supports Buttressed + Jetpack) with 4x Secret Service limbs."},
+          "brotherhood_recon_armor": {"uniqueSetKey": "last_stand", "reason": "Optional Last Stand unique Brotherhood Recon chest with Jetpack support."}
+        },
+        "normalMods": {"chest": ["Buttressed", "Jetpack"], "limbs": ["Buttressed", "Ultra-Light Build (+5 AP each)"]},
+        "default2Star": ["armor_2star_agility", "armor_2star_endurance"],
+        "default3Star": ["armor_3star_active", "armor_3star_thru_hikers", "armor_3star_arms_keepers"],
+        "default4Star": ["armor_4star_limit_breaking", "armor_4star_rangers"]
+      },
+      "general_ranged": {
+        "bisOrder": ["brotherhood_recon_armor", "secret_service_armor", "civil_engineer_armor"],
+        "chestSwapNotes": {
+          "secret_service_armor": {"uniqueSetKey": "bulwark", "reason": "Optional Bulwark chest upgrade (+35% protection + Jetpack)."},
+          "brotherhood_recon_armor": {"uniqueSetKey": "last_stand", "reason": "Optional Last Stand unique chest upgrade."}
+        },
+        "normalMods": {"chest": ["Buttressed", "Jetpack"], "limbs": ["Buttressed", "Ultra-Light Build (or Deep Pocketed)"]},
+        "default2Star": ["armor_2star_agility", "armor_2star_endurance", "armor_2star_elementalist"],
+        "default3Star": ["armor_3star_active", "armor_3star_healthy", "armor_3star_thru_hikers"],
+        "default4Star": ["armor_4star_limit_breaking", "armor_4star_rangers"]
+      },
+      "melee": {
+        "bisOrder": ["thorn_armor", "secret_service_armor", "brotherhood_recon_armor"],
+        "chestSwapNotes": {
+          "secret_service_armor": {"uniqueSetKey": "bulwark", "reason": "Bulwark chest adds +35% protection for front-line melee."}
+        },
+        "normalMods": {"chest": ["Shadowed / Buttressed", "Ultra-Light Build (or Jetpack on SS/BoS)"], "limbs": ["Shadowed / Buttressed", "Ultra-Light Build (or Brawling on arms)"]},
+        "default2Star": ["armor_2star_strength", "armor_2star_endurance"],
+        "default3Star": ["armor_3star_secret_agents", "armor_3star_healthy", "armor_3star_thru_hikers"],
+        "default4Star": ["armor_4star_bruisers", "armor_4star_tankys", "armor_4star_sawbones"]
+      }
+    },
+    "power_armor": {
+      "vats_raid_heavy": {
+        "bisOrder": ["vulcan_power_armor", "union_power_armor", "hellcat_power_armor"],
+        "normalMods": {
+          "helmet": ["V.A.T.S. Matrix Overlay (or Internal Database for INT/XP)"],
+          "torso": ["Emergency Protocols (Low HP Human) / Jetpack or Core Assembly (Full HP / Ghoul)"],
+          "arms": ["Gimbal Bracers (Vulcan unique +15% accuracy) / Optimized Bracers"],
+          "legs": ["Calibrated Shocks (+100 Carry Weight pair)"]
+        },
+        "default2Star": ["power_armor_2star_endurance", "power_armor_2star_agility", "power_armor_2star_intelligence"],
+        "default3Star": ["power_armor_3star_healthy", "power_armor_3star_active", "power_armor_3star_thru_hikers"],
+        "default4Star": ["power_armor_4star_limit_breaking", "power_armor_4star_rejuvenators", "power_armor_4star_aegis"]
+      },
+      "melee_brawler": {
+        "bisOrder": ["strangler_heart_power_armor", "union_power_armor", "vulcan_power_armor"],
+        "normalMods": {
+          "helmet": ["Internal Database (+2 INT)"],
+          "torso": ["Jet Pack (or Motion-Assist Servos +2 STR)"],
+          "arms": ["Optimized Bracers (cuts auto-melee / power attack AP cost)"],
+          "legs": ["Calibrated Shocks (+100 Carry Weight pair)"]
+        },
+        "default2Star": ["power_armor_2star_strength", "power_armor_2star_endurance"],
+        "default3Star": ["power_armor_3star_toxic", "power_armor_3star_thru_hikers", "power_armor_3star_arms_keepers"],
+        "default4Star": ["power_armor_4star_bruisers", "power_armor_4star_reflective"]
+      },
+      "tank_general": {
+        "bisOrder": ["union_power_armor", "vulcan_power_armor", "t_65_power_armor"],
+        "normalMods": {
+          "helmet": ["V.A.T.S. Matrix Overlay / Internal Database"],
+          "torso": ["Jet Pack / Emergency Protocols"],
+          "arms": ["Gimbal Bracers (Vulcan) / Optimized Bracers"],
+          "legs": ["Calibrated Shocks (+100 Carry Weight pair)"]
+        },
+        "default2Star": ["power_armor_2star_endurance", "power_armor_2star_elementalist"],
+        "default3Star": ["power_armor_3star_thru_hikers", "power_armor_3star_arms_keepers", "power_armor_3star_healthy"],
+        "default4Star": ["power_armor_4star_aegis", "power_armor_4star_rejuvenators", "power_armor_4star_reflective"]
+      }
+    }
+  },
+  "underarmorAndBackpack": {
+    "styles": {
+      "vats_crit": {"styleName": "Raider Style", "liningName": "Shielded Lining", "baseItem": "Secret Service Underarmor (or Raider Underarmor)", "bonus": "+2 PER, +3 AGI, +5 LCK (best AP + V.A.T.S. crit fill)."},
+      "heavy_melee_general": {"styleName": "Marine Style", "liningName": "Shielded Lining", "baseItem": "Marine Wetsuit (or Secret Service Underarmor)", "bonus": "+4 STR, +3 END, +3 AGI (top carry weight, HP, AP, and melee dmg)."},
+      "elemental_int_xp": {"styleName": "Vault Style", "liningName": "Shielded Lining", "baseItem": "Secret Service Underarmor (or Vault Jumpsuit)", "bonus": "+2 END, +5 INT, +3 LCK (maximizes Science!/Pyro-Technician/Cryologist INT scaling & XP)."},
+      "balanced_str_end": {"styleName": "Secret Service Style", "liningName": "Shielded Lining", "baseItem": "Secret Service Underarmor", "bonus": "+4 STR, +2 PER, +4 END (high raw resistances and melee/HP balance)."}
+    },
+    "backpacks": {
+      "general_optimized": {"modName": "High Capacity", "reason": "+60 Carry Weight standard endgame utility when Traveling Pharmacy & Thru-Hiker are equipped."},
+      "save_str_points": {"modName": "Chemist's", "reason": "90% chem weight reduction freeing 2 Strength perk points (replaces Traveling Pharmacy)."},
+      "save_end_points": {"modName": "Grocer's", "reason": "90% food/drink weight reduction freeing 2 Endurance perk points (replaces Thru-Hiker)."}
+    }
+  },
+  "mutationRules": {
+    "ranged_vats": {
+      "diet": "herbivore",
+      "core": ["adrenal_reaction", "bird_bones", "eagle_eyes", "egg_head", "herbivore", "herd_mentality", "marsupial", "speed_demon"],
+      "optional": ["scaly_skin", "chameleon", "healing_factor"],
+      "avoid": ["twisted_muscles", "carnivore"]
+    },
+    "ranged_energy": {
+      "diet": "herbivore",
+      "core": ["adrenal_reaction", "bird_bones", "eagle_eyes", "egg_head", "herbivore", "herd_mentality", "marsupial", "speed_demon"],
+      "optional": ["scaly_skin"],
+      "avoid": ["grounded", "twisted_muscles", "carnivore"]
+    },
+    "melee_brawler": {
+      "diet": "carnivore",
+      "core": ["adrenal_reaction", "bird_bones", "carnivore", "egg_head", "herd_mentality", "marsupial", "speed_demon", "talons", "twisted_muscles"],
+      "optional": ["scaly_skin", "chameleon", "unstable_isotope", "electrically_charged"],
+      "avoid": ["herbivore"]
+    }
+  },
+  "consumableKits": {
+    "herbivore_vats_crit": [
+      {"itemKey": "company_tea", "role": "Constant AP Regen"},
+      {"itemKey": "canned_blight_soup", "role": "+125% V.A.T.S. Crit Damage (Herbivore)"},
+      {"itemKey": "black_eyed_susans_soothin", "role": "+25% Damage & +13% XP (1h)"},
+      {"itemKey": "canned_brain_bombs", "role": "+7.5 INT (Herbivore + Strange in Numbers)"},
+      {"itemKey": "cranberry_relish", "role": "+25% Bonus XP (Herbivore)"},
+      {"itemKey": "canned_coffee", "role": "On-demand AP burst for boss V.A.T.S."},
+      {"itemKey": "overdrive", "role": "+15% Damage & +30% Crit Damage chem"}
+    ],
+    "herbivore_fire_ballistic": [
+      {"itemKey": "company_tea", "role": "Constant AP Regen"},
+      {"itemKey": "canned_blight_soup", "role": "+125% V.A.T.S. Crit Damage"},
+      {"itemKey": "black_eyed_susans_soothin", "role": "+25% Damage & +13% XP"},
+      {"itemKey": "ballistic_bock", "role": "+15% Ballistic Damage"},
+      {"itemKey": "steeped_melon_bloom_tea", "role": "+50 Max AP"},
+      {"itemKey": "steeped_melon_blossom_chai", "role": "+5 Agility"},
+      {"itemKey": "overdrive", "role": "Crit & damage boss chem"}
+    ],
+    "herbivore_energy": [
+      {"itemKey": "company_tea", "role": "Constant AP Regen"},
+      {"itemKey": "canned_blight_soup", "role": "+125% V.A.T.S. Crit Damage"},
+      {"itemKey": "canned_brain_bombs", "role": "+7.5 INT (scales Science! energy dmg)"},
+      {"itemKey": "high_voltage_hefe", "role": "+15% Energy Weapon Damage"},
+      {"itemKey": "canned_coffee", "role": "Boss V.A.T.S. AP sustain"},
+      {"itemKey": "overdrive", "role": "Crit & damage boss chem"}
+    ],
+    "carnivore_melee": [
+      {"itemKey": "tasty_yao_guai_roast", "role": "Massive melee damage boost (Carnivore)"},
+      {"itemKey": "tasty_mutant_hound_stew", "role": "High melee damage food (Carnivore)"},
+      {"itemKey": "deathclaw_wellington", "role": "+8 STR (Carnivore + Strange in Numbers)"},
+      {"itemKey": "broiled_scorchbeast_brain", "role": "+7.5 INT (scales elemental melee perks)"},
+      {"itemKey": "tasty_squirrel_stew", "role": "+25% Bonus XP (Carnivore)"},
+      {"itemKey": "company_tea", "role": "AP regen for power attacks / auto-melee"},
+      {"itemKey": "fury", "role": "+30% Melee Damage chem"}
+    ]
+  },
+  "bobbleheadAndMagazineKits": {
+    "heavy_energy": {
+      "bobbleheads": [
+        {"itemKey": "bobblehead_big_guns", "role": "+20% Heavy Gun Damage (1st BiS for Gauss Minigun / heavy energy)"},
+        {"itemKey": "bobblehead_energy_weapons", "role": "+20% Energy Damage (great when pairing with V63-BERTHA)"},
+        {"itemKey": "bobblehead_leader", "role": "+5% XP Bonus (XP / farming alternative)"}
+      ],
+      "magazines": [
+        {"itemKey": "tesla_science_9", "role": "+100% Heavy Gun Critical Damage (1st BiS for V.A.T.S. heavy)"},
+        {"itemKey": "tesla_science_7", "role": "+100% Energy Gun Critical Damage (2nd BiS / Energy hybrid)"},
+        {"itemKey": "live_love_8", "role": "+5% XP on a team (XP alternative)"}
+      ]
+    },
+    "heavy_ballistic": {
+      "bobbleheads": [
+        {"itemKey": "bobblehead_big_guns", "role": "+20% Heavy Gun Damage (1st BiS for LMG / heavy guns)"},
+        {"itemKey": "bobblehead_small_guns", "role": "+20% Ballistic Gun Damage (common meta pick for Red Terror / hybrid)"},
+        {"itemKey": "bobblehead_leader", "role": "+5% XP Bonus (XP / farming alternative)"}
+      ],
+      "magazines": [
+        {"itemKey": "tesla_science_9", "role": "+100% Heavy Gun Critical Damage (1st BiS for Heavy V.A.T.S.)"},
+        {"itemKey": "guns_and_bullets_3", "role": "+100% Ballistic Gun Critical Damage (top Red Terror / ballistic raid pick)"},
+        {"itemKey": "live_love_8", "role": "+5% XP on a team (XP alternative)"}
+      ]
+    },
+    "commando_ballistic": {
+      "bobbleheads": [
+        {"itemKey": "bobblehead_small_guns", "role": "+20% Ballistic Gun Damage (1st BiS for Commando / Rifle / Bow)"},
+        {"itemKey": "bobblehead_leader", "role": "+5% XP Bonus (XP / farming alternative)"}
+      ],
+      "magazines": [
+        {"itemKey": "guns_and_bullets_3", "role": "+100% Ballistic Gun Critical Damage (1st BiS for V.A.T.S. Crit)"},
+        {"itemKey": "live_love_8", "role": "+5% XP on a team (XP alternative)"}
+      ]
+    },
+    "commando_energy": {
+      "bobbleheads": [
+        {"itemKey": "bobblehead_energy_weapons", "role": "+20% Energy Weapon Damage (1st BiS)"},
+        {"itemKey": "bobblehead_intelligence", "role": "+2 INT (boosts Science! energy scaling & XP)"}
+      ],
+      "magazines": [
+        {"itemKey": "tesla_science_7", "role": "+100% Energy Gun Critical Damage (1st BiS)"},
+        {"itemKey": "guns_and_bullets_9", "role": "+100% Plasma Gun Critical Damage (if running Plasma / Enclave)"},
+        {"itemKey": "live_love_8", "role": "+5% XP on a team (XP alternative)"}
+      ]
+    },
+    "explosive": {
+      "bobbleheads": [
+        {"itemKey": "bobblehead_explosive", "role": "+30% Explosive Damage (1st BiS)"},
+        {"itemKey": "bobblehead_big_guns", "role": "+20% Heavy Gun Damage (2nd BiS)"}
+      ],
+      "magazines": [
+        {"itemKey": "tesla_science_8", "role": "+50% Critical Damage (general boss buff)"},
+        {"itemKey": "live_love_8", "role": "+5% XP on a team (XP alternative)"}
+      ]
+    },
+    "melee": {
+      "bobbleheads": [
+        {"itemKey": "bobblehead_melee", "role": "+20% Melee Weapon Damage (1st BiS)"},
+        {"itemKey": "bobblehead_strength", "role": "+2 Strength (scales melee damage & carry weight)"}
+      ],
+      "magazines": [
+        {"itemKey": "grognak_the_barbarian_1", "role": "+15% All Melee Damage (1st BiS)"},
+        {"itemKey": "us_covert_operations_manual_8", "role": "+25% Unarmed & Knife Damage (best for Cosmic Knife / Unarmed)"},
+        {"itemKey": "live_love_8", "role": "+5% XP on a team (XP alternative)"}
+      ]
+    },
+    "unarmed": {
+      "bobbleheads": [
+        {"itemKey": "bobblehead_unarmed", "role": "+25% Unarmed Damage (1st BiS)"},
+        {"itemKey": "bobblehead_strength", "role": "+2 Strength (scales unarmed damage)"}
+      ],
+      "magazines": [
+        {"itemKey": "us_covert_operations_manual_8", "role": "+25% Unarmed & Knife Damage (1st BiS)"},
+        {"itemKey": "grognak_the_barbarian_1", "role": "+15% All Melee Damage (2nd BiS)"}
+      ]
+    }
+  },
+  "benchmarkFixtures": [
+    {
+      "id": "build_1_ghoul_stealth_commando",
+      "title": "Ghoul Stealth Commando (Elder's Mark + Anchorage Ace)",
+      "inputs": {"raceProfile": "ghoul_high_feral", "weapons": ["elders_mark", "anchorage_ace"], "armorPreference": "regular", "mode": "general_optimized"},
+      "expectedCorePerks": ["bullet_storm", "lock_and_load", "arms_keeper", "number_cruncher", "tank_killer", "concentrated_fire", "ironclad", "thru_hiker", "starched_genes", "glowing_gut", "strange_in_numbers", "tenderizer", "good_with_salt", "covert_operative", "gunslinger", "gunslinger_expert", "guerrilla_expert", "guerrilla_master", "mister_sandman", "escape_artist", "better_criticals", "critical_savvy", "class_freak", "faulty_spots", "glowing_criticals"],
+      "expectedArmor1Star": "armor_1star_lucid",
+      "expectedArmor4Star": "armor_4star_limit_breaking",
+      "expectedWeapon1Star": "weapon_1star_furious"
+    },
+    {
+      "id": "build_2_human_low_hp_raid_gunner",
+      "title": "Human Low-HP Raid Heavy (Gauss Minigun + Vulcan PA)",
+      "inputs": {"raceProfile": "human_low_health", "weapons": ["gauss_minigun"], "armorPreference": "power_armor", "mode": "general_optimized"},
+      "expectedCorePerks": ["bullet_storm", "bringing_the_big_guns", "lock_and_load", "arms_keeper", "number_cruncher", "concentrated_fire", "center_masochist", "tank_killer", "ironclad", "life_giver", "starched_genes", "thru_hiker", "strange_in_numbers", "tenderizer", "batteries_included", "demolition_expert", "science", "nerd_rage", "good_with_salt", "gunslinger", "gunslinger_expert", "guerrilla_expert", "guerrilla_master", "action_boy", "better_criticals", "critical_savvy", "class_freak"],
+      "expectedPA1Star": "power_armor_1star_bolstering",
+      "expectedPASet": "vulcan_power_armor",
+      "expectedWeapon1Star": "weapon_1star_furious"
+    },
+    {
+      "id": "build_3_human_v63_bertha_crippling",
+      "title": "Human Full-Health Energy Crippler (V63-BERTHA)",
+      "inputs": {"raceProfile": "human_full_health", "weapons": ["v63_bertha"], "armorPreference": "regular", "mode": "general_optimized"},
+      "expectedCorePerks": ["number_cruncher", "tank_killer", "center_masochist", "grenadier", "science", "batteries_included", "strange_in_numbers", "tenderizer", "starched_genes", "class_freak"],
+      "expectedWeapon4Star": "weapon_4star_bullys"
+    },
+    {
+      "id": "build_4_ghoul_zero_feral_melee",
+      "title": "Ghoul 0% Feral Melee (V63 Zweihaender + Thorn / Strangler Heart)",
+      "inputs": {"raceProfile": "ghoul_zero_feral_melee", "weapons": ["v63_zweihaender"], "armorPreference": "regular", "mode": "min_max"},
+      "expectedCorePerks": ["incisor", "martial_artist", "wound_salter", "blood_luster", "rad_reaver", "glowing_gut", "science_monster", "science", "faulty_spots"],
+      "expectedArmorSet": "thorn_armor",
+      "expectedArmor4Star": "armor_4star_bruisers",
+      "expectedPrimaryOverflowStat": "S"
+    },
+    {
+      "id": "build_5_ghoul_red_terror_fire_raid",
+      "title": "Ghoul High-Feral Fire Raid LMG (Red Terror + Brotherhood Recon)",
+      "inputs": {"raceProfile": "ghoul_high_feral", "weapons": ["red_terror"], "armorPreference": "regular", "mode": "general_optimized"},
+      "expectedCorePerks": ["bullet_storm", "lock_and_load", "arms_keeper", "bandolier", "number_cruncher", "concentrated_fire", "center_masochist", "deal_sealer", "tank_killer", "awareness", "ironclad", "glowing_gut", "life_giver", "thru_hiker", "tenderizer", "united_ordeal", "strange_in_numbers", "pyro_technician", "good_with_salt", "gunslinger", "gunslinger_expert", "guerrilla_expert", "guerrilla_master", "jaguar_speed", "action_boy", "better_criticals", "critical_savvy", "faulty_spots", "glowing_criticals", "wild_west_hands"],
+      "expectedArmor1Star": "armor_1star_lucid",
+      "expectedArmor4Star": "armor_4star_limit_breaking",
+      "expectedWeapon1Star": "weapon_1star_furious"
+    }
+  ]
+}

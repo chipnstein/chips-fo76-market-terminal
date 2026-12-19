@@ -79,6 +79,11 @@ challengesPage = st.Page(
     title="Challenges",
     url_path="challenges",
 )
+buildsPage = st.Page(
+    "views/builds.py",
+    title="Builds",
+    url_path="builds",
+)
 aboutPage = st.Page(
     "views/about.py",
     title="About & Credits",
@@ -95,7 +100,7 @@ statusPage = st.Page(
     url_path="status",
 )
 
-navPages = [trading_page, stashPage, minervaPage, eventsPage, atomicShopPage, challengesPage, mapPage]
+navPages = [trading_page, stashPage, minervaPage, eventsPage, atomicShopPage, challengesPage, mapPage, buildsPage]
 
 # Staff-only Moderation Console (Site Banner, Audit Log, and Admin-only Manage Moderators)
 if isModerator:
@@ -135,6 +140,7 @@ guidePageRegistry = {
     "atomic-shop": atomicShopPage,
     "challenges": challengesPage,
     "map": mapPage,
+    "builds": buildsPage,
 }
 handlePendingQuickGuideNavigation(currentURLPath=pg.url_path, pageRegistry=guidePageRegistry)
 

@@ -42,10 +42,10 @@ with row1Right:
         st.markdown("#### Item Catalog, Minerva, Events & Atomic Shop")
         st.markdown(
             "- **[Fallout Wiki (fallout.wiki)](https://fallout.wiki/)** - Item catalog names, tradeable flags, direct wiki links, "
-            "Minerva's Emporium plan lists, and the Burning Springs Appalachia map artwork. Extracted wiki data and map artwork are used under **[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)** "
+            "Minerva's Emporium plan lists, live perk/mod/mutation mechanics for the Builds Generator, and the Burning Springs Appalachia map artwork. Extracted wiki data and map artwork are used under **[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)** "
             "(Share-Alike applies to adapted wiki content).\n"
             "- **[Mappalachia (AHeroicLlama)](https://github.com/AHeroicLlama/Mappalachia)** - Open-source Fallout 76 datamining reference providing the curated worldspace spawn coordinates and POI positions powering the Appalachia Map.\n"
-            "- **[FWDekker / fo76-dumps](https://github.com/FWDekker/fo76-dumps)** - Automated Fallout 76 game-file data dumps complementing missing newer items, legendary mods, and plans in the Stash & OCR catalog.\n"
+            "- **[FWDekker / fo76-dumps](https://github.com/FWDekker/fo76-dumps)** - Automated Fallout 76 game-file data dumps powering live weapon, armor, and mod tables in the Builds Generator and Stash/OCR catalog.\n"
             "- **[Bethesda Fallout 76 News & Seasons](https://fallout.bethesda.net/en-EU/games/fallout-76/seasons)** - Official Season overview, "
             "Community Event calendar, and Monthly Atomic Shop schedules *(Fallout 76 trademarks & game content © ZeniMax Media Inc. / Bethesda Softworks LLC)*."
         )

@@ -1,0 +1,79 @@
+{
+  "_meta": {
+    "schemaVersion": 1,
+    "description": "Admin-maintained live game overrides applied non-destructively on top of data/builds_mechanics.db whenever wiki text lags behind live patches.",
+    "lastUpdatedUTC": "2026-12-19T16:20:00Z",
+    "gamePatchNote": "Verified against Patch 72 (Dec 2026) and live in-game inspection."
+  },
+  "legendary_mods": {
+    "armor_1star_bolstering": {
+      "description": "Grants up to 10% Damage Reduction as your health decreases (up to 50% on a full 5-piece stack; scales with missing HP, typically ~8-9% at 20% HP and maxing near 15% HP).",
+      "notes": "Live-verified % Damage Reduction (replaces outdated flat DR/ER wiki text)."
+    },
+    "power_armor_1star_bolstering": {
+      "description": "Grants up to 10% Damage Reduction as your health decreases (up to 50% on a full 5-piece stack; scales with missing HP, typically ~8-9% at 20% HP and maxing near 15% HP).",
+      "notes": "Live-verified % Damage Reduction (replaces outdated flat DR/ER wiki text)."
+    },
+    "armor_1star_mutants": {
+      "description": "Grants up to 5% Damage Reduction per piece as you acquire mutations (up to 25% on a full 5-piece stack; scales non-linearly: ~0.41% per mutation for 1-11 reaching 4.5%, then ~0.1% per mutation for 12-16).",
+      "notes": "2nd BiS for High-Feral Ghouls behind Lucid (6% DR/piece); live-tested at 4.7% DR with 12 mutations."
+    },
+    "power_armor_1star_mutants": {
+      "description": "Grants up to 5% Damage Reduction per piece as you acquire mutations (up to 25% on a full 5-piece stack; scales non-linearly: ~0.41% per mutation for 1-11 reaching 4.5%, then ~0.1% per mutation for 12-16).",
+      "notes": "2nd BiS for High-Feral Ghouls behind Lucid (6% DR/piece); live-tested at 4.7% DR with 12 mutations."
+    },
+    "weapon_1star_mutants": {
+      "description": "Additive +5% bonus weapon damage per mutation, up to +50% at 10 or more mutations.",
+      "notes": "Confirmed live additive scaling (+5 percentage points per mutation, cap +50%)."
+    },
+    "armor_2star_elementalist": {
+      "description": "Increases all resistances by +25 each per worn piece (up to +125 flat resistance across Physical, Energy, Radiation, Fire, Cryo, and Poison on a full 5-piece stack).",
+      "notes": "Flat resistance points (+25 per piece, not percentage)."
+    },
+    "power_armor_2star_elementalist": {
+      "description": "Increases all resistances by +25 each per worn piece (up to +125 flat resistance across Physical, Energy, Radiation, Fire, Cryo, and Poison on a full 5-piece stack).",
+      "notes": "Flat resistance points (+25 per piece, not percentage)."
+    },
+    "weapon_2star_pyro_technicians": {
+      "weaponScope": "all",
+      "description": "Adds bonus Fire damage to weapon attacks (applies to ranged guns and melee weapons; scales with Pyro-Technician in INT).",
+      "notes": "Patch 72 (Dec 2026): enabled on ranged weapons in addition to melee."
+    },
+    "weapon_2star_cryologists": {
+      "weaponScope": "all",
+      "description": "Adds bonus Cryo damage and slow buildup to weapon attacks (applies to ranged guns and melee weapons; scales with Cryologist in INT; no longer freezes targets immediately).",
+      "notes": "Patch 72 (Dec 2026): enabled on ranged weapons in addition to melee; cryo freeze changed to buildup."
+    },
+    "weapon_2star_poisoners": {
+      "weaponScope": "all",
+      "description": "Adds bonus Poison damage over time to weapon attacks (applies to ranged guns and melee weapons).",
+      "notes": "Patch 72 (Dec 2026): enabled on ranged weapons in addition to melee."
+    },
+    "weapon_4star_icemens": {
+      "weaponScope": "all",
+      "description": "+20% Cryo damage and slow buildup on weapon hits (applies to both ranged guns and melee weapons; no longer freezes targets immediately).",
+      "notes": "Patch 72 (Dec 2026): expanded from melee-only to ranged and melee weapons."
+    },
+    "weapon_3star_burning": {
+      "weaponScope": "all",
+      "description": "Adds bonus Fire damage over time on hit.",
+      "notes": "Backfilled from live SeventySix.esm."
+    },
+    "weapon_3star_toxic": {
+      "weaponScope": "all",
+      "description": "Adds bonus Poison damage over time on hit.",
+      "notes": "Backfilled from live SeventySix.esm."
+    },
+    "weapon_3star_frozen": {
+      "weaponScope": "all",
+      "description": "Adds bonus Cryo damage on hit.",
+      "notes": "Backfilled from live SeventySix.esm."
+    }
+  },
+  "perks": {},
+  "legendary_perks": {},
+  "weapons": {},
+  "armor_sets": {},
+  "mutations": {},
+  "consumables": {}
+}

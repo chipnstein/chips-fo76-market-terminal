@@ -9,6 +9,7 @@ import streamlit as st
 
 from dashboard.icons import renderPageHeading
 from dashboard.theme import buildPillHTML
+from database.builds_db import BuildsDB
 from database.map_spawns_db import MapSpawnsDB
 from utils.maintenance import (
     bethesdaStatusURL,
@@ -212,6 +213,24 @@ def _collectFeedHealthCards(nowUTC: datetime) -> list[dict]:
         )
     else:
         cards.append({"name": "Appalachia Map & Spawn DB", "variant": "partial", "badge": "UNCACHED", "detail": "Run sync_map_spawns.py to build."})
+
+    buildsDB = BuildsDB()
+    if buildsDB.isAvailable():
+        bMeta = buildsDB.getMetadata()
+        cards.append(
+            {
+                "name": "Builds & Synergy Mechanics DB",
+                "variant": "completed",
+                "badge": "OPERATIONAL",
+                "detail": (
+                    f"Game {bMeta.get('game_version', 'N/A')} • "
+                    f"{bMeta.get('perks_count', '0')} perks, {bMeta.get('legendary_mods_count', '0')} legendary mods & "
+                    f"{bMeta.get('weapons_count', '0')} weapons."
+                ),
+            }
+        )
+    else:
+        cards.append({"name": "Builds & Synergy Mechanics DB", "variant": "partial", "badge": "UNCACHED", "detail": "Run sync_builds_db.py to build."})
 
     return cards
 

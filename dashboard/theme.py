@@ -278,6 +278,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
     icoShop = buildIconDataURI("shop", themeKey)
     icoMap = buildIconDataURI("map", themeKey)
     icoChallenges = buildIconDataURI("challenges", themeKey)
+    icoBuilds = buildIconDataURI("builds", themeKey)
     icoModeration = buildIconDataURI("moderation", themeKey)
     icoVendor = buildIconDataURI("vendor", themeKey)
     icoStashBox = buildIconDataURI("stashBox", themeKey)
@@ -568,8 +569,10 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
         }}
     }}
 
-    /* React-safe desktop top-nav overflow hiding + themed More dropdown */
-    .t76-nav-overflow-hidden {{
+    /* React-safe desktop top-nav overflow hiding + themed More dropdown.
+       Uses a custom data-* attribute because React overwrites className on SPA route changes. */
+    .t76-nav-overflow-hidden,
+    header[data-testid="stHeader"] [data-t76-overflow="1"] {{
         display: none !important;
     }}
 
@@ -787,6 +790,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
     header[data-testid="stHeader"] a[href$="/atomic-shop"]::before,
     header[data-testid="stHeader"] a[href$="/map"]::before,
     header[data-testid="stHeader"] a[href$="/challenges"]::before,
+    header[data-testid="stHeader"] a[href$="/builds"]::before,
     [data-testid="stSidebar"] a[href$="/"]::before,
     [data-testid="stSidebar"] a[href$="/stash"]::before,
     [data-testid="stSidebar"] a[href$="/minerva"]::before,
@@ -794,6 +798,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
     [data-testid="stSidebar"] a[href$="/atomic-shop"]::before,
     [data-testid="stSidebar"] a[href$="/map"]::before,
     [data-testid="stSidebar"] a[href$="/challenges"]::before,
+    [data-testid="stSidebar"] a[href$="/builds"]::before,
     a[href$="/listing"]::before,
     a[href$="/moderation"]::before,
     a[href$="/vendor-shop"]::before,
@@ -846,6 +851,11 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
     header[data-testid="stHeader"] a[href$="/challenges"]::before,
     [data-testid="stSidebar"] a[href$="/challenges"]::before {{
         background-image: {icoChallenges};
+    }}
+
+    header[data-testid="stHeader"] a[href$="/builds"]::before,
+    [data-testid="stSidebar"] a[href$="/builds"]::before {{
+        background-image: {icoBuilds};
     }}
 
     a[href$="/moderation"]::before {{
@@ -1793,6 +1803,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
         header[data-testid="stHeader"] a[href$="/atomic-shop"]::before,
         header[data-testid="stHeader"] a[href$="/map"]::before,
         header[data-testid="stHeader"] a[href$="/challenges"]::before,
+        header[data-testid="stHeader"] a[href$="/builds"]::before,
         a[href$="/listing"]::before,
         a[href$="/moderation"]::before,
         a[href$="/vendor-shop"]::before,

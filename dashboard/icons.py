@@ -408,6 +408,18 @@ iconTemplates: dict[str, str] = {
         'fill="{primary}" fill-opacity="0.32" stroke="{primarySoft}" stroke-width="1.35" stroke-linejoin="round"/>'
         '<circle cx="12" cy="11.6" r="1.2" fill="{green}"/>'
     ),
+    # 28. Builds & Synergy Generator - Stacked S.P.E.C.I.A.L. Perk Card & Blueprint Gear
+    "builds": (
+        '<rect x="3.2" y="4.2" width="12.2" height="15.8" rx="2.1" '
+        'fill="{surface}" stroke="{secondary}" stroke-width="1.45"/>'
+        '<rect x="6.4" y="2.8" width="12.8" height="16.4" rx="2.1" '
+        'fill="{surface}" stroke="{primary}" stroke-width="1.6"/>'
+        '<rect x="8.2" y="4.8" width="9.2" height="3.2" rx="0.9" fill="{primary}" fill-opacity="0.28"/>'
+        '<polygon points="12.8,9.4 13.8,11.6 16.2,11.9 14.4,13.5 14.9,15.8 12.8,14.6 10.7,15.8 11.2,13.5 9.4,11.9 11.8,11.6" '
+        'fill="{green}" fill-opacity="0.35" stroke="{green}" stroke-width="1.2" stroke-linejoin="round"/>'
+        '<circle cx="17.8" cy="17.8" r="3.4" fill="{surface}" stroke="{primarySoft}" stroke-width="1.4"/>'
+        '<circle cx="17.8" cy="17.8" r="1.25" fill="{primary}"/>'
+    ),
 }
 
 
