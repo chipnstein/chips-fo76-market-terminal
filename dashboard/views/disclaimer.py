@@ -18,8 +18,9 @@ with st.container(border=True):
     st.markdown(
         "- **Game Trademarks & IP:** All Fallout 76 trademarks, item names, lore references, and game "
         "intellectual property belong strictly to their respective owners (Bethesda Softworks / ZeniMax Media).\n"
-        "- **Community Wiki Data (`CC BY-SA 3.0`):** Extracted Fallout 76 item catalog entries and Minerva "
-        "plan lists sourced from [Fallout Wiki (fallout.wiki)](https://fallout.wiki/) are used and attributed "
+        "- **Community Wiki Data (`CC BY-SA 3.0`):** Extracted Fallout 76 item catalog entries, Minerva "
+        "plan lists, Builds mechanics data, and Burning Springs Appalachia map artwork sourced from "
+        "[Fallout Wiki (fallout.wiki)](https://fallout.wiki/) are used and attributed "
         "under the [Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0)](https://creativecommons.org/licenses/by-sa/3.0/) license.\n"
         "- **As-Is / Zero Liability:** Terminal76.trade is provided free of charge, **\"as-is\"**, without "
         "warranty of any kind (express or implied), including uninterrupted uptime, pricing accuracy, or "
@@ -32,8 +33,10 @@ with st.container(border=True):
     st.subheader("Scope of Tools & Peer-to-Peer Trading")
     st.markdown(
         "Terminal76.trade provides **read-only 90-day market analytics** (aggregated from public r/Market76 posts), "
-        "a **private Personal Stash & Trade Tracker** with PC mod/OCR import and WTS list formatting, and "
-        "**daily Wasteland utilities** (Nuke Codes, Minerva's Emporium, Seasons & Community Events, and Atomic Shop deals)."
+        "a **private Personal Stash & Trade Tracker** with PC mod/OCR import and WTS list formatting, "
+        "**gameplay planners & maps** (Builds & Synergy Generator, Wasteland Kitchen, Interactive Appalachia Spawn Map, "
+        "and Daily & Weekly Challenges), and **daily Wasteland utilities** (Nuke Codes, Minerva's Emporium, "
+        "Seasons & Community Events, and Atomic Shop deals)."
     )
     st.markdown(
         "- **No Escrow or Mediation:** All actual item exchanges happen directly inside Fallout 76 (or on "

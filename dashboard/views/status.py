@@ -81,30 +81,87 @@ def _checkMarketHistoryFeed(nowUTC: datetime) -> dict:
         return {"name": "Market History Feed (Reddit)", "variant": "cancelled", "badge": "DEGRADED", "detail": f"Read check failed: {err}"}
 
 
-def _checkListingsStore() -> dict:
-    listingsPath = dataDir / "listings.db"
-    archivePath = dataDir / "listings_archive.db"
-    if not listingsPath.exists():
-        return {"name": "Trade Listings Store", "variant": "cancelled", "badge": "OFFLINE", "detail": "Listings database unavailable."}
-    try:
-        with closing(sqlite3.connect(f"file:{listingsPath}?mode=ro", uri=True, timeout=5.0)) as conn:
-            activeCount = int(conn.execute("SELECT COUNT(*) FROM listings WHERE status = 'ACTIVE'").fetchone()[0])
-        archivedCount = 0
-        if archivePath.exists():
-            with closing(sqlite3.connect(f"file:{archivePath}?mode=ro", uri=True, timeout=5.0)) as conn:
-                archivedCount = int(conn.execute("SELECT COUNT(*) FROM archived_listings").fetchone()[0])
+def _checkItemCatalogFeed(nowUTC: datetime) -> dict:
+    """Checks the merged Fallout Wiki + FWDekker/fo76-dumps item catalog files."""
+    fandomPath = dataDir / "fandom_cache.json"
+    supplementPath = dataDir / "game_catalog_supplement.json"
+
+    wikiItems: dict = {}
+    suppItems: dict = {}
+    timestampsUTC: list[datetime] = []
+
+    if fandomPath.exists():
+        try:
+            rawWiki = json.loads(fandomPath.read_text(encoding="utf-8"))
+            if isinstance(rawWiki, dict):
+                wikiItems = rawWiki
+            timestampsUTC.append(datetime.fromtimestamp(fandomPath.stat().st_mtime, tz=timezone.utc))
+        except (OSError, json.JSONDecodeError) as err:
+            return {
+                "name": "Item Catalog (Wiki + Game Dumps)",
+                "variant": "cancelled",
+                "badge": "DEGRADED",
+                "detail": f"Failed reading wiki catalog: {err}",
+            }
+
+    if supplementPath.exists():
+        try:
+            rawSupp = json.loads(supplementPath.read_text(encoding="utf-8"))
+            if isinstance(rawSupp, dict):
+                if isinstance(rawSupp.get("items"), dict):
+                    suppItems = rawSupp["items"]
+                suppMeta = rawSupp.get("meta") if isinstance(rawSupp.get("meta"), dict) else {}
+                syncedRaw = suppMeta.get("synced_at")
+                parsedSuppDT = None
+                if syncedRaw:
+                    try:
+                        parsedSuppDT = datetime.fromisoformat(str(syncedRaw).replace("Z", "+00:00"))
+                        if parsedSuppDT.tzinfo is None:
+                            parsedSuppDT = parsedSuppDT.replace(tzinfo=timezone.utc)
+                        parsedSuppDT = parsedSuppDT.astimezone(timezone.utc)
+                    except ValueError:
+                        parsedSuppDT = None
+                timestampsUTC.append(
+                    parsedSuppDT or datetime.fromtimestamp(supplementPath.stat().st_mtime, tz=timezone.utc)
+                )
+        except (OSError, json.JSONDecodeError):
+            pass
+
+    if not wikiItems and not suppItems:
         return {
-            "name": "Trade Listings & Archive",
-            "variant": "completed",
-            "badge": "OPERATIONAL",
-            "detail": f"{activeCount:,} active listing(s) • {archivedCount:,} archived record(s).",
+            "name": "Item Catalog (Wiki + Game Dumps)",
+            "variant": "partial",
+            "badge": "UNCACHED",
+            "detail": "Awaiting catalog sync.",
         }
-    except sqlite3.Error as err:
-        return {"name": "Trade Listings & Archive", "variant": "cancelled", "badge": "DEGRADED", "detail": f"Read check failed: {err}"}
+
+    # Count unique item names across both catalogs so overlapping keys are never double-counted
+    mergedCount = len(set(wikiItems.keys()) | set(suppItems.keys()))
+    wikiCount = len(wikiItems)
+    suppCount = len(suppItems)
+    latestDT = max(timestampsUTC) if timestampsUTC else None
+
+    if suppCount > 0:
+        detailText = (
+            f"{mergedCount:,} items ({wikiCount:,} wiki + {suppCount:,} game dumps) • "
+            f"Updated {_formatAgeText(latestDT, nowUTC)}."
+        )
+    else:
+        detailText = (
+            f"{wikiCount:,} wiki items (game dumps uncached) • "
+            f"Updated {_formatAgeText(latestDT, nowUTC)}."
+        )
+
+    return {
+        "name": "Item Catalog (Wiki + Game Dumps)",
+        "variant": "completed",
+        "badge": "OPERATIONAL",
+        "detail": detailText,
+    }
 
 
 def _collectFeedHealthCards(nowUTC: datetime) -> list[dict]:
-    cards: list[dict] = [_checkMarketHistoryFeed(nowUTC), _checkListingsStore()]
+    cards: list[dict] = [_checkMarketHistoryFeed(nowUTC), _checkItemCatalogFeed(nowUTC)]
 
     nukeData, nukeDT = _readJSONTimestamp(dataDir / "nuke_codes.json", "fetched_at")
     if nukeData:

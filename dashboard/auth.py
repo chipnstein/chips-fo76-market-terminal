@@ -17,8 +17,8 @@ cookieAckName = "terminal76_cookie_ack"
 # Bump cookiePolicyVersion whenever a new cookie is added or cookie scope changes;
 # visitors who accepted an older version will automatically see the updated notice once
 # without losing their signed-in session.
-# History: "1" = session + cookie_ack | "2" = added theme preference cookie
-cookiePolicyVersion = "2"
+# History: "1" = session + cookie_ack | "2" = added theme cookie | "3" = added Quick Guide dismissal cookie
+cookiePolicyVersion = "3"
 themeCookieName = "terminal76_theme"
 guideDismissCookieName = "terminal76_guide_dismissed"
 sessionTTLDays = 30
@@ -281,7 +281,7 @@ def dismissQuickGuide() -> None:
 def getActiveThemeKey() -> str:
     """
     Returns the visitor's active theme key ('vaultTec', 'pipBoy', 'wasteland', or 'seasonal').
-    Defaults to 'vaultTec' for first-time visitors; restores smoothly from market76_theme cookie.
+    Defaults to 'vaultTec' for first-time visitors; restores smoothly from terminal76_theme cookie.
     """
     sessionChoice = st.session_state.get("activeThemeKey")
     if sessionChoice in validThemeKeys:

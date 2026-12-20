@@ -15,8 +15,9 @@ with st.container(border=True):
     st.markdown(
         "**Terminal76.trade** is an independent, **free-to-use**, open-source (MIT-licensed) Fallout 76 community project, "
         "built and **personally hosted** for fellow Wastelanders to explore live 90-day market analytics, manage a private "
-        "multi-character stash & trade tracker (with PC export and screenshot OCR support), and check daily utilities like "
-        "Nuke Codes, Minerva's Emporium, Seasons & Events, and Atomic Shop deals."
+        "multi-character stash & trade tracker (with PC export and screenshot OCR support), plan characters and buff recipes "
+        "with the Builds & Synergy Generator (BETA) and Wasteland Kitchen, locate spawns on the interactive Appalachia Map, "
+        "and track Daily & Weekly Challenges, Nuke Codes, Minerva's Emporium, Seasons & Events, and Atomic Shop deals."
     )
     st.markdown(
         "- **100% Free:** No ads, no paywalls, and no tracking cookies.\n"
