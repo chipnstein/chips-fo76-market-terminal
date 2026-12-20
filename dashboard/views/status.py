@@ -10,6 +10,7 @@ import streamlit as st
 from dashboard.icons import renderPageHeading
 from dashboard.theme import buildPillHTML
 from database.builds_db import BuildsDB
+from database.kitchen_db import KitchenDB
 from database.map_spawns_db import MapSpawnsDB
 from utils.maintenance import (
     bethesdaStatusURL,
@@ -231,6 +232,24 @@ def _collectFeedHealthCards(nowUTC: datetime) -> list[dict]:
         )
     else:
         cards.append({"name": "Builds & Synergy Mechanics DB", "variant": "partial", "badge": "UNCACHED", "detail": "Run sync_builds_db.py to build."})
+
+    kitchenDB = KitchenDB()
+    if kitchenDB.isAvailable():
+        kMeta = kitchenDB.getMetadata()
+        cards.append(
+            {
+                "name": "Wasteland Kitchen Recipes DB",
+                "variant": "completed",
+                "badge": "OPERATIONAL",
+                "detail": (
+                    f"Game {kMeta.get('game_version', 'N/A')} • "
+                    f"{kMeta.get('recipes_count', '0')} buff recipes & "
+                    f"{kMeta.get('mapped_ingredients_count', '0')}/{kMeta.get('ingredients_count', '0')} map-linked ingredients."
+                ),
+            }
+        )
+    else:
+        cards.append({"name": "Wasteland Kitchen Recipes DB", "variant": "partial", "badge": "UNCACHED", "detail": "Run sync_kitchen_db.py to build."})
 
     return cards
 

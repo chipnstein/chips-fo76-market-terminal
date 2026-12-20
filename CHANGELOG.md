@@ -2,6 +2,31 @@
 
 All notable changes to **Terminal76.trade** (`terminal76.trade`) are documented here.
 
+## [1.13.0] - 2026-12-20
+
+### Added
+- **Interactive Appalachia Map & Curated Spawn Finder (`/map`, `dashboard/map_component.py`, `dashboard/views/map_explorer.py`, `database/map_spawns_db.py`):**
+  - Built a clean-room MIT Leaflet.js (`L.CRS.Simple`) interactive map viewer serving the 4096x4096 Burning Springs Appalachia Classic map (`collectors/sync_map_assets.py` via Fallout Wiki, CC BY-SA 3.0) with automatic Style B satellite toggle support.
+  - Added an isolated curated SQLite spawn database (`collectors/sync_map_spawns.py` -> `data/appalachia_spawns.db`, ~1.9 MB, 226 curated spawn groups, 18,818 spatial clusters including 308 door-linked interiors, and 463 POIs), plus 12-hour Mappalachia release update alerts in `scripts/health_watchdog.py`.
+  - Added **Top Farming Spots** click-to-zoom controls and direct **"View on Map"** deep-links from Minerva's Emporium (`/minerva`).
+- **Daily & Weekly Challenges Tracker (`/challenges`, `collectors/sync_challenges.py`, `utils/challenge_detector.py`, `dashboard/views/challenges.py`):**
+  - Added a multi-source challenge sync collector racing Lemmy (`snooptodd`) and Reddit (`u/sn00pt0dd` via Arctic Shift) with DST-safe `12:00 PM ET` reset windows, repeatable weekly filtering, and fast skip-if-current execution.
+  - Added a pure-Python smart target detector that recognizes collect, kill, eat/consume, craft, scrap, and region challenges, turning targets into clickable buttons that highlight spawn pins live on an embedded Appalachia map.
+  - Added auto-resetting browser `localStorage` checklists, a post-reset updating banner, and a Daily Ops summary strip.
+- **Builds & Synergy Generator (BETA) (`/builds`, `database/builds_db.py`, `collectors/sync_builds_db.py`, `utils/build_generator.py`, `dashboard/views/builds.py`):**
+  - Added an isolated live game-mechanics SQLite database (`data/builds_mechanics.db`, ~4.3 MB) combining `FWDekker/fo76-dumps` (4 compact tabular files with live ESM 1★-4★ mod backfill) and `fallout.wiki` MediaWiki API (CC BY-SA 3.0): 243 perks with live 2026 rank costs, 28 legendary perks, 244 legendary mods, 251 weapons, 24 armor & all 12 Power Armor sets (plus unique chests `Bulwark` & `Last Stand`), 3,466 functional normal mods, 19 mutations, and 757 consumables.
+  - Added tracked Patch 72 live overrides (`data/builds_overrides.json`) and an **Admin: Live Overrides** editor tab inside `/builds` that survives future DB syncs.
+  - Added a pure-Python deterministic synergy & 56-point S.P.E.C.I.A.L. + 6 Legendary Perk solver (`data/builds_synergy_rules.json`) supporting Human (Full/Low Health) and Ghoul (High-Feral / 0%-Feral Melee) rules, `General Well-Optimized` vs. `Min/Max` (`15+5=20` stat overflow), 1st/2nd/3rd BiS Armor & Power Armor rankings, Underarmor Styles & Linings, Backpack mods, Mutations, Consumables, Curator-aware Bobbleheads & Magazines, a top-bar **Generate Build** configurator, optional Veteran Examples, and a copyable Discord build sheet.
+- **Wasteland Kitchen & Buff Recipe Planner (`/kitchen`, `database/kitchen_db.py`, `collectors/sync_kitchen_db.py`, `dashboard/views/kitchen.py`):**
+  - Added an isolated SQLite recipe database (`data/kitchen_recipes.db`, ~176 KB) synced from live `FWDekker/fo76-dumps` (`ALCH`, `COBJ`, `GLOB`, and all 26 `cobj/cooking/*.json` curve tables) covering **159 craftable buff food & drink recipes** (43 featured meta) across 15 buff categories (Bonus XP, AP Regen, Max AP, Crit Damage, Melee/Weapon Damage, Carry Weight, Max HP, all 7 S.P.E.C.I.A.L. stats, and Resistances).
+  - Added global **Herbivore / Carnivore / Base** + **Strange in Numbers (2.5x)** live buff scaling, a **Craft Qty** multiplier, visual multi-step recursive crafting trees (such as *Black-Eyed Susan's Soothin'* 5-step hybrid flower tree and *Company Tea*), flattened **Total Base Ingredients Shopping Lists**, clear **Event / C.A.M.P. Only** badges, and 1-click **Show on Map** pins linking 79 flora, scrap, world item, and creature meat sources directly to an embedded Appalachia spawn map with Top Farming Spots zoom buttons.
+- **4 New Custom Fallout 76 Duotone SVGs (`dashboard/icons.py`, `dashboard/theme.py`):** Added `map` (Folded Appalachia Map + Target Pin), `challenges` (S.C.O.R.E. Star Crest), `builds` (Stacked S.P.E.C.I.A.L. Perk Card & Blueprint Gear), and `kitchen` (Vault-Tec Cooking Pot with Herbal Steam) across all 4 themes.
+
+### Changed
+- **Navigation & Mobile UX (`dashboard/layout.py`, `dashboard/theme.py`):** Upgraded the mobile sidebar trigger into a high-visibility `☰ Menu` pill and added a React-safe desktop top-nav `More ▾` auto-collapse overflow dropdown.
+- **Status, Credits & Social Embeds (`dashboard/views/status.py`, `dashboard/views/about.py`, `infra/cloudflare-failover-worker.js`):** Added live operational health cards for Daily & Weekly Challenges, Appalachia Map & Spawn DB, Builds & Synergy Mechanics DB, and Wasteland Kitchen Recipes DB on `/status`; updated `/about` data credits and wired `DONATION_URL` for live Ko-fi support; added `/map`, `/challenges`, `/builds`, and `/kitchen` OpenGraph metadata to the Cloudflare Worker.
+- **Public Copy Polish & Version Bump:** Replaced remaining publicly viewable em dashes with clean standard punctuation (`N/A` for missing values) and bumped Global Footer version to `v1.13.0`.
+
 ## [1.12.0] - 2026-12-13
 
 ### Added

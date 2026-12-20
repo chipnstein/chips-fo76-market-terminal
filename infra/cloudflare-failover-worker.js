@@ -74,6 +74,11 @@ const routeSocialMetaMap = {
     description:
       "Generate live 2026 Fallout 76 Human & Ghoul builds with exact 56-point S.P.E.C.I.A.L., 6 Legendary Perks, 1*-4* weapon & armor mods, BiS Power Armor rankings, mutations, and consumables.",
   },
+  "/kitchen": {
+    title: "Wasteland Kitchen & Buff Recipes - Terminal76.trade",
+    description:
+      "Plan Fallout 76 XP, AP Regen, Critical Damage, Carry Weight, and S.P.E.C.I.A.L. buff recipes with Herbivore/Carnivore scaling, multi-step crafting trees, total base ingredient counts, and clickable Appalachia spawn maps.",
+  },
   "/status": {
     title: "Server & Feed Status - Terminal76.trade",
     description:

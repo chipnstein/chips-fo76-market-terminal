@@ -420,6 +420,17 @@ iconTemplates: dict[str, str] = {
         '<circle cx="17.8" cy="17.8" r="3.4" fill="{surface}" stroke="{primarySoft}" stroke-width="1.4"/>'
         '<circle cx="17.8" cy="17.8" r="1.25" fill="{primary}"/>'
     ),
+    # 29. Wasteland Kitchen - Vault-Tec Cooking Pot with Rising Herbal Steam
+    "kitchen": (
+        '<path d="M5.2 11.2h13.6v5.2a4.2 4.2 0 0 1-4.2 4.2H9.4a4.2 4.2 0 0 1-4.2-4.2v-5.2Z" '
+        'fill="{surface}" stroke="{primary}" stroke-width="1.6" stroke-linejoin="round"/>'
+        '<path d="M6.8 12.6h10.4v3.4a2.8 2.8 0 0 1-2.8 2.8H9.6a2.8 2.8 0 0 1-2.8-2.8v-3.4Z" '
+        'fill="{secondary}" fill-opacity="0.22"/>'
+        '<line x1="3.1" y1="12.2" x2="5.2" y2="12.2" stroke="{primarySoft}" stroke-width="1.6" stroke-linecap="round"/>'
+        '<line x1="18.8" y1="12.2" x2="20.9" y2="12.2" stroke="{primarySoft}" stroke-width="1.6" stroke-linecap="round"/>'
+        '<path d="M8.6 8.4c0-1.1 1-1.3 1-2.5M12 8.4c0-1.2 1-1.5 1-2.9M15.4 8.4c0-1.1 1-1.3 1-2.5" '
+        'fill="none" stroke="{green}" stroke-width="1.45" stroke-linecap="round"/>'
+    ),
 }
 
 

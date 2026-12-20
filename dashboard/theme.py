@@ -279,6 +279,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
     icoMap = buildIconDataURI("map", themeKey)
     icoChallenges = buildIconDataURI("challenges", themeKey)
     icoBuilds = buildIconDataURI("builds", themeKey)
+    icoKitchen = buildIconDataURI("kitchen", themeKey)
     icoModeration = buildIconDataURI("moderation", themeKey)
     icoVendor = buildIconDataURI("vendor", themeKey)
     icoStashBox = buildIconDataURI("stashBox", themeKey)
@@ -791,6 +792,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
     header[data-testid="stHeader"] a[href$="/map"]::before,
     header[data-testid="stHeader"] a[href$="/challenges"]::before,
     header[data-testid="stHeader"] a[href$="/builds"]::before,
+    header[data-testid="stHeader"] a[href$="/kitchen"]::before,
     [data-testid="stSidebar"] a[href$="/"]::before,
     [data-testid="stSidebar"] a[href$="/stash"]::before,
     [data-testid="stSidebar"] a[href$="/minerva"]::before,
@@ -799,6 +801,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
     [data-testid="stSidebar"] a[href$="/map"]::before,
     [data-testid="stSidebar"] a[href$="/challenges"]::before,
     [data-testid="stSidebar"] a[href$="/builds"]::before,
+    [data-testid="stSidebar"] a[href$="/kitchen"]::before,
     a[href$="/listing"]::before,
     a[href$="/moderation"]::before,
     a[href$="/vendor-shop"]::before,
@@ -856,6 +859,11 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
     header[data-testid="stHeader"] a[href$="/builds"]::before,
     [data-testid="stSidebar"] a[href$="/builds"]::before {{
         background-image: {icoBuilds};
+    }}
+
+    header[data-testid="stHeader"] a[href$="/kitchen"]::before,
+    [data-testid="stSidebar"] a[href$="/kitchen"]::before {{
+        background-image: {icoKitchen};
     }}
 
     a[href$="/moderation"]::before {{
@@ -1804,6 +1812,7 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
         header[data-testid="stHeader"] a[href$="/map"]::before,
         header[data-testid="stHeader"] a[href$="/challenges"]::before,
         header[data-testid="stHeader"] a[href$="/builds"]::before,
+        header[data-testid="stHeader"] a[href$="/kitchen"]::before,
         a[href$="/listing"]::before,
         a[href$="/moderation"]::before,
         a[href$="/vendor-shop"]::before,

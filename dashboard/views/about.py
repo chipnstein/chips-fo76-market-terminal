@@ -1,3 +1,5 @@
+import os
+
 import streamlit as st
 
 from dashboard.icons import renderPageHeading
@@ -45,7 +47,7 @@ with row1Right:
             "Minerva's Emporium plan lists, live perk/mod/mutation mechanics for the Builds Generator, and the Burning Springs Appalachia map artwork. Extracted wiki data and map artwork are used under **[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)** "
             "(Share-Alike applies to adapted wiki content).\n"
             "- **[Mappalachia (AHeroicLlama)](https://github.com/AHeroicLlama/Mappalachia)** - Open-source Fallout 76 datamining reference providing the curated worldspace spawn coordinates and POI positions powering the Appalachia Map.\n"
-            "- **[FWDekker / fo76-dumps](https://github.com/FWDekker/fo76-dumps)** - Automated Fallout 76 game-file data dumps powering live weapon, armor, and mod tables in the Builds Generator and Stash/OCR catalog.\n"
+            "- **[FWDekker / fo76-dumps](https://github.com/FWDekker/fo76-dumps)** - Automated Fallout 76 game-file data dumps powering live weapon, armor, mod, and cooking recipe tables in Builds, Kitchen, and the Stash/OCR catalog.\n"
             "- **[Bethesda Fallout 76 News & Seasons](https://fallout.bethesda.net/en-EU/games/fallout-76/seasons)** - Official Season overview, "
             "Community Event calendar, and Monthly Atomic Shop schedules *(Fallout 76 trademarks & game content © ZeniMax Media Inc. / Bethesda Softworks LLC)*."
         )
@@ -61,12 +63,18 @@ with row2Left:
 with row2Right:
     with st.container(border=True, height="stretch"):
         st.markdown("#### Open-Source Libraries & Quick Links")
+        donationURL = os.getenv("DONATION_URL", "").strip()
+        supportLine = (
+            f"- **Support Hosting:** [Buy Chipnstein a Nuka-Cola on Ko-fi]({donationURL}) *(100% voluntary)*"
+            if donationURL
+            else "- **Support Hosting:** Voluntary tip jar *(opening soon)*"
+        )
         st.markdown(
             "- **Core Stack:** Built with **[Streamlit](https://streamlit.io/)** (Apache 2.0), **[Leaflet](https://leafletjs.com/)** (BSD-2-Clause), **[Tesseract OCR](https://github.com/tesseract-ocr/tesseract)** (Apache 2.0), "
             "**[RapidFuzz](https://github.com/rapidfuzz/RapidFuzz)** (MIT), and **[Pillow](https://python-pillow.org/)**.\n"
             "- **Source Code:** [GitHub - chips-fo76-market-terminal](https://github.com/chipnstein/chips-fo76-market-terminal)\n"
             "- **Report a Bug / Suggestions:** [Open a GitHub Issue](https://github.com/chipnstein/chips-fo76-market-terminal/issues)\n"
-            "- **Support Hosting:** Voluntary tip jar *(opening before full launch)*"
+            + supportLine
         )
 
 st.divider()
