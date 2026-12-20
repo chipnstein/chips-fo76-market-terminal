@@ -33,9 +33,9 @@ const bypassCookieMaxAge = 21600; // 6 hours
 
 // Route-aware OpenGraph / Discord embed metadata (injected via Cloudflare HTMLRewriter)
 const defaultSocialMeta = {
-  title: "Terminal76.trade - Fallout 76 Market Terminal & Stash Tracker",
+  title: "Terminal76.trade - Fallout 76 Market Terminal & Companion",
   description:
-    "Free, ad-free Fallout 76 companion for PC, PlayStation & Xbox: live 90-day market analytics, private My Stash & Trade Tracker (PC mod & Screenshot OCR + 1-click WTS export), Nuke Codes, Minerva, Events & Atomic Shop. No login required.",
+    "Free, ad-free Fallout 76 companion for PC, PlayStation & Xbox: 90-day market analytics, private My Stash & Trade Tracker (PC mod & OCR import), Daily/Weekly Challenges, interactive Appalachia Spawn Map, Builds Generator, Wasteland Kitchen, Nuke Codes, Minerva, Events & Atomic Shop.",
 };
 
 const routeSocialMetaMap = {
