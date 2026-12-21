@@ -118,7 +118,7 @@ def essentialCookieDialog(triggeredByGuideDismiss: bool = False) -> None:
     st.markdown(
         "- **`terminal76_session`** - keeps you signed in across page refreshes and server restarts.\n"
         "- **`terminal76_theme`** - remembers your selected visual theme preference.\n"
-        "- **`terminal76_guide_dismissed`** - remembers if you dismissed the floating Quick Guide pill.\n"
+        "- **`terminal76_guide_dismissed`** - remembers if you dismissed the floating Page Guide pill.\n"
         "- **`terminal76_cookie_ack`** - remembers that you acknowledged this notice."
     )
     st.caption(
@@ -136,7 +136,7 @@ def essentialCookieDialog(triggeredByGuideDismiss: bool = False) -> None:
                 st.session_state["pendingGuideDismissCookiePrompt"] = False
                 acknowledgeEssentialCookies()
                 dismissQuickGuide()
-                st.toast("Quick Guide dismissed. Re-open it anytime from the footer!")
+                st.toast("Page Guide dismissed. Re-open it for any page anytime from the footer!")
                 st.rerun()
         with colKeep:
             if st.button(
@@ -543,7 +543,7 @@ def renderTopNavThemeButton() -> None:
 def renderCookieNoticeIfNeeded(currentUser: dict | None = None) -> None:
     """
     Shows the essential-cookie notice once per browser either after a user signs in
-    or when an anonymous visitor clicks ✕ to dismiss the floating Quick Guide pill,
+    or when an anonymous visitor clicks ✕ to dismiss the floating Page Guide pill,
     keeping passive browsing completely free of blocking cookie modals.
     """
     if st.session_state.get("pendingGuideDismissCookiePrompt"):
@@ -715,11 +715,11 @@ def renderGlobalFooter(creditsPage=None, disclaimerPage=None) -> None:
                 )
         with colGuide:
             if st.button(
-                "Quick Guide",
-                help="Open the interactive Terminal76.trade spotlight walkthrough",
+                "Page Guide",
+                help="Open the interactive Page Guide for this page",
                 key="btnFooterQuickGuide",
             ):
-                openQuickGuideTour(0)
+                openQuickGuideTour()
         with colBug:
             bugReportURL = os.getenv("BUG_REPORT_URL", defaultBugReportURL).strip() or defaultBugReportURL
             st.markdown(

@@ -15,10 +15,7 @@ from dashboard.layout import (
     renderGlobalHeader,
     renderTopNavThemeButton,
 )
-from dashboard.quick_guide import (
-    handlePendingQuickGuideNavigation,
-    renderQuickGuideOverlay,
-)
+from dashboard.quick_guide import renderQuickGuideOverlay
 from dashboard.theme import applyActiveTheme
 
 load_dotenv(ROOT_DIR / ".env")
@@ -137,19 +134,6 @@ if postAuthTarget in ("stash", "listing"):
     if pg.url_path != "stash":
         st.switch_page(stashPage)
 
-guidePageRegistry = {
-    "trading": trading_page,
-    "stash": stashPage,
-    "minerva": minervaPage,
-    "events": eventsPage,
-    "atomic-shop": atomicShopPage,
-    "challenges": challengesPage,
-    "map": mapPage,
-    "builds": buildsPage,
-    "kitchen": kitchenPage,
-}
-handlePendingQuickGuideNavigation(currentURLPath=pg.url_path, pageRegistry=guidePageRegistry)
-
 renderCookieNoticeIfNeeded(currentUser=currentUser)
 renderGlobalHeader(eventsPage=eventsPage, showEventsLink=(pg.url_path != "events"))
 renderTopNavThemeButton()
@@ -157,6 +141,5 @@ pg.run()
 renderGlobalFooter(creditsPage=aboutPage, disclaimerPage=disclaimerPage)
 renderQuickGuideOverlay(
     currentPageURLPath=pg.url_path,
-    pageRegistry=guidePageRegistry,
     themeKey=activeThemeKey,
 )

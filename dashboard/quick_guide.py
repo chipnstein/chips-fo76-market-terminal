@@ -1,9 +1,10 @@
 """
-Floating dismissible Quick Guide pill & cross-page Spotlight Coachmark Tour.
+Floating dismissible Page Guide pill & per-page client-side Spotlight Coachmark Tour.
 
 Uses a zero-dependency native Streamlit v2 JS component mounted directly on the
 main document DOM so the floating pill follows scroll smoothly (bottom-right on
-desktop, centered bottom on mobile) and highlights live widgets across pages.
+desktop, centered bottom on mobile) and steps through the current page's controls
+entirely client-side (zero cross-page switches or Streamlit reruns while stepping).
 """
 
 import streamlit as st
@@ -15,158 +16,424 @@ from dashboard.auth import (
 )
 from dashboard.icons import getIconSVG
 
-# Ordered 9-step cross-page tour.
-# - pageKey: None (stay on current page) or key in app.py's guidePageRegistry.
-# - selectors: ordered CSS selectors tried on the live DOM until one matches cleanly.
-quickGuideSteps: list[dict] = [
-    {
-        "id": "globalHeader",
-        "pageKey": None,
-        "selectors": [
-            ".st-key-globalHeaderCard",
-            ".st-key-globalHeaderEventRow",
-            "header[data-testid='stHeader']",
+# Per-page spotlight guides keyed by Streamlit st.Page url_path.
+# Each step targets live DOM selectors on the already-loaded page so mobile
+# browsers never fight cross-page navigation delays or layout shifts.
+quickGuideByPage: dict[str, dict] = {
+    "": {
+        "pageTitle": "Trading",
+        "steps": [
+            {
+                "id": "globalHeader",
+                "selectors": [
+                    ".st-key-globalHeaderCard",
+                    ".st-key-globalHeaderEventRow",
+                    "header[data-testid='stHeader']",
+                ],
+                "title": "Live Wasteland Utility Bar",
+                "body": (
+                    "Up top on every page you have this week's Nuke Codes, Minerva's current spot & countdown, "
+                    "active Fallout 76 events, and any server maintenance banners when something is going on."
+                ),
+                "note": (
+                    "Note: Maintenance banners are updated manually by site staff, "
+                    "so check Bethesda Status under Info -> Server Status for real-time server uptime."
+                ),
+            },
+            {
+                "id": "tradingPlatform",
+                "selectors": [
+                    ".st-key-tradingPlatformSelector",
+                    ".m76-page-heading",
+                ],
+                "title": "Switch Platform (PC / PS / XB)",
+                "body": (
+                    "Pick your platform to view live 90-day market analytics aggregated from public r/Market76 trade posts. "
+                    "Console volume often looks higher than PC because PC traders lean heavier on Discord."
+                ),
+                "note": "",
+            },
+            {
+                "id": "tradingSearchFilters",
+                "selectors": [
+                    ".st-key-filter_search",
+                    ".st-key-tradingFiltersExpander",
+                    ".m76-page-heading",
+                ],
+                "title": "Live Search, Outlier Protection & Trends",
+                "body": (
+                    "Type any item name to filter live without pressing Enter. Open Filters to narrow by currency, "
+                    "time window, Completed Only trades, or toggle IQR Outlier Filtering, then explore the Market Summary, "
+                    "Daily Median Trend chart, and Recent Listings below."
+                ),
+                "note": "",
+            },
         ],
-        "title": "Live Wasteland Utility Bar",
-        "body": (
-            "Up top on every page you've got this week's Nuke Codes, Minerva's current spot & countdown, "
-            "active Fallout 76 events, and any server maintenance banners when something's going on."
-        ),
-        "note": (
-            "Note: Server status & maintenance banners can only be updated manually for now, "
-            "so they might lag slightly behind Bethesda's live status."
-        ),
     },
-    {
-        "id": "tradingFeed",
-        "pageKey": "trading",
-        "selectors": [
-            ".st-key-tradingPlatformSelector",
-            ".st-key-tradingFiltersExpander",
-            ".m76-page-heading",
+    "stash": {
+        "pageTitle": "My Stash",
+        "steps": [
+            {
+                "id": "stashPlatformSync",
+                "selectors": [
+                    ".st-key-stashPlatformSeg",
+                    ".m76-page-heading",
+                ],
+                "title": "Private Multi-Character Stash",
+                "body": (
+                    "Organize your Fallout 76 gear across PC, PlayStation, and Xbox with up to 3 accounts and 5 characters "
+                    "per platform. Without signing in, everything stays 100% local in your browser (with JSON backup/restore), "
+                    "or sign in with Discord to sync privately across devices."
+                ),
+                "note": "Your private stash is never visible to other users and never mixes into public Trading analytics.",
+            },
+            {
+                "id": "stashInventoryTab",
+                "selectors": [
+                    ".st-key-stashMainTabsWrap [data-testid='stTab']:nth-of-type(1)",
+                    ".st-key-stashMainTabsWrap",
+                ],
+                "title": "Inventory, Market Estimates & WTS Export",
+                "body": (
+                    "Every item pulls read-only 90-day Median and Max market estimates plus Potential Value Totals. "
+                    "Set your own asking price (0-40,000) with the single-click Leaders/Caps toggle, select items, "
+                    "and hit Export WTS for ready-to-paste Discord or Reddit trade lists."
+                ),
+                "note": "",
+            },
+            {
+                "id": "stashTrackerTab",
+                "selectors": [
+                    ".st-key-stashMainTabsWrap [data-testid='stTab']:nth-of-type(2)",
+                    ".st-key-stashMainTabsWrap",
+                ],
+                "title": "Linked Trade Tracker & Reddit Auto-Match",
+                "body": (
+                    "Marking an item sold automatically updates your Inventory stock and logs your profit. "
+                    "You can also enable opt-in Reddit Auto-Match with your Reddit username to pull in completed "
+                    "r/Market76 trades automatically."
+                ),
+                "note": "",
+            },
+            {
+                "id": "stashImportTab",
+                "selectors": [
+                    ".st-key-stashMainTabsWrap [data-testid='stTab']:nth-of-type(3)",
+                    ".st-key-stashMainTabsWrap",
+                ],
+                "title": "Fast Import (PC Mod & Screenshot OCR Beta)",
+                "body": (
+                    "PC players using inventory mods like Invent-O-Matic-Stash can upload JSON, CSV, or INI exports "
+                    "to review and import in bulk. Console and PC players can also upload screenshots or TV photos with "
+                    "Screenshot OCR (Beta), tune the crop preview, and confirm detected items."
+                ),
+                "note": "OCR screenshots are processed strictly in memory (RAM) and immediately discarded.",
+            },
         ],
-        "title": "Trading - Live 90-Day Market Feed",
-        "body": (
-            "Near real-time market analytics covering the last 90 days of trade posts. Right now data comes "
-            "from r/Market76, which is why Console volume often looks higher than PC (PC traders lean "
-            "heavier on Discord). Use the live search & filters below to check Median price, outlier-cleaned "
-            "Min–Max, Sell Ratio (sellers vs buyers), the Daily Median Trend chart, and Recent Listings."
-        ),
-        "note": "",
     },
-    {
-        "id": "stashInventory",
-        "pageKey": "stash",
-        "selectors": [
-            ".st-key-stashMainTabsWrap [data-testid='stTab']:nth-of-type(1)",
-            ".st-key-stashPlatformSeg",
-            ".m76-page-heading",
+    "minerva": {
+        "pageTitle": "Minerva",
+        "steps": [
+            {
+                "id": "minervaStatus",
+                "selectors": [
+                    ".st-key-btnMinervaViewOnMap",
+                    ".m76-page-heading",
+                ],
+                "title": "Live Schedule & Map Deep-Link",
+                "body": (
+                    "See whether Minerva is active right now or when she arrives next across her 210-day rotation "
+                    "(including Big Sales). Click View on Map to jump straight to her exact camp location on the Appalachia Map, "
+                    "or expand the Upcoming Schedule to plan your next 6 visits."
+                ),
+                "note": "",
+            },
+            {
+                "id": "minervaSearch",
+                "selectors": [
+                    ".st-key-minervaItemSearch",
+                    ".st-key-minervaScopeSelect",
+                    ".m76-page-heading",
+                ],
+                "title": "Search All 24 Lists & Bullion Prices",
+                "body": (
+                    "Search any Gold Bullion plan to see its exact cost, direct Fallout Wiki link, and the soonest date "
+                    "and location Minerva will carry it. Filter by Current/Next Sale, All 24 Lists, specific list numbers, "
+                    "or sort by price."
+                ),
+                "note": "",
+            },
         ],
-        "title": "My Stash - Your Private Inventory",
-        "body": (
-            "Something you won't find on most FO76 trackers: an interactive private stash supporting up to "
-            "3 accounts and 5 characters per platform. Without signing in, all your data stays 100% local to "
-            "your browser/device (or connect Discord to sync privately across devices). Every item pulls live "
-            "90-day Median / Max estimates & potential totals, and setting My Price + Leaders/Caps feeds "
-            "straight into Export WTS for ready-to-paste Discord or Reddit posts."
-        ),
-        "note": "",
     },
-    {
-        "id": "stashTracker",
-        "pageKey": "stash",
-        "selectors": [
-            ".st-key-stashMainTabsWrap [data-testid='stTab']:nth-of-type(2)",
-            ".st-key-stashMainTabsWrap",
+    "events": {
+        "pageTitle": "Events",
+        "steps": [
+            {
+                "id": "eventsOverview",
+                "selectors": [
+                    ".m76-page-heading",
+                    ".st-key-eventsMonthScope",
+                ],
+                "title": "Active Season & Live Event Countdowns",
+                "body": (
+                    "Track the current Fallout 76 Season alongside what is active in-game right now and what starts next "
+                    "(Double XP, Scrip Surplus, Mutated Events, and seasonal drops), all synced to 12:00 PM ET reset windows."
+                ),
+                "note": "",
+            },
+            {
+                "id": "eventsCalendar",
+                "selectors": [
+                    ".st-key-eventsMonthScope",
+                    ".st-key-eventsFiltersExpander",
+                    ".m76-page-heading",
+                ],
+                "title": "Filter Months & Download .ics Reminders",
+                "body": (
+                    "Switch between All Upcoming or individual synced months, filter by event type, and click the .ics "
+                    "button on any event card to add a reminder straight to your personal calendar."
+                ),
+                "note": "",
+            },
         ],
-        "title": "My Stash - Trade Tracker",
-        "body": (
-            "Linked straight to your Inventory so marking an item sold updates your stock and logs your "
-            "profits automatically. You can also flip on Reddit Auto-Match with your Reddit username to "
-            "automatically pull in your completed r/Market76 trades as they're cached."
-        ),
-        "note": "",
     },
-    {
-        "id": "stashImport",
-        "pageKey": "stash",
-        "selectors": [
-            ".st-key-stashMainTabsWrap [data-testid='stTab']:nth-of-type(3)",
-            ".st-key-stashMainTabsWrap",
+    "atomic-shop": {
+        "pageTitle": "Atomic Shop",
+        "steps": [
+            {
+                "id": "atomicShopDeals",
+                "selectors": [
+                    ".m76-page-heading",
+                    ".st-key-atomicShopSearch",
+                ],
+                "title": "Today's Daily Deal & Active Discounts",
+                "body": (
+                    "The top of the page highlights what is free or discounted right now, including Today's 50%-Off Daily Deal, "
+                    "Tomorrow's preview with live 12:00 PM ET countdowns, Monthly Free Claims, and Featured Bundles."
+                ),
+                "note": "",
+            },
+            {
+                "id": "atomicShopFilters",
+                "selectors": [
+                    ".st-key-atomicShopSearch",
+                    ".st-key-atomicShopFiltersExpander",
+                    ".m76-page-heading",
+                ],
+                "title": "Search & Browse the Full Month Schedule",
+                "body": (
+                    "Search any bundle, camp item, or outfit across the full monthly Bethesda schedule. Open Filters to narrow "
+                    "by week, Free & Discounted offers, or Fallout 1st items, with direct Fallout Wiki and Nuka Knights gallery links."
+                ),
+                "note": "",
+            },
         ],
-        "title": "My Stash - Fast Import (PC Mod & OCR Beta)",
-        "body": (
-            "Hate typing items one by one? PC players using inventory extraction mods, like "
-            "Invent-O-Matic-Stash (Unofficial) or similar, can upload a full JSON/CSV/INI export and pick "
-            "what to import. Everyone (especially console players) can snap screenshots or TV photos with our "
-            "Screenshot OCR (Beta): tweak the crop & contrast sliders using the live preview, fix any quick "
-            "qty or name in the table, and import."
-        ),
-        "note": "Screenshot OCR images are processed in memory only and never saved; OCR accuracy is actively being refined.",
     },
-    {
-        "id": "minervaShop",
-        "pageKey": "minerva",
-        "selectors": [
-            ".st-key-minervaItemSearch",
-            ".st-key-minervaScopeSelect",
-            ".m76-page-heading",
+    "challenges": {
+        "pageTitle": "Challenges",
+        "steps": [
+            {
+                "id": "challengesToggle",
+                "selectors": [
+                    ".st-key-chalActiveBucketSeg",
+                    ".st-key-chalHideDoneToggle",
+                    ".m76-page-heading",
+                ],
+                "title": "Daily & Weekly Auto-Resetting Checklist",
+                "body": (
+                    "Switch between Daily and Weekly S.C.O.R.E. Challenges and tick off tasks as you finish them. "
+                    "Your checklist ticks stay saved locally in your browser and automatically reset at 12:00 PM ET."
+                ),
+                "note": "Tip: Flip Hide Completed to keep only your remaining tasks visible.",
+            },
+            {
+                "id": "challengesMap",
+                "selectors": [
+                    ".st-key-btnChalOpenFullMap",
+                    ".st-key-t76ChallengesEmbeddedMap",
+                    ".m76-page-heading",
+                ],
+                "title": "Smart Target Pins & Embedded Spawn Map",
+                "body": (
+                    "Click the Map button on any mappable challenge to highlight its exact spawn circles live on the "
+                    "Appalachia map, use Top Farming Spots to zoom straight to high-density locations, or click Full Map "
+                    "to explore with extra filters."
+                ),
+                "note": "",
+            },
         ],
-        "title": "Minerva's Emporium",
-        "body": (
-            "Plenty of sites show where Minerva is; this one lets you search any plan, check its Gold "
-            "Bullion price, and see the exact next date & location she'll carry it. Use the filters right "
-            "here to browse Current/Next sales, specific list numbers, locations, or sort by price."
-        ),
-        "note": "",
     },
-    {
-        "id": "eventsCalendar",
-        "pageKey": "events",
-        "selectors": [
-            ".st-key-eventsMonthScope",
-            ".st-key-eventsFiltersExpander",
-            ".m76-page-heading",
+    "map": {
+        "pageTitle": "Appalachia Map",
+        "steps": [
+            {
+                "id": "mapSearchCat",
+                "selectors": [
+                    ".st-key-mapSearchInput",
+                    ".st-key-mapCategorySelect",
+                    ".m76-page-heading",
+                ],
+                "title": "Search Spawns, Scrap, Enemies & POIs",
+                "body": (
+                    "Type any enemy, flora, collectible, junk/scrap item, or fast-travel location, or filter by Category "
+                    "(including Locations / POIs to locate Minerva's camps and named map landmarks)."
+                ),
+                "note": "",
+            },
+            {
+                "id": "mapTargetFilters",
+                "selectors": [
+                    ".st-key-mapTargetEntityPicker",
+                    ".st-key-mapPickedLocationLabel",
+                    ".st-key-mapGuaranteedToggle",
+                    ".m76-page-heading",
+                ],
+                "title": "Guaranteed Spawns, Interiors & Top Spots",
+                "body": (
+                    "Choose a matched target to display its spawn clusters on the Burning Springs map. Toggle Guaranteed Only "
+                    "for 100% fixed spawns, include or hide door-linked interiors (like West Tek), and click any Top Farming Spot "
+                    "below to pan and zoom right onto it."
+                ),
+                "note": "",
+            },
         ],
-        "title": "Seasons & Community Events",
-        "body": (
-            "Keep tabs on the current Fallout 76 Season, what's live in-game right now, and when the next "
-            "Double XP, Scrip Surplus, or seasonal event drops. Filter the calendar and hit the .ics button "
-            "on any event to add a reminder straight to your own calendar."
-        ),
-        "note": "",
     },
-    {
-        "id": "atomicShop",
-        "pageKey": "atomic-shop",
-        "selectors": [
-            ".st-key-atomicShopFiltersExpander",
-            ".st-key-atomicShopSearch",
-            ".m76-page-heading",
+    "builds": {
+        "pageTitle": "Builds Generator",
+        "steps": [
+            {
+                "id": "buildsConfigForm",
+                "selectors": [
+                    ".st-key-bld_config_form",
+                    ".m76-page-heading",
+                ],
+                "title": "Configure & Generate Your Build (BETA)",
+                "body": (
+                    "Pick your playstyle options below and click Generate Build to compute a complete 2026 loadout "
+                    "with exact 56-point base S.P.E.C.I.A.L., 6 Legendary Perks, 1*-4* weapon & armor mods, mutations, "
+                    "and consumables, plus a copyable Discord build sheet."
+                ),
+                "note": "Use Clear anytime to reset back to a blank configurator.",
+            },
+            {
+                "id": "buildsRaceOpt",
+                "selectors": [
+                    ".st-key-bld_raceProfile",
+                    ".st-key-bld_optimizationMode",
+                    ".st-key-bld_config_form",
+                ],
+                "title": "Race, Optimization Mode & Armor",
+                "body": (
+                    "Choose Human (Full or Low Health) or Ghoul (High-Feral or 0%-Feral Melee), switch between "
+                    "General Well-Optimized and Min/Max (with 15+5=20 stat overflow), and pick Regular Armor, Power Armor, "
+                    "or a specific armor set."
+                ),
+                "note": "",
+            },
+            {
+                "id": "buildsWeaponsPresets",
+                "selectors": [
+                    ".st-key-bld_weapons",
+                    ".st-key-bld_damageFocus",
+                    ".st-key-bld_config_form",
+                ],
+                "title": "Weapons, QoL Staples & Veteran Examples",
+                "body": (
+                    "Pick up to 3 specific weapons or leave it empty to auto-pick Best-in-Slot gear by damage type and class. "
+                    "You can also force-keep or drop QoL staples, or expand Veteran Examples below the form for 1-click starters."
+                ),
+                "note": "",
+            },
         ],
-        "title": "Atomic Shop Tracker",
-        "body": (
-            "Browse current active Atomic Shop discounts, daily deals, featured bundles, and how long "
-            "each offer sticks around, with search and filters for the full month."
-        ),
-        "note": "More features, like dedicated tracking for today's free items, are planned soon.",
     },
-    {
-        "id": "infoAndFooter",
-        "pageKey": None,
-        "selectors": [
-            ".st-key-globalFooterBar",
-            "header[data-testid='stHeader'] [data-testid='stTopNavSection']",
+    "kitchen": {
+        "pageTitle": "Wasteland Kitchen",
+        "steps": [
+            {
+                "id": "kitchenDiet",
+                "selectors": [
+                    ".st-key-kit_diet_mode",
+                    ".st-key-kit_sin_toggle",
+                    ".m76-page-heading",
+                ],
+                "title": "Live Diet & Strange in Numbers Scaling",
+                "body": (
+                    "Choose Herbivore (2x), Carnivore (2x), or Base (1x) and toggle Strange in Numbers (2.5x) to scale "
+                    "every buff value live and automatically hide opposite-diet recipes you cannot benefit from."
+                ),
+                "note": "",
+            },
+            {
+                "id": "kitchenFilters",
+                "selectors": [
+                    ".st-key-kit_buff_cat",
+                    ".st-key-kit_search_q",
+                    ".m76-page-heading",
+                ],
+                "title": "Filter by Buff Category or Ingredient",
+                "body": (
+                    "Narrow down by 15 buff categories (Bonus XP, AP Regen, Crit Damage, Carry Weight, SPECIAL stats, "
+                    "and more) or search by recipe or ingredient name. Toggle Featured Meta Recipes off to browse all 159 recipes."
+                ),
+                "note": "",
+            },
+            {
+                "id": "kitchenTreeMap",
+                "selectors": [
+                    ".st-key-kit_selected_recipe_key",
+                    ".st-key-kit_craft_qty",
+                    ".m76-page-heading",
+                ],
+                "title": "Crafting Trees, Shopping List & Spawn Map",
+                "body": (
+                    "Pick a recipe and adjust Craft Qty to scale both the multi-step crafting tree and the flattened "
+                    "Total Base Ingredients shopping list. Click Show on Map next to any mapped ingredient to highlight "
+                    "its farming spots on the embedded Appalachia map."
+                ),
+                "note": "",
+            },
         ],
-        "title": "Info, Bug Reports & Re-Opening This Guide",
-        "body": (
-            "Check Info up top (or down here in the footer) anytime for Server Status, About & Credits, "
-            "Disclaimer & T&Cs, and a Report a Bug link straight to GitHub. If you dismiss the floating "
-            "Quick Guide pill, you can always re-open this tour right here from the footer!"
-        ),
-        "note": "",
     },
-]
+    "_default": {
+        "pageTitle": "Terminal76",
+        "steps": [
+            {
+                "id": "defaultHeader",
+                "selectors": [
+                    ".st-key-globalHeaderCard",
+                    "header[data-testid='stHeader']",
+                ],
+                "title": "Live Wasteland Utility Bar",
+                "body": (
+                    "Up top on every page you have weekly Nuke Codes, Minerva's live location and countdown, "
+                    "active Community Events, and any site-wide maintenance notices."
+                ),
+                "note": "",
+            },
+            {
+                "id": "defaultFooter",
+                "selectors": [
+                    ".st-key-globalFooterBar",
+                    "header[data-testid='stHeader']",
+                ],
+                "title": "Per-Page Guides, Themes & Support",
+                "body": (
+                    "Every main tool on Terminal76.trade has its own tailored Page Guide. If you dismiss the floating "
+                    "Page Guide pill, you can re-open the guide for whichever page you are viewing right here in the footer."
+                ),
+                "note": "",
+            },
+        ],
+    },
+}
+
+
+def getPageGuideConfig(currentPageURLPath: str | None) -> tuple[str, dict]:
+    """Resolves the normalized page key and per-page guide config for the active route."""
+    normKey = str(currentPageURLPath or "").strip().strip("/").lower()
+    if normKey in quickGuideByPage:
+        return normKey, quickGuideByPage[normKey]
+    return "_default", quickGuideByPage["_default"]
 
 
 quickGuideOverlayJS = r"""
@@ -260,10 +527,10 @@ export default function(component) {
                 border: 2px solid var(--m76-accent, #f2c14e);
                 box-shadow: 0 0 0 9999px rgba(5, 9, 15, 0.76), 0 0 24px var(--m76-accent-glow, rgba(242, 193, 78, 0.4));
                 pointer-events: none;
-                transition: top 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-                            left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-                            width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-                            height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+                transition: top 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                            left 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                            width 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                            height 0.2s cubic-bezier(0.22, 1, 0.36, 1);
             }
             #t76-guide-backdrop-fallback {
                 position: fixed;
@@ -275,6 +542,8 @@ export default function(component) {
                 position: fixed;
                 z-index: 99995;
                 width: min(23.5rem, calc(100vw - 1.5rem));
+                max-height: calc(100vh - 1.5rem);
+                overflow-y: auto;
                 border-radius: 14px;
                 padding: 1rem 1.05rem 0.95rem 1.05rem;
                 background: linear-gradient(180deg, var(--m76-dialog-top, #162230) 0%, var(--m76-dialog-bottom, #101924) 100%);
@@ -283,8 +552,8 @@ export default function(component) {
                 color: var(--m76-text, #e6edf3);
                 font-size: 0.87rem;
                 line-height: 1.5;
-                transition: top 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-                            left 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+                transition: top 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                            left 0.2s cubic-bezier(0.22, 1, 0.36, 1);
             }
             .t76-guide-pop-hdr {
                 display: flex;
@@ -462,7 +731,7 @@ export default function(component) {
         document.head.appendChild(stEl);
     }
 
-    // Clear previous listeners/timers cleanly across reruns
+    // Clear previous listeners/timers cleanly across Streamlit reruns
     if (window.__t76GuideCleanup) {
         try { window.__t76GuideCleanup(); } catch (_err) {}
         window.__t76GuideCleanup = null;
@@ -474,110 +743,56 @@ export default function(component) {
         rootEl.id = rootID;
         document.body.appendChild(rootEl);
     }
-    rootEl.innerHTML = "";
 
-    function emitAction(actionName, extraStepIdx = null) {
+    const steps = Array.isArray(data.steps) ? data.steps : [];
+    const pageKey = String(data.pageKey || "_default");
+    const pageTitle = String(data.pageTitle || "Page");
+    const showPillBase = Boolean(data.showPill);
+    const guideIconSVG = String(data.guideIconSVG || "");
+    const openNonce = Number(data.openNonce || 0);
+
+    // Keep client-side state scoped to the active page so switching pages never leaves a stale overlay
+    const state = window.__t76PageGuideState || {
+        pageKey: "",
+        tourActive: false,
+        stepIdx: 0,
+        lastOpenNonce: 0,
+    };
+    window.__t76PageGuideState = state;
+
+    if (state.pageKey !== pageKey) {
+        state.pageKey = pageKey;
+        state.tourActive = false;
+        state.stepIdx = 0;
+    }
+
+    // Handle explicit footer "Page Guide" button click (via incrementing openNonce)
+    if (openNonce > 0 && openNonce !== state.lastOpenNonce) {
+        state.lastOpenNonce = openNonce;
+        state.tourActive = steps.length > 0;
+        state.stepIdx = 0;
+    }
+
+    let activeOverlayCleanup = null;
+
+    function clearOverlayListeners() {
+        if (activeOverlayCleanup) {
+            try { activeOverlayCleanup(); } catch (_err) {}
+            activeOverlayCleanup = null;
+        }
+    }
+
+    function emitDismiss() {
         const nonce = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
         setTriggerValue("guideEvent", {
             nonce,
-            action: actionName,
-            stepIdx: extraStepIdx,
+            action: "dismiss",
         });
     }
 
-    // 1. Render Floating Pill if tour is not active and pill hasn't been dismissed
-    if (!data.tourActive && data.showPill) {
-        const pillWrap = document.createElement("div");
-        pillWrap.id = "t76-quick-guide-pill-wrap";
-        pillWrap.innerHTML = `
-            <div class="t76-guide-pill">
-                <button type="button" class="t76-guide-pill-open" id="t76BtnPillOpen">
-                    ${data.guideIconSVG || ""}
-                    <span>Quick Guide</span>
-                </button>
-                <button type="button" class="t76-guide-pill-close" id="t76BtnPillDismiss" title="Dismiss Quick Guide" aria-label="Dismiss Quick Guide">✕</button>
-            </div>
-        `;
-        rootEl.appendChild(pillWrap);
-
-        pillWrap.querySelector("#t76BtnPillOpen").onclick = () => emitAction("open", 0);
-        pillWrap.querySelector("#t76BtnPillDismiss").onclick = () => emitAction("dismiss");
-        return;
-    }
-
-    // 2. Render Active Spotlight Overlay + Tour Popover
-    if (!data.tourActive || !data.step) {
-        return;
-    }
-
-    const step = data.step;
-    const stepIdx = Number(data.stepIdx || 0);
-    const totalSteps = Number(data.totalSteps || 1);
-
-    const clickShield = document.createElement("div");
-    clickShield.id = "t76-guide-click-shield";
-    rootEl.appendChild(clickShield);
-
-    const fallbackBackdrop = document.createElement("div");
-    fallbackBackdrop.id = "t76-guide-backdrop-fallback";
-    fallbackBackdrop.style.display = "none";
-    rootEl.appendChild(fallbackBackdrop);
-
-    const ringEl = document.createElement("div");
-    ringEl.id = "t76-guide-spotlight-ring";
-    ringEl.style.display = "none";
-    rootEl.appendChild(ringEl);
-
-    const popEl = document.createElement("div");
-    popEl.id = "t76-guide-popover";
-    const dotsHTML = Array.from({ length: totalSteps }, (_, idx) =>
-        `<span class="t76-guide-dot ${idx === stepIdx ? "active" : ""}"></span>`
-    ).join("");
-
-    const noteHTML = step.note
-        ? `<p class="t76-guide-note" id="t76GuideNote"></p>`
-        : "";
-
-    popEl.innerHTML = `
-        <div class="t76-guide-pop-hdr">
-            <span class="t76-guide-badge">Step ${stepIdx + 1} of ${totalSteps}</span>
-            <button type="button" class="t76-guide-x" id="t76GuideClose" title="Close Quick Guide" aria-label="Close">✕</button>
-        </div>
-        <h3 class="t76-guide-title" id="t76GuideTitle"></h3>
-        <p class="t76-guide-body" id="t76GuideBody"></p>
-        ${noteHTML}
-        <div class="t76-guide-footer">
-            <div class="t76-guide-dots">${dotsHTML}</div>
-            <div class="t76-guide-actions">
-                <button type="button" class="t76-guide-btn-sec" id="t76GuideBack" ${stepIdx === 0 ? "disabled" : ""}>← Back</button>
-                <button type="button" class="t76-guide-btn-pri" id="t76GuideNext">${stepIdx === totalSteps - 1 ? "Done ✓" : "Next →"}</button>
-            </div>
-        </div>
-    `;
-    popEl.querySelector("#t76GuideTitle").textContent = step.title || "";
-    popEl.querySelector("#t76GuideBody").textContent = step.body || "";
-    if (step.note) {
-        popEl.querySelector("#t76GuideNote").textContent = step.note;
-    }
-    rootEl.appendChild(popEl);
-
-    popEl.querySelector("#t76GuideClose").onclick = () => emitAction("close");
-    popEl.querySelector("#t76GuideBack").onclick = () => {
-        if (stepIdx > 0) emitAction("step", stepIdx - 1);
-    };
-    popEl.querySelector("#t76GuideNext").onclick = () => {
-        if (stepIdx < totalSteps - 1) emitAction("step", stepIdx + 1);
-        else emitAction("finish");
-    };
-
-    const onKeyDown = (ev) => {
-        if (ev.key === "Escape") emitAction("close");
-    };
-    window.addEventListener("keydown", onKeyDown);
-
-    function findTargetElement() {
-        const selectors = Array.isArray(step.selectors) ? step.selectors : [];
-        for (const sel of selectors) {
+    function findTargetElement(selectors) {
+        const selList = Array.isArray(selectors) ? selectors : [];
+        for (const sel of selList) {
             try {
                 const candidate = document.querySelector(sel);
                 if (candidate) {
@@ -589,87 +804,232 @@ export default function(component) {
         return null;
     }
 
-    let didAutoScroll = false;
+    function render() {
+        clearOverlayListeners();
+        rootEl.innerHTML = "";
 
-    function updatePosition() {
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const popRect = popEl.getBoundingClientRect();
-        const popW = popRect.width || Math.min(376, vw - 24);
-        const popH = popRect.height || 220;
+        // 1. Floating Page Guide Pill (shown when tour is closed and not globally dismissed)
+        if (!state.tourActive) {
+            if (!showPillBase || steps.length === 0) {
+                return;
+            }
+            const pillWrap = document.createElement("div");
+            pillWrap.id = "t76-quick-guide-pill-wrap";
+            pillWrap.innerHTML = `
+                <div class="t76-guide-pill">
+                    <button type="button" class="t76-guide-pill-open" id="t76BtnPillOpen">
+                        ${guideIconSVG}
+                        <span>Page Guide</span>
+                    </button>
+                    <button type="button" class="t76-guide-pill-close" id="t76BtnPillDismiss" title="Dismiss Page Guide" aria-label="Dismiss Page Guide">✕</button>
+                </div>
+            `;
+            rootEl.appendChild(pillWrap);
 
-        const targetEl = findTargetElement();
-        if (!targetEl) {
-            ringEl.style.display = "none";
-            fallbackBackdrop.style.display = "block";
-            popEl.style.top = `${Math.max(16, Math.round((vh - popH) / 2))}px`;
-            popEl.style.left = `${Math.max(12, Math.round((vw - popW) / 2))}px`;
-            return false;
+            // Instant 100% client-side open (zero Streamlit server round-trip)
+            pillWrap.querySelector("#t76BtnPillOpen").onclick = () => {
+                state.tourActive = true;
+                state.stepIdx = 0;
+                render();
+            };
+            pillWrap.querySelector("#t76BtnPillDismiss").onclick = () => {
+                state.tourActive = false;
+                rootEl.innerHTML = "";
+                emitDismiss();
+            };
+            return;
         }
 
-        const rect = targetEl.getBoundingClientRect();
-        if (!didAutoScroll && (rect.top < 72 || rect.bottom > vh - 72)) {
-            didAutoScroll = true;
-            try {
-                targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
-            } catch (_err) {}
-        }
+        // 2. Active Per-Page Spotlight Overlay + Popover
+        const safeIdx = Math.max(0, Math.min(steps.length - 1, Number(state.stepIdx || 0)));
+        state.stepIdx = safeIdx;
+        const step = steps[safeIdx];
+        const totalSteps = steps.length;
 
-        const pad = 7;
-        const rTop = Math.max(8, rect.top - pad);
-        const rLeft = Math.max(8, rect.left - pad);
-        const rWidth = Math.min(vw - 16, rect.width + pad * 2);
-        const rHeight = Math.min(vh * 0.56, rect.height + pad * 2);
+        const clickShield = document.createElement("div");
+        clickShield.id = "t76-guide-click-shield";
+        rootEl.appendChild(clickShield);
 
+        const fallbackBackdrop = document.createElement("div");
+        fallbackBackdrop.id = "t76-guide-backdrop-fallback";
         fallbackBackdrop.style.display = "none";
-        ringEl.style.display = "block";
-        ringEl.style.top = `${rTop}px`;
-        ringEl.style.left = `${rLeft}px`;
-        ringEl.style.width = `${rWidth}px`;
-        ringEl.style.height = `${rHeight}px`;
+        rootEl.appendChild(fallbackBackdrop);
 
-        const spaceBelow = vh - (rTop + rHeight);
-        const spaceAbove = rTop;
-        let pTop;
-        if (spaceBelow >= popH + 18) {
-            pTop = rTop + rHeight + 14;
-        } else if (spaceAbove >= popH + 18) {
-            pTop = rTop - popH - 14;
-        } else {
-            pTop = Math.max(14, Math.min(vh - popH - 14, vh - popH - 18));
+        const ringEl = document.createElement("div");
+        ringEl.id = "t76-guide-spotlight-ring";
+        ringEl.style.display = "none";
+        rootEl.appendChild(ringEl);
+
+        const popEl = document.createElement("div");
+        popEl.id = "t76-guide-popover";
+        const dotsHTML = Array.from({ length: totalSteps }, (_, idx) =>
+            `<span class="t76-guide-dot ${idx === safeIdx ? "active" : ""}"></span>`
+        ).join("");
+        const noteHTML = step.note
+            ? `<p class="t76-guide-note" id="t76GuideNote"></p>`
+            : "";
+
+        popEl.innerHTML = `
+            <div class="t76-guide-pop-hdr">
+                <span class="t76-guide-badge" id="t76GuideBadge"></span>
+                <button type="button" class="t76-guide-x" id="t76GuideClose" title="Close Page Guide" aria-label="Close">✕</button>
+            </div>
+            <h3 class="t76-guide-title" id="t76GuideTitle"></h3>
+            <p class="t76-guide-body" id="t76GuideBody"></p>
+            ${noteHTML}
+            <div class="t76-guide-footer">
+                <div class="t76-guide-dots">${dotsHTML}</div>
+                <div class="t76-guide-actions">
+                    <button type="button" class="t76-guide-btn-sec" id="t76GuideBack" ${safeIdx === 0 ? "disabled" : ""}>← Back</button>
+                    <button type="button" class="t76-guide-btn-pri" id="t76GuideNext">${safeIdx === totalSteps - 1 ? "Done ✓" : "Next →"}</button>
+                </div>
+            </div>
+        `;
+        popEl.querySelector("#t76GuideBadge").textContent = `${pageTitle} • Step ${safeIdx + 1} of ${totalSteps}`;
+        popEl.querySelector("#t76GuideTitle").textContent = step.title || "";
+        popEl.querySelector("#t76GuideBody").textContent = step.body || "";
+        if (step.note) {
+            popEl.querySelector("#t76GuideNote").textContent = step.note;
+        }
+        rootEl.appendChild(popEl);
+
+        const closeTour = () => {
+            state.tourActive = false;
+            render();
+        };
+
+        popEl.querySelector("#t76GuideClose").onclick = closeTour;
+        popEl.querySelector("#t76GuideBack").onclick = () => {
+            if (safeIdx > 0) {
+                state.stepIdx = safeIdx - 1;
+                render();
+            }
+        };
+        popEl.querySelector("#t76GuideNext").onclick = () => {
+            if (safeIdx < totalSteps - 1) {
+                state.stepIdx = safeIdx + 1;
+                render();
+            } else {
+                closeTour();
+            }
+        };
+
+        const onKeyDown = (ev) => {
+            if (ev.key === "Escape") closeTour();
+        };
+        window.addEventListener("keydown", onKeyDown);
+
+        let didAutoScroll = false;
+        let observedTarget = null;
+        let targetResizeObserver = null;
+
+        function updatePosition() {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const popRect = popEl.getBoundingClientRect();
+            const popW = popRect.width || Math.min(376, vw - 24);
+            const popH = Math.min(popRect.height || 220, vh - 24);
+
+            const targetEl = findTargetElement(step.selectors);
+            if (!targetEl) {
+                ringEl.style.display = "none";
+                fallbackBackdrop.style.display = "block";
+                popEl.style.top = `${Math.max(12, Math.round((vh - popH) / 2))}px`;
+                popEl.style.left = `${Math.max(12, Math.round((vw - popW) / 2))}px`;
+                return;
+            }
+
+            if (observedTarget !== targetEl) {
+                if (targetResizeObserver) targetResizeObserver.disconnect();
+                observedTarget = targetEl;
+                if (typeof ResizeObserver !== "undefined") {
+                    targetResizeObserver = new ResizeObserver(() => updatePosition());
+                    targetResizeObserver.observe(targetEl);
+                }
+            }
+
+            const rect = targetEl.getBoundingClientRect();
+            const topSafe = 76;
+            const botSafe = vh - 76;
+            if (!didAutoScroll && (rect.top < topSafe || rect.bottom > botSafe)) {
+                didAutoScroll = true;
+                try {
+                    targetEl.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+                } catch (_err) {}
+            }
+
+            // Clamp spotlight bounds cleanly inside the visible viewport (critical on narrow mobile screens)
+            const pad = 6;
+            const rawTop = rect.top - pad;
+            const rawLeft = rect.left - pad;
+            const rTop = Math.max(8, Math.min(vh - 36, rawTop));
+            const rLeft = Math.max(8, Math.min(vw - 36, rawLeft));
+            const maxW = vw - rLeft - 8;
+            const maxH = Math.min(vh * 0.48, vh - rTop - 8);
+            const rWidth = Math.max(24, Math.min(maxW, rect.width + pad * 2));
+            const rHeight = Math.max(24, Math.min(maxH, rect.height + pad * 2));
+
+            fallbackBackdrop.style.display = "none";
+            ringEl.style.display = "block";
+            ringEl.style.top = `${Math.round(rTop)}px`;
+            ringEl.style.left = `${Math.round(rLeft)}px`;
+            ringEl.style.width = `${Math.round(rWidth)}px`;
+            ringEl.style.height = `${Math.round(rHeight)}px`;
+
+            const gap = 12;
+            const spaceBelow = vh - (rTop + rHeight) - 12;
+            const spaceAbove = rTop - 12;
+            let pTop;
+            if (spaceBelow >= popH + gap) {
+                pTop = rTop + rHeight + gap;
+            } else if (spaceAbove >= popH + gap) {
+                pTop = rTop - popH - gap;
+            } else if (spaceBelow >= spaceAbove) {
+                pTop = Math.max(12, Math.min(vh - popH - 12, rTop + rHeight + gap));
+            } else {
+                pTop = Math.max(12, rTop - popH - gap);
+            }
+
+            let pLeft = vw <= 768 ? Math.round((vw - popW) / 2) : rLeft;
+            if (pLeft + popW > vw - 12) {
+                pLeft = vw - popW - 12;
+            }
+            pLeft = Math.max(12, pLeft);
+
+            popEl.style.top = `${Math.round(pTop)}px`;
+            popEl.style.left = `${Math.round(pLeft)}px`;
         }
 
-        let pLeft = rLeft;
-        if (pLeft + popW > vw - 12) {
-            pLeft = vw - popW - 12;
-        }
-        pLeft = Math.max(12, pLeft);
+        // Track smooth-scroll settling so spotlight lands dead-on even on slower mobile CPUs
+        let settleTicks = 0;
+        const settleTimer = window.setInterval(() => {
+            settleTicks += 1;
+            updatePosition();
+            if (settleTicks >= 10) {
+                window.clearInterval(settleTimer);
+            }
+        }, 80);
 
-        popEl.style.top = `${Math.round(pTop)}px`;
-        popEl.style.left = `${Math.round(pLeft)}px`;
-        return true;
+        const onViewportChange = () => updatePosition();
+        window.addEventListener("resize", onViewportChange, { passive: true });
+        window.addEventListener("orientationchange", onViewportChange, { passive: true });
+        window.addEventListener("scroll", onViewportChange, { passive: true, capture: true });
+        requestAnimationFrame(() => updatePosition());
+
+        activeOverlayCleanup = () => {
+            window.clearInterval(settleTimer);
+            if (targetResizeObserver) targetResizeObserver.disconnect();
+            window.removeEventListener("keydown", onKeyDown);
+            window.removeEventListener("resize", onViewportChange);
+            window.removeEventListener("orientationchange", onViewportChange);
+            window.removeEventListener("scroll", onViewportChange, { capture: true });
+        };
     }
 
-    // Retry briefly after page navigation while Streamlit finishes mounting widgets
-    let attempts = 0;
-    const retryTimer = window.setInterval(() => {
-        attempts += 1;
-        updatePosition();
-        if (attempts >= 12) {
-            window.clearInterval(retryTimer);
-        }
-    }, 130);
-
-    const onViewportChange = () => updatePosition();
-    window.addEventListener("resize", onViewportChange, { passive: true });
-    window.addEventListener("scroll", onViewportChange, { passive: true });
-    requestAnimationFrame(() => updatePosition());
+    render();
 
     window.__t76GuideCleanup = () => {
-        window.clearInterval(retryTimer);
-        window.removeEventListener("keydown", onKeyDown);
-        window.removeEventListener("resize", onViewportChange);
-        window.removeEventListener("scroll", onViewportChange);
+        clearOverlayListeners();
     };
 }
 """
@@ -680,51 +1040,32 @@ quickGuideOverlayComponent = st.components.v2.component(
 )
 
 
-def openQuickGuideTour(startStepIdx: int = 0) -> None:
-    """Activates the cross-page Spotlight Quick Guide tour starting at startStepIdx."""
-    safeIdx = max(0, min(len(quickGuideSteps) - 1, int(startStepIdx)))
-    st.session_state["quickGuideActive"] = True
-    st.session_state["quickGuideStepIdx"] = safeIdx
-    targetPageKey = quickGuideSteps[safeIdx].get("pageKey")
-    if targetPageKey:
-        st.session_state["quickGuidePendingNavPageKey"] = targetPageKey
+def openQuickGuideTour() -> None:
+    """Signals the client-side Page Guide overlay to open for the currently loaded page."""
+    nextNonce = int(st.session_state.get("quickGuideOpenNonce", 0)) + 1
+    st.session_state["quickGuideOpenNonce"] = nextNonce
     st.rerun()
-
-
-def handlePendingQuickGuideNavigation(currentURLPath: str, pageRegistry: dict) -> None:
-    """
-    Executes any one-shot cross-page switch requested by the Quick Guide's Next/Back buttons
-    before pg.run() executes so the destination page renders cleanly with zero flicker.
-    """
-    pendingKey = st.session_state.pop("quickGuidePendingNavPageKey", None)
-    if not pendingKey or pendingKey not in pageRegistry:
-        return
-    targetPage = pageRegistry[pendingKey]
-    expectedPath = str(getattr(targetPage, "url_path", "") or "")
-    if str(currentURLPath or "") != expectedPath:
-        st.switch_page(targetPage)
 
 
 def renderQuickGuideOverlay(
     currentPageURLPath: str,
-    pageRegistry: dict,
     themeKey: str | None = None,
 ) -> None:
     """
-    Mounts the floating Quick Guide pill & Spotlight Coachmark Tour inside a permanent
-    container so every page gets the guide with zero sibling element-index shifts.
+    Mounts the floating Page Guide pill & client-side Spotlight Coachmark Tour inside a
+    permanent container so every page gets its own tailored guide with zero cross-page lag.
     """
-    tourActive = bool(st.session_state.get("quickGuideActive", False))
-    stepIdx = max(0, min(len(quickGuideSteps) - 1, int(st.session_state.get("quickGuideStepIdx", 0))))
-    showPill = (not tourActive) and (not hasDismissedQuickGuide())
+    pageKey, pageCfg = getPageGuideConfig(currentPageURLPath)
+    guideSteps = pageCfg.get("steps") or []
+    showPill = (not hasDismissedQuickGuide()) and bool(guideSteps)
+    openNonce = int(st.session_state.get("quickGuideOpenNonce", 0))
 
-    stepPayload = quickGuideSteps[stepIdx] if tourActive else None
     payloadData = {
+        "pageKey": pageKey,
+        "pageTitle": pageCfg.get("pageTitle") or "Page",
         "showPill": showPill,
-        "tourActive": tourActive,
-        "stepIdx": stepIdx,
-        "totalSteps": len(quickGuideSteps),
-        "step": stepPayload,
+        "openNonce": openNonce,
+        "steps": guideSteps,
         "guideIconSVG": getIconSVG("guide", size=17, themeKey=themeKey) if showPill else "",
     }
 
@@ -744,30 +1085,12 @@ def renderQuickGuideOverlay(
     st.session_state["quickGuideLastEventNonce"] = eventNonce
 
     actionName = str(eventVal.get("action") or "")
-    if actionName == "open":
-        openQuickGuideTour(0)
-    elif actionName in ("close", "finish"):
-        st.session_state["quickGuideActive"] = False
-        st.rerun()
-    elif actionName == "step":
-        rawNext = eventVal.get("stepIdx")
-        nextIdx = max(0, min(len(quickGuideSteps) - 1, int(rawNext if rawNext is not None else 0)))
-        st.session_state["quickGuideStepIdx"] = nextIdx
-        st.session_state["quickGuideActive"] = True
-        destPageKey = quickGuideSteps[nextIdx].get("pageKey")
-        if destPageKey and destPageKey in pageRegistry:
-            targetPage = pageRegistry[destPageKey]
-            expectedPath = str(getattr(targetPage, "url_path", "") or "")
-            if str(currentPageURLPath or "") != expectedPath:
-                st.session_state["quickGuidePendingNavPageKey"] = destPageKey
-        st.rerun()
-    elif actionName == "dismiss":
-        st.session_state["quickGuideActive"] = False
+    if actionName == "dismiss":
         if not hasAcknowledgedCookies():
-            # Trigger the Essential Cookie Notice before saving the dismissal preference cookie
+            # Trigger the Essential Cookie Notice before saving the site-wide dismissal cookie
             st.session_state["pendingGuideDismissCookiePrompt"] = True
             st.rerun()
         else:
             dismissQuickGuide()
-            st.toast("Quick Guide dismissed. Re-open it anytime from the footer!")
+            st.toast("Page Guide dismissed. Re-open it for any page anytime from the footer!")
             st.rerun()

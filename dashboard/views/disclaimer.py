@@ -67,7 +67,7 @@ with st.container(border=True):
         "(RAM) to extract item names and quantities, and are **immediately discarded** (never saved to disk, logged, or shared).\n"
         "- **Strictly Necessary Functional Cookies Only:** We set only four functional cookies: "
         "`terminal76_session` (keeps you signed in across refreshes), `terminal76_theme` "
-        "(remembers your selected visual theme), `terminal76_guide_dismissed` (remembers if you dismissed the floating Quick Guide pill), "
+        "(remembers your selected visual theme), `terminal76_guide_dismissed` (remembers if you dismissed the floating Page Guide pill), "
         "and `terminal76_cookie_ack` (remembers that you acknowledged the cookie notice). "
         "**No advertising, analytics, or third-party tracking cookies are used.**"
     )
