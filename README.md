@@ -37,11 +37,11 @@ A lightweight, free, ad-free Fallout 76 market analytics terminal, private multi
 * **Global Utility Header:** Live weekly **Nuke Codes** (`Alpha`, `Bravo`, `Charlie` with Tuesday `00:00 UTC` reset countdown), live **Minerva** location/countdown, active **Community Events** sub-strip, and conditional **Server Maintenance / Outage** banners.
 * **Minerva Tracker (`Minerva`):** Pure-Python US Eastern DST-aware 210-day rotation tracker and searchable 24-list / Big Sale Gold Bullion catalog (`232` plans with pricing, next dates, locations, and direct **"View on Map"** deep-links).
 * **Seasons & Community Events (`Events`):** Daily-synced Bethesda Season overview and multi-month Community Calendar with live `12:00 PM ET` countdowns and one-click `.ics` calendar reminder downloads.
-* **Atomic Shop Tracker (`Atomic Shop`):** Daily-synced active discounts, daily deals, featured bundles, and searchable monthly schedules.
+* **Atomic Shop Tracker (`Atomic Shop`):** Daily-synced active discounts, daily 50% off deals, featured bundles, searchable monthly schedules, and live Today's Daily & Bonus Freebie spotlights.
 * **Server & Feed Status (`Info ▾ -> Server Status`):** Live read-only health cards across all Terminal76 data feeds alongside official Bethesda Status links.
 * **4 Switchable Fallout Themes & Custom Duotone SVGs:** Cookie-persisted theme switcher (**Modern Vault-Tec**, **Classic Pip-Boy CRT**, **Wasteland Industrial**, and an auto-rotating **Seasonal** slot), 29 custom theme-aware duotone Fallout SVGs, desktop `More ▾` nav overflow auto-collapse, 2K desktop readability scaling, and responsive mobile navigation (`☰ Menu`).
-* **Floating Dismissible Quick Guide:** Interactive cross-page Spotlight Tour with a permanent footer re-open link.
-* **Streamlined Moderation Console (`Moderation`):** Role-gated Admin & Moderator panel for publishing/clearing global **Site Banners**, inspecting the operational **Audit Log**, and managing delegated **Moderators**.
+* **Floating Dismissible Page Guide:** Per-page, zero-lag client-side Spotlight Tour across all 9 main pages with a permanent footer re-open link.
+* **Streamlined Moderation Console (`Moderation`):** Role-gated Admin & Moderator panel for publishing/clearing global **Site Banners**, reporting **Daily & Bonus Atomic Shop Freebies**, inspecting the operational **Audit Log**, and managing delegated **Moderators**.
 
 ---
 
@@ -71,7 +71,7 @@ fo76-market-terminal/
 │   ├── icons.py                     # 29 theme-proof duotone Fallout SVG icons
 │   ├── layout.py                    # Global Header, Footer, Theme Modal, More menu & Cookie Notice
 │   ├── map_component.py             # Reusable MIT Leaflet.js (L.CRS.Simple) Appalachia map
-│   ├── quick_guide.py               # Floating Quick Guide pill & cross-page Spotlight Tour
+│   ├── quick_guide.py               # Floating Page Guide pill & per-page client-side Spotlight Tour
 │   ├── theme.py                     # Multi-theme CSS engine & mobile responsiveness
 │   ├── assets/                      # Brand wordmark & favicon SVGs
 │   └── views/
@@ -79,13 +79,13 @@ fo76-market-terminal/
 │       ├── stash.py                 # My Stash & Trade Tracker (Inventory, Tracker, Import/OCR)
 │       ├── minerva.py               # Minerva schedule & 24-list Gold Bullion explorer
 │       ├── events.py                # Seasons & Community Events calendar (.ics export)
-│       ├── atomic_shop.py           # Atomic Shop deals & monthly schedule
+│       ├── atomic_shop.py           # Atomic Shop daily/bonus freebies, deals & monthly schedule
 │       ├── challenges.py            # Daily & Weekly S.C.O.R.E. Challenges + embedded spawn map
 │       ├── map_explorer.py          # Interactive Appalachia Spawn Finder & POI explorer
 │       ├── builds.py                # Builds & Synergy Generator (BETA) + Admin Live Overrides
 │       ├── kitchen.py               # Wasteland Kitchen buff planner, trees & shopping lists
 │       ├── status.py                # Server & Feed Health Status page
-│       ├── moderation.py            # Site Banner controls, Audit Log & Manage Moderators
+│       ├── moderation.py            # Site Banner, Daily Freebies, Audit Log & Manage Moderators
 │       ├── about.py                 # About, data credits & AI transparency
 │       ├── disclaimer.py            # Unofficial disclaimer, privacy & cookie policy
 │       ├── listing.py               # [Deprecated/Archived] Legacy public listings view
@@ -114,6 +114,7 @@ fo76-market-terminal/
 │   ├── test_builds_stage2.py        # Builds DB integrity & live override verification
 │   └── test_builds_stage3.py        # Builds solver 5-build benchmark & scenario suite
 ├── utils/
+│   ├── atomic_freebies.py           # Atomic Shop Daily & Bonus Freebies engine (12:00 PM ET reset)
 │   ├── build_generator.py           # Deterministic 56-pt SPECIAL & Legendary Perk solver
 │   ├── challenge_detector.py        # Pure-Python challenge intent & spawn entity detector
 │   ├── inventory_parser.py          # Auto-detecting PC inventory export parser (JSON/CSV/INI)

@@ -3,6 +3,7 @@ from html import escape
 
 import streamlit as st
 
+from collectors.sync_atomic_shop import classifyShopWeekWindow, loadAtomicShopData
 from dashboard.auth import (
     getAdminDiscordIDs,
     handle_discord_callback,
@@ -12,6 +13,16 @@ from dashboard.auth import (
 from dashboard.icons import getIconSVG, renderPageHeading
 from dashboard.theme import buildPillHTML
 from database.listings_db import ListingsDB
+from utils.atomic_freebies import (
+    clearBonusFreebie,
+    clearDailyFreebie,
+    dailyUtilityPresets,
+    formatFreebieDisplayName,
+    getNextWeeklyShopResetUTC,
+    loadAtomicFreebiesState,
+    saveBonusFreebie,
+    saveDailyFreebie,
+)
 from utils.maintenance import (
     clearMaintenanceBanner,
     getNextTuesdayPatchWindow,
@@ -64,6 +75,8 @@ def buildActionBadgeHTML(actionType: str) -> str:
     actionMap = {
         "BANNER_SET": ("BANNER PUBLISHED", "partial"),
         "BANNER_CLEAR": ("BANNER CLEARED", "completed"),
+        "FREEBIE_SET": ("FREEBIE PUBLISHED", "wts"),
+        "FREEBIE_CLEAR": ("FREEBIE CLEARED", "completed"),
         "MOD_GRANTED": ("MODERATOR GRANTED", "wts"),
         "MOD_REVOKED": ("MODERATOR REVOKED", "cancelled"),
     }
@@ -85,7 +98,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-sectionOptions = ["Site Banner", "Audit Log"]
+sectionOptions = ["Site Banner", "Daily Freebies", "Audit Log"]
 if isAdmin:
     sectionOptions.append("Manage Moderators")
 
@@ -338,17 +351,418 @@ if selectedSection == "Site Banner":
             st.rerun()
 
 # ==============================================================================
-# SECTION 2: AUDIT LOG (Admins & Moderators)
+# SECTION 2: ATOMIC SHOP DAILY & BONUS FREEBIES (Admins & Moderators)
+# ==============================================================================
+elif selectedSection == "Daily Freebies":
+    nowUTC = datetime.now(timezone.utc)
+    freebiesState = loadAtomicFreebiesState(nowUTC=nowUTC)
+    shopDay = freebiesState["shopDay"]
+    liveDaily = freebiesState["daily"]
+    liveBonus = freebiesState["bonus"]
+
+    st.caption(
+        "Report **Today's Daily Freebie** (auto-expires at **12:00 PM ET**) and an optional **Bonus / Weekly Freebie** "
+        "(e.g. surprise weekly cosmetic or `freebundle.bethesda.net` promo) shown on **`/atomic-shop`**. "
+        "All updates are recorded in the **Audit Log**."
+    )
+
+    # --- 2A. Today's Daily Freebie ---
+    st.markdown("#### Today's Daily Freebie")
+    with st.container(border=True):
+        colDailyState, colDailyClear = st.columns([3.4, 1.3], vertical_alignment="center")
+        with colDailyState:
+            if liveDaily["isActive"]:
+                dailyPills = [buildPillHTML("LIVE TODAY", "completed"), buildPillHTML("FREE", "wts")]
+                if liveDaily["isFallout1st"]:
+                    dailyPills.append(buildPillHTML("FALLOUT 1ST", "currency"))
+                noteLineHTML = (
+                    f"<span style='opacity:0.84; font-size:0.88rem;'>{escape(liveDaily['note'])}</span><br/>"
+                    if liveDaily["note"]
+                    else ""
+                )
+                expText = (
+                    f"Auto-expires in {liveDaily['countdownText']} (12:00 PM ET)"
+                    + (f" • Set by {liveDaily['updatedBy']}" if liveDaily.get("updatedBy") else "")
+                )
+                st.markdown(
+                    f"<div style='margin-bottom:1rem;'>"
+                    f"{' '.join(dailyPills)} &nbsp;<strong>{escape(liveDaily['displayName'])}</strong><br/>"
+                    f"{noteLineHTML}"
+                    f"<span style='opacity:0.68; font-size:0.82rem;'>{escape(expText)}</span>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.markdown(
+                    f"<div style='margin-bottom:1rem;'>"
+                    f"{buildPillHTML('NOT REPORTED', 'partial')} &nbsp;"
+                    f"<strong>No daily freebie reported for {escape(shopDay['cycleDate'])}.</strong><br/>"
+                    f"<span style='opacity:0.72; font-size:0.84rem;'>Current shop window resets in "
+                    f"{escape(shopDay['countdownText'])} (12:00 PM ET).</span>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+        with colDailyClear:
+            if st.button(
+                "✖ Clear Daily",
+                width="stretch",
+                disabled=not liveDaily["isActive"],
+                key="btnClearDailyFreebie",
+            ):
+                prevName = liveDaily.get("displayName") or "Daily Freebie"
+                clearDailyFreebie(updatedBy=actorDisplayName, nowUTC=nowUTC)
+                db.logAdminAction(
+                    actorDiscordID=actorDiscordID,
+                    actorName=actorDisplayName,
+                    actorRole=actorRoleLabel,
+                    actionType="FREEBIE_CLEAR",
+                    targetSummary=f"[Daily] Cleared freebie: {prevName}",
+                    details=f"Shop day: {shopDay['cycleDate']}",
+                )
+                st.toast("Today's daily freebie cleared.")
+                st.rerun()
+
+    st.caption("Quick 1-Click Daily Utility Presets (publishes immediately for today's 12:00 PM ET window):")
+    quickUtilityPicks = (
+        "Lunchbox",
+        "Basic Repair Kit",
+        "Scrap Kit",
+        "Carry Weight Booster",
+        "Perfect Bubblegum",
+        "Scout's Banner",
+        "250 Caps",
+        "Vault-Tec Supply Package",
+    )
+    for rowStart in range(0, len(quickUtilityPicks), 4):
+        qCols = st.columns(4)
+        for colIdx, presetName in enumerate(quickUtilityPicks[rowStart : rowStart + 4]):
+            with qCols[colIdx]:
+                if st.button(
+                    presetName,
+                    width="stretch",
+                    key=f"btnQuickDailyFreebie_{rowStart}_{colIdx}",
+                ):
+                    savedDaily = saveDailyFreebie(
+                        itemName=presetName,
+                        qty=1,
+                        isFallout1st=False,
+                        note="",
+                        updatedBy=actorDisplayName,
+                        nowUTC=nowUTC,
+                    )
+                    db.logAdminAction(
+                        actorDiscordID=actorDiscordID,
+                        actorName=actorDisplayName,
+                        actorRole=actorRoleLabel,
+                        actionType="FREEBIE_SET",
+                        targetSummary=f"[Daily Preset] {savedDaily['item_name']}",
+                        details=f"Shop day: {savedDaily['cycle_date']} (auto-expires 12:00 PM ET)",
+                    )
+                    st.toast(f"Published today's daily freebie: {savedDaily['item_name']}!")
+                    st.rerun()
+
+    with st.container(border=True):
+        st.markdown("**Custom or Multi-Quantity Daily Freebie**")
+        customOptionLabel = "Custom Item..."
+        dailyChoiceOptions = list(dailyUtilityPresets) + [customOptionLabel]
+        colDPick, colDQty, colDFo1st = st.columns([2.2, 0.8, 1.0], vertical_alignment="bottom")
+        with colDPick:
+            selectedDailyPreset = st.selectbox(
+                "Item Preset",
+                options=dailyChoiceOptions,
+                index=0,
+                key="modDailyFreebiePreset",
+            )
+        with colDQty:
+            dailyQtyVal = st.number_input(
+                "Qty",
+                min_value=1,
+                max_value=99,
+                value=1,
+                step=1,
+                key="modDailyFreebieQty",
+            )
+        with colDFo1st:
+            dailyFo1stFlag = st.checkbox(
+                "Fallout 1st Only",
+                value=False,
+                key="modDailyFreebieFo1st",
+            )
+
+        customDailyName = ""
+        if selectedDailyPreset == customOptionLabel:
+            customDailyName = st.text_input(
+                "Custom Daily Freebie Name",
+                value="",
+                placeholder="e.g. Vault-Tec Photomode Frame, Free Player Icon...",
+                key="modDailyFreebieCustomName",
+            ).strip()
+
+        dailyNoteText = st.text_input(
+            "Short Note (optional)",
+            value="",
+            placeholder="e.g. Claim under the Utility tab in the Atomic Shop.",
+            key="modDailyFreebieNote",
+        ).strip()
+
+        if st.button(
+            "Publish Today's Daily Freebie",
+            type="primary",
+            width="stretch",
+            key="btnPublishDailyFreebie",
+        ):
+            resolvedDailyName = (
+                customDailyName if selectedDailyPreset == customOptionLabel else selectedDailyPreset
+            )
+            if not resolvedDailyName:
+                st.warning("Please enter a custom item name before publishing.")
+            else:
+                savedDaily = saveDailyFreebie(
+                    itemName=resolvedDailyName,
+                    qty=int(dailyQtyVal),
+                    isFallout1st=bool(dailyFo1stFlag),
+                    note=dailyNoteText,
+                    updatedBy=actorDisplayName,
+                    nowUTC=nowUTC,
+                )
+                dispLabel = formatFreebieDisplayName(savedDaily["item_name"], savedDaily["qty"])
+                foTag = " (Fallout 1st)" if savedDaily["is_fallout_1st"] else ""
+                db.logAdminAction(
+                    actorDiscordID=actorDiscordID,
+                    actorName=actorDisplayName,
+                    actorRole=actorRoleLabel,
+                    actionType="FREEBIE_SET",
+                    targetSummary=f"[Daily] {dispLabel}{foTag}",
+                    details=(
+                        f"Shop day: {savedDaily['cycle_date']}"
+                        + (f" • {dailyNoteText[:140]}" if dailyNoteText else "")
+                    ),
+                )
+                st.toast(f"Published today's daily freebie: {dispLabel}!")
+                st.rerun()
+
+    st.divider()
+
+    # --- 2B. Bonus / Weekly Freebie (Optional) ---
+    st.markdown("#### Bonus / Weekly Freebie (Optional)")
+    with st.container(border=True):
+        colBonusState, colBonusClear = st.columns([3.4, 1.3], vertical_alignment="center")
+        with colBonusState:
+            if liveBonus["isActive"]:
+                bonusPills = [buildPillHTML("BONUS FREEBIE", "bundle"), buildPillHTML("FREE", "wts")]
+                if liveBonus["isFallout1st"]:
+                    bonusPills.append(buildPillHTML("FALLOUT 1ST", "currency"))
+                bNoteHTML = (
+                    f"<span style='opacity:0.84; font-size:0.88rem;'>{escape(liveBonus['note'])}</span><br/>"
+                    if liveBonus["note"]
+                    else ""
+                )
+                bURLHTML = (
+                    f"<span style='opacity:0.78; font-size:0.82rem;'>Claim link: "
+                    f"<code>{escape(liveBonus['claimURL'])}</code></span><br/>"
+                    if liveBonus["claimURL"]
+                    else ""
+                )
+                bExpText = (
+                    f"Expires in {liveBonus['countdownText']}"
+                    + (
+                        f" ({liveBonus['endsAtUTC'].strftime('%b %d, %H:%M UTC')})"
+                        if liveBonus["endsAtUTC"]
+                        else ""
+                    )
+                    + (f" • Set by {liveBonus['updatedBy']}" if liveBonus.get("updatedBy") else "")
+                )
+                st.markdown(
+                    f"<div style='margin-bottom:1rem;'>"
+                    f"{' '.join(bonusPills)} &nbsp;<strong>{escape(liveBonus['displayName'])}</strong><br/>"
+                    f"{bNoteHTML}{bURLHTML}"
+                    f"<span style='opacity:0.68; font-size:0.82rem;'>{escape(bExpText)}</span>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.markdown(
+                    f"<div style='margin-bottom:1rem;'>"
+                    f"{buildPillHTML('INACTIVE', 'completed')} &nbsp;"
+                    f"<strong>No bonus or weekly freebie currently active.</strong>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+        with colBonusClear:
+            if st.button(
+                "✖ Clear Bonus",
+                width="stretch",
+                disabled=not liveBonus["isActive"],
+                key="btnClearBonusFreebie",
+            ):
+                prevBonus = liveBonus.get("displayName") or "Bonus Freebie"
+                clearBonusFreebie(updatedBy=actorDisplayName, nowUTC=nowUTC)
+                db.logAdminAction(
+                    actorDiscordID=actorDiscordID,
+                    actorName=actorDisplayName,
+                    actorRole=actorRoleLabel,
+                    actionType="FREEBIE_CLEAR",
+                    targetSummary=f"[Bonus] Cleared freebie: {prevBonus}",
+                    details="Cleared manually",
+                )
+                st.toast("Bonus freebie cleared.")
+                st.rerun()
+
+    # Pull active week's synced Atomic Shop item names (local <1ms read) so staff can pick or type custom
+    cachedShop = loadAtomicShopData(allowNetworkRefresh=False)
+    weeklyShopItemNames: list[str] = []
+    seenWeeklyNames: set[str] = set()
+    for rawWk in cachedShop.get("weeks") or []:
+        clsWk = classifyShopWeekWindow(rawWk, nowUTC=nowUTC)
+        if clsWk["state"] in ("active", "upcoming"):
+            for itemListKey in ("featured_items", "daily_offers"):
+                for itemRow in rawWk.get(itemListKey) or []:
+                    iName = str(itemRow.get("name") or "").strip()
+                    if iName and iName.lower() not in seenWeeklyNames:
+                        seenWeeklyNames.add(iName.lower())
+                        weeklyShopItemNames.append(iName)
+            if clsWk["state"] == "active":
+                break
+
+    with st.container(border=True):
+        bonusCustomLabel = "Custom Item..."
+        bonusSourceOptions = [bonusCustomLabel] + weeklyShopItemNames
+        nextTueUTC = getNextWeeklyShopResetUTC(nowUTC=nowUTC)
+        expiryChoices = [
+            "next_tuesday",
+            "24h",
+            "3d",
+            "7d",
+            "14d",
+        ]
+        expiryLabels = {
+            "next_tuesday": f"Next Weekly Reset ({nextTueUTC.strftime('%a %b %d, %H:%M UTC')})",
+            "24h": "24 Hours from now",
+            "3d": "3 Days from now",
+            "7d": "7 Days from now",
+            "14d": "14 Days from now",
+        }
+
+        colBPick, colBQty, colBExp = st.columns([2.0, 0.7, 1.5], vertical_alignment="bottom")
+        with colBPick:
+            selectedBonusPick = st.selectbox(
+                "Pick From This Week's Shop or Enter Custom",
+                options=bonusSourceOptions,
+                index=0,
+                key="modBonusFreebiePick",
+            )
+        with colBQty:
+            bonusQtyVal = st.number_input(
+                "Qty",
+                min_value=1,
+                max_value=99,
+                value=1,
+                step=1,
+                key="modBonusFreebieQty",
+            )
+        with colBExp:
+            bonusExpiryKey = st.selectbox(
+                "Auto-Expires",
+                options=expiryChoices,
+                format_func=lambda k: expiryLabels[k],
+                key="modBonusFreebieExpiry",
+            )
+
+        bonusCustomName = ""
+        if selectedBonusPick == bonusCustomLabel:
+            bonusCustomName = st.text_input(
+                "Bonus / Weekly Freebie Name",
+                value="",
+                placeholder="e.g. Free Holiday Player Icon, Bethesda Web Free Bundle...",
+                key="modBonusFreebieCustomName",
+            ).strip()
+
+        colBUrl, colBFo1st = st.columns([2.8, 1.0], vertical_alignment="bottom")
+        with colBUrl:
+            bonusClaimURL = st.text_input(
+                "External Claim URL (optional)",
+                value="",
+                placeholder="https://freebundle.bethesda.net (leave blank for in-game Atomic Shop)",
+                key="modBonusFreebieURL",
+            ).strip()
+        with colBFo1st:
+            bonusFo1stFlag = st.checkbox(
+                "Fallout 1st Only",
+                value=False,
+                key="modBonusFreebieFo1st",
+            )
+
+        bonusNoteText = st.text_input(
+            "Short Note (optional)",
+            value="",
+            placeholder="e.g. Surprise free item in the Atomic Shop Featured tab this week!",
+            key="modBonusFreebieNote",
+        ).strip()
+
+        if st.button(
+            "Publish Bonus / Weekly Freebie",
+            type="primary",
+            width="stretch",
+            key="btnPublishBonusFreebie",
+        ):
+            resolvedBonusName = (
+                bonusCustomName if selectedBonusPick == bonusCustomLabel else selectedBonusPick
+            )
+            if not resolvedBonusName:
+                st.warning("Please enter a bonus freebie name before publishing.")
+            elif bonusClaimURL and not (
+                bonusClaimURL.lower().startswith("https://")
+                or bonusClaimURL.lower().startswith("http://")
+            ):
+                st.warning("External Claim URL must start with https:// or http:// (or leave it blank).")
+            else:
+                expiryMap = {
+                    "next_tuesday": nextTueUTC,
+                    "24h": nowUTC + timedelta(hours=24),
+                    "3d": nowUTC + timedelta(days=3),
+                    "7d": nowUTC + timedelta(days=7),
+                    "14d": nowUTC + timedelta(days=14),
+                }
+                chosenEndUTC = expiryMap[bonusExpiryKey]
+                savedBonus = saveBonusFreebie(
+                    itemName=resolvedBonusName,
+                    qty=int(bonusQtyVal),
+                    isFallout1st=bool(bonusFo1stFlag),
+                    note=bonusNoteText,
+                    claimURL=bonusClaimURL,
+                    endsAtUTC=chosenEndUTC,
+                    updatedBy=actorDisplayName,
+                    nowUTC=nowUTC,
+                )
+                bDisp = formatFreebieDisplayName(savedBonus["item_name"], savedBonus["qty"])
+                bFoTag = " (Fallout 1st)" if savedBonus["is_fallout_1st"] else ""
+                db.logAdminAction(
+                    actorDiscordID=actorDiscordID,
+                    actorName=actorDisplayName,
+                    actorRole=actorRoleLabel,
+                    actionType="FREEBIE_SET",
+                    targetSummary=f"[Bonus] {bDisp}{bFoTag}",
+                    details=(
+                        f"Expires: {chosenEndUTC.strftime('%b %d %H:%M UTC')}"
+                        + (f" • {bonusNoteText[:120]}" if bonusNoteText else "")
+                    ),
+                )
+                st.toast(f"Published bonus freebie: {bDisp}!")
+                st.rerun()
+
+# ==============================================================================
+# SECTION 3: AUDIT LOG (Admins & Moderators)
 # ==============================================================================
 elif selectedSection == "Audit Log":
     colFilterType, colLimit = st.columns([2.2, 1.0])
     with colFilterType:
         auditFilterChoice = st.selectbox(
             "Filter by Action",
-            options=["ALL", "BANNER", "ROLES"],
+            options=["ALL", "BANNER", "FREEBIES", "ROLES"],
             format_func=lambda v: {
                 "ALL": "All Admin & Moderator Actions",
                 "BANNER": "Site Banner Changes",
+                "FREEBIES": "Atomic Shop Freebies",
                 "ROLES": "Moderator Role Changes",
             }[v],
             key="auditLogTypeFilter",
@@ -363,6 +777,7 @@ elif selectedSection == "Audit Log":
 
     actionTypeTuple = {
         "BANNER": ("BANNER_SET", "BANNER_CLEAR"),
+        "FREEBIES": ("FREEBIE_SET", "FREEBIE_CLEAR"),
         "ROLES": ("MOD_GRANTED", "MOD_REVOKED"),
     }.get(auditFilterChoice)
 

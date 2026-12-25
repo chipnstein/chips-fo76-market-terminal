@@ -2,6 +2,23 @@
 
 All notable changes to **Terminal76.trade** (`terminal76.trade`) are documented here.
 
+## [1.13.1] - 2026-12-25
+
+### Added
+- **Atomic Shop Daily & Bonus Freebies Tracking (`utils/atomic_freebies.py`, `dashboard/views/moderation.py`, `dashboard/views/atomic_shop.py`):**
+  - Added a lightweight, zero-dependency state engine storing staff-reported daily utility freebies and optional bonus/weekly freebies atomically in gitignored `data/atomic_shop_freebies.json` (`<1ms` uncached reads, isolated from daily Bethesda syncs) with DST-safe `12:00 PM ET` daily auto-expiry and Tuesday weekly reset helpers.
+  - Added a **Daily Freebies** tab in **Moderation Console** (accessible to Admins and Moderators) featuring 8 one-click daily utility presets, a full custom/multi-quantity form, an optional Bonus/Weekly Freebie form (picking from the active week's synced Atomic Shop list or custom entry + optional `http(s)` claim link), and full `FREEBIE_SET` / `FREEBIE_CLEAR` audit logging.
+  - Surfaced **Today's Daily Freebie** (with graceful `NOT YET REPORTED` state after daily reset) and any active **Bonus / Weekly Freebie** right at the top of **Free & Discounted Right Now** on `/atomic-shop`.
+
+### Changed
+- **Per-Page Client-Side Page Guide (`dashboard/quick_guide.py`, `dashboard/app.py`, `dashboard/layout.py`, `dashboard/views/disclaimer.py`):**
+  - Refactored the cross-page Quick Guide into a 100% client-side, per-page **Page Guide** covering all 9 main pages (`Trading`, `My Stash`, `Minerva`, `Events`, `Atomic Shop`, `Challenges`, `Appalachia Map`, `Builds Generator`, and `Wasteland Kitchen`) plus a fallback guide on Info and Moderation pages.
+  - Eliminated cross-page switches and Streamlit server reruns while stepping (`Next`, `Back`, `Done`, `Esc`) for instant mobile responsiveness, added inner-container scroll, `ResizeObserver`, and `orientationchange` tracking with viewport clamping, and updated the floating pill and footer re-open button to **Page Guide** (preserving site-wide dismissal via `terminal76_guide_dismissed`).
+- **Server Status & Public Copy Polish (`dashboard/views/status.py`, `dashboard/views/about.py`, `dashboard/views/disclaimer.py`, `infra/cloudflare-failover-worker.js`, `README.md`):**
+  - Replaced the deprecated **Trade Listings & Archive** card on `/status` with a live **Item Catalog (Wiki + Game Dumps)** health card showing merged unique item counts and freshness in a balanced 5x2 grid.
+  - Updated `/about`, `/disclaimer`, `README.md`, and the Cloudflare Worker root `/` OpenGraph description to reflect all `v1.13.0` features and data credits, and cleaned up merge conflict markers in `README.md`.
+- **Cookie Policy Alignment (`dashboard/auth.py`):** Bumped `cookiePolicyVersion` to `"3"` to document `terminal76_guide_dismissed` and updated legacy cookie docstring references.
+
 ## [1.13.0] - 2026-12-20
 
 ### Added

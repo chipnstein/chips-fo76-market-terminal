@@ -12,6 +12,7 @@ from collectors.sync_atomic_shop import (
 )
 from dashboard.icons import renderPageHeading
 from dashboard.theme import buildPillHTML, isMobileRequest
+from utils.atomic_freebies import loadAtomicFreebiesState
 
 
 @st.cache_data(ttl=1800)
@@ -111,10 +112,91 @@ def _renderItemCardHTML(
     )
 
 
+def _renderDailyFreebieCardHTML(dailyFreebie: dict, shopDay: dict) -> str:
+    """Renders Today's Daily Freebie spotlight card (or subtle 'not yet reported' state)."""
+    if dailyFreebie.get("isActive"):
+        badges = [buildPillHTML("DAILY FREEBIE", "completed"), buildPillHTML("FREE", "wts")]
+        if dailyFreebie.get("isFallout1st"):
+            badges.append(buildPillHTML("FALLOUT 1ST", "currency"))
+        wikiHref = _buildWikiSearchURL(dailyFreebie["itemName"])
+        titleLinkHTML = (
+            f"<a href='{escape(wikiHref)}' target='_blank' rel='noopener noreferrer'>"
+            f"{escape(dailyFreebie['displayName'])} &#8599;</a>"
+        )
+        subParts = [
+            f"Leaves in <strong>{escape(dailyFreebie['countdownText'])}</strong> (12:00 PM ET)",
+        ]
+        if dailyFreebie.get("note"):
+            subParts.append(escape(dailyFreebie["note"]))
+        return (
+            f"<div style='margin-bottom:1rem;'>"
+            f"<div style='display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; "
+            f"gap:0.45rem; margin-bottom:0.35rem;'>"
+            f"<div style='display:inline-flex; flex-wrap:wrap; gap:0.3rem;'>{' '.join(badges)}</div>"
+            f"<span style='font-weight:700; font-size:0.96rem; color:var(--m76-accent); white-space:nowrap;'>FREE</span>"
+            f"</div>"
+            f"<div style='font-weight:700; font-size:1.05rem;'>{titleLinkHTML}</div>"
+            f"<div style='opacity:0.8; font-size:0.86rem; margin-top:0.25rem;'>{' • '.join(subParts)}</div>"
+            f"</div>"
+        )
+
+    pendingBadges = [buildPillHTML("DAILY FREEBIE", "platform"), buildPillHTML("NOT YET REPORTED", "partial")]
+    return (
+        f"<div style='margin-bottom:1rem;'>"
+        f"<div style='display:inline-flex; flex-wrap:wrap; gap:0.3rem; margin-bottom:0.35rem;'>"
+        f"{' '.join(pendingBadges)}</div>"
+        f"<div style='font-weight:700; font-size:1.02rem;'>Today's Daily Freebie - Not Yet Reported</div>"
+        f"<div style='opacity:0.78; font-size:0.86rem; margin-top:0.25rem;'>"
+        f"Check the in-game Atomic Shop Utility tab. Current shop day resets in "
+        f"<strong>{escape(shopDay['countdownText'])}</strong> (12:00 PM ET).</div>"
+        f"</div>"
+    )
+
+
+def _renderBonusFreebieCardHTML(bonusFreebie: dict) -> str:
+    """Renders an active Bonus / Weekly Freebie card with optional external claim link."""
+    badges = [buildPillHTML("BONUS / WEEKLY FREEBIE", "bundle"), buildPillHTML("FREE", "wts")]
+    if bonusFreebie.get("isFallout1st"):
+        badges.append(buildPillHTML("FALLOUT 1ST", "currency"))
+
+    claimURL = bonusFreebie.get("claimURL") or ""
+    targetHref = claimURL if claimURL else _buildWikiSearchURL(bonusFreebie["itemName"])
+    titleLinkHTML = (
+        f"<a href='{escape(targetHref)}' target='_blank' rel='noopener noreferrer'>"
+        f"{escape(bonusFreebie['displayName'])} &#8599;</a>"
+    )
+    subParts: list[str] = []
+    if bonusFreebie.get("countdownText"):
+        subParts.append(f"Ends in <strong>{escape(bonusFreebie['countdownText'])}</strong>")
+    if bonusFreebie.get("note"):
+        subParts.append(escape(bonusFreebie["note"]))
+    if claimURL:
+        subParts.append(
+            f"<a href='{escape(claimURL)}' target='_blank' rel='noopener noreferrer'>Claim Link &#8599;</a>"
+        )
+    subHTML = (
+        f"<div style='opacity:0.82; font-size:0.86rem; margin-top:0.25rem;'>{' • '.join(subParts)}</div>"
+        if subParts
+        else ""
+    )
+
+    return (
+        f"<div style='margin-bottom:1rem;'>"
+        f"<div style='display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; "
+        f"gap:0.45rem; margin-bottom:0.35rem;'>"
+        f"<div style='display:inline-flex; flex-wrap:wrap; gap:0.3rem;'>{' '.join(badges)}</div>"
+        f"<span style='font-weight:700; font-size:0.96rem; color:var(--m76-accent); white-space:nowrap;'>FREE</span>"
+        f"</div>"
+        f"<div style='font-weight:700; font-size:1.05rem;'>{titleLinkHTML}</div>"
+        f"{subHTML}"
+        f"</div>"
+    )
+
+
 renderPageHeading(
     "shop",
     "Atomic Shop",
-    "Weekly & monthly Fallout 76 Atomic Shop schedule: free claims, daily 50% off deals, and featured bundles.",
+    "Weekly & monthly Fallout 76 Atomic Shop schedule: daily freebies, free claims, daily 50% off deals, and featured bundles.",
 )
 
 shopData = getCachedAtomicShopData()
@@ -196,9 +278,36 @@ with st.container(border=True):
 
 # --- SECTION 1: FREE & DISCOUNTED RIGHT NOW (Top Priority) ---
 st.subheader("Free & Discounted Right Now")
-st.caption("Daily 50%-off deals rotate every day at 12:00 PM ET. Click any item name to look it up on Fallout Wiki.")
+st.caption("Daily freebies and 50%-off deals rotate every day at 12:00 PM ET. Click any item name to look it up on Fallout Wiki.")
 
-# 1A. Today's Daily Deal + Tomorrow's Preview
+# 1A. Today's Daily Freebie + Optional Bonus / Weekly Freebie (<1ms uncached read so staff edits appear live)
+freebiesState = loadAtomicFreebiesState(nowUTC=nowUTC)
+liveDailyFreebie = freebiesState["daily"]
+liveBonusFreebie = freebiesState["bonus"]
+activeShopDay = freebiesState["shopDay"]
+
+if liveBonusFreebie["isActive"]:
+    colDailyFree, colBonusFree = st.columns(2)
+    with colDailyFree:
+        with st.container(border=True, height="stretch"):
+            st.markdown(
+                _renderDailyFreebieCardHTML(liveDailyFreebie, activeShopDay),
+                unsafe_allow_html=True,
+            )
+    with colBonusFree:
+        with st.container(border=True, height="stretch"):
+            st.markdown(
+                _renderBonusFreebieCardHTML(liveBonusFreebie),
+                unsafe_allow_html=True,
+            )
+else:
+    with st.container(border=True):
+        st.markdown(
+            _renderDailyFreebieCardHTML(liveDailyFreebie, activeShopDay),
+            unsafe_allow_html=True,
+        )
+
+# 1B. Today's Daily Deal + Tomorrow's Preview
 if todaysDeal or tomorrowsDeal:
     colToday, colTomorrow = st.columns(2)
     with colToday:

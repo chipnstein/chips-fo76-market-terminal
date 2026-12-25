@@ -229,6 +229,7 @@ data/*.db-shm
 data/nuke_codes.json
 data/seasons_calendar.json
 data/atomic_shop.json
+data/atomic_shop_freebies.json
 data/game_catalog_supplement.json
 data/maintenance.json
 data/update_state.json
@@ -248,6 +249,8 @@ ROADMAP.md
 GEMINI.md
 MANUAL.md
 HANDOVER.md
+PROMO.md
+Promo.md
 
 # Discord Suggestions & Local OCR Prototype
 Discord_suggestions.txt
