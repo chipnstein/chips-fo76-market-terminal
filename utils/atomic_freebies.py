@@ -33,6 +33,7 @@ dailyUtilityPresets: tuple[str, ...] = (
     "Scout's Banner",
     "Trail Fireworks",
     "Vault-Tec Supply Package",
+    "Nuka-Cola Twist",
     "250 Caps",
     "50 Legendary Scrip",
     "250 Gold Bullion",
