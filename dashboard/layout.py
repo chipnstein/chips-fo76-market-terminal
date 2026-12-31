@@ -21,6 +21,7 @@ from dashboard.auth import (
     setActiveThemeKey,
 )
 from dashboard.icons import getIconSVG
+from dashboard.new_year_effect import renderNewYearEffectIfApplicable
 from dashboard.quick_guide import openQuickGuideTour
 from dashboard.theme import buildPillHTML, isMobileRequest, listSelectableThemes
 from utils.maintenance import bethesdaStatusURL, loadMaintenanceState
@@ -734,3 +735,6 @@ def renderGlobalFooter(creditsPage=None, disclaimerPage=None) -> None:
             else:
                 if st.button("Donate", width="stretch", key="btnFooterDonatePlaceholder"):
                     donationPlaceholderDialog()
+
+    # Client-side New Year's Day celebration burst (active strictly on visitor's local Jan 1)
+    renderNewYearEffectIfApplicable()
