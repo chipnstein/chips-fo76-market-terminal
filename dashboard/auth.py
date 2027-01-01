@@ -146,7 +146,7 @@ def buildOAuthState(
     issuedEpoch = int(time.time())
     nonceVal = secrets.token_urlsafe(8)
     inviteTag = str(int(inviteCodeID)) if inviteCodeID is not None else "0"
-    safeTarget = returnTarget if returnTarget in ("listing", "stash") else "listing"
+    safeTarget = returnTarget if returnTarget in ("listing", "stash", "challenges") else "listing"
     payloadStr = f"{providerName}:{issuedEpoch}:{nonceVal}:{inviteTag}:{safeTarget}"
     sigHex = hmac.new(secretKey, payloadStr.encode("utf-8"), hashlib.sha256).hexdigest()[:20]
     return f"{payloadStr}:{sigHex}"
@@ -174,7 +174,7 @@ def verifyOAuthState(
         payloadStr = f"{providerName}:{epochStr}:{nonceVal}:{inviteTag}"
     elif len(parts) == 6:
         providerName, epochStr, nonceVal, inviteTag, rawTarget, providedSig = parts
-        returnTarget = rawTarget if rawTarget in ("listing", "stash") else "listing"
+        returnTarget = rawTarget if rawTarget in ("listing", "stash", "challenges") else "listing"
         payloadStr = f"{providerName}:{epochStr}:{nonceVal}:{inviteTag}:{rawTarget}"
     else:
         return None

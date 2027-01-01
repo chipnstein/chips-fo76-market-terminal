@@ -27,7 +27,9 @@ A lightweight, free, ad-free Fallout 76 market analytics terminal, private multi
 
 ### 🗺️ Appalachia Spawn Map & Challenges (`Challenges`, `Map`)
 * **Interactive Appalachia Spawn Map (`Map`):** Clean-room Leaflet (`L.CRS.Simple`) viewer over the 4096x4096 Burning Springs Appalachia Classic map, backed by a curated isolated SQLite spawn database (`data/appalachia_spawns.db`, 226 spawn groups, 18,818 spatial clusters including interior links, and 463 POIs) with **Top Farming Spots** click-to-zoom controls and Minerva camp deep-links.
-* **Daily & Weekly S.C.O.R.E. Challenges (`Challenges`):** Multi-source sync from Lemmy (`snooptodd`) and Reddit (`u/sn00pt0dd` via Arctic Shift) with DST-safe `12:00 PM ET` reset windows, auto-resetting browser `localStorage` checklists, a Daily Ops summary strip, and smart target detection that highlights spawn pins directly on an embedded Appalachia map.
+* **Daily, Weekly & Lifetime Challenges (`Challenges`):**
+  * **Daily & Weekly S.C.O.R.E.:** Multi-source sync from Lemmy (`snooptodd`) and Reddit (`u/sn00pt0dd` via Arctic Shift) with DST-safe `12:00 PM ET` reset windows, auto-resetting browser `localStorage` checklists, a Daily Ops summary strip, and smart target detection highlighting spawn pins on an embedded Appalachia map.
+  * **Lifetime Challenges Tracker (xScal Import):** Imports `Terminal76_Challenges.json` from the PC **Terminal76 Challenge Exporter** xScal plugin (Guest `localStorage` or Discord-synced compact SQLite `data/personal_challenges.db`), tracking all 9 permanent categories (including Tadpole & Possum Scouts), remaining Atoms & Badges, expandable sub-challenge checklists, completion steps, 1-click Appalachia Map pins, and Missing Weapon & Armor Plan analysis from workbench scans (with live Minerva Gold Bullion hints).
 
 ### ⚙️ Builds Generator & Wasteland Kitchen (`Builds`, `Kitchen`)
 * **Builds & Synergy Generator (BETA) (`Builds`):** Deterministic pure-Python solver backed by an isolated live game-mechanics SQLite database (`data/builds_mechanics.db`: 243 perks with 2026 rank costs, 28 legendary perks, 244 1★-4★ legendary mods, 251 weapons, 24 armor & 12 Power Armor sets, 3,466 normal mods, 19 mutations, and 757 consumables) plus tracked non-destructive patch overrides (`data/builds_overrides.json`). Enforces exact 56-point base S.P.E.C.I.A.L. and 6 Legendary Perks for Human (Full/Low Health) and Ghoul (High-Feral / 0%-Feral Melee) playstyles, with optional Veteran Examples and copyable Discord build sheets.
@@ -71,6 +73,7 @@ fo76-market-terminal/
 │   ├── icons.py                     # 29 theme-proof duotone Fallout SVG icons
 │   ├── layout.py                    # Global Header, Footer, Theme Modal, More menu & Cookie Notice
 │   ├── map_component.py             # Reusable MIT Leaflet.js (L.CRS.Simple) Appalachia map
+│   ├── new_year_effect.py           # Local-timezone Jan 1 celebration confetti burst
 │   ├── quick_guide.py               # Floating Page Guide pill & per-page client-side Spotlight Tour
 │   ├── theme.py                     # Multi-theme CSS engine & mobile responsiveness
 │   ├── assets/                      # Brand wordmark & favicon SVGs
@@ -80,7 +83,8 @@ fo76-market-terminal/
 │       ├── minerva.py               # Minerva schedule & 24-list Gold Bullion explorer
 │       ├── events.py                # Seasons & Community Events calendar (.ics export)
 │       ├── atomic_shop.py           # Atomic Shop daily/bonus freebies, deals & monthly schedule
-│       ├── challenges.py            # Daily & Weekly S.C.O.R.E. Challenges + embedded spawn map
+│       ├── challenges.py            # Daily, Weekly & Lifetime Challenges + embedded spawn map
+│       ├── lifetime_challenges_panel.py # Lifetime Challenges xScal importer, sub-steps & plan gap UI
 │       ├── map_explorer.py          # Interactive Appalachia Spawn Finder & POI explorer
 │       ├── builds.py                # Builds & Synergy Generator (BETA) + Admin Live Overrides
 │       ├── kitchen.py               # Wasteland Kitchen buff planner, trees & shopping lists
@@ -98,6 +102,7 @@ fo76-market-terminal/
 ├── database/
 │   ├── db_manager.py                # Market history SQLite manager (WAL mode)
 │   ├── personal_stash_db.py         # Isolated private Personal Stash & Trade Tracker DB
+│   ├── personal_challenges_db.py    # Isolated compact Lifetime Challenges DB (shared catalog + zlib deltas)
 │   ├── map_spawns_db.py             # Isolated Appalachia spawn & POI SQLite reader
 │   ├── builds_db.py                 # Isolated Builds & Synergy mechanics SQLite manager
 │   ├── kitchen_db.py                # Isolated Wasteland Kitchen recipes SQLite manager
@@ -117,10 +122,13 @@ fo76-market-terminal/
 │   ├── atomic_freebies.py           # Atomic Shop Daily & Bonus Freebies engine (12:00 PM ET reset)
 │   ├── build_generator.py           # Deterministic 56-pt SPECIAL & Legendary Perk solver
 │   ├── challenge_detector.py        # Pure-Python challenge intent & spawn entity detector
+│   ├── challenge_storage.py         # Lifetime Challenges parser, diff engine & dual-storage adapter
 │   ├── inventory_parser.py          # Auto-detecting PC inventory export parser (JSON/CSV/INI)
+│   ├── lifetime_challenge_helper.py # Lifetime challenge POI/spawn matcher, steps & Wiki helper
 │   ├── maintenance.py               # Site-wide maintenance/outage banner engine
 │   ├── minerva_schedule.py          # Pure-Python US Eastern DST-aware 210-day rotation engine
 │   ├── notifier.py                  # Shared Telegram + SMTP fallback alert dispatcher
+│   ├── plan_gap_helper.py           # Curated Weapon & Armor workbench missing-plan resolver + Minerva hints
 │   ├── price_guard.py               # 90-day IQR market reference engine
 │   ├── screenshot_ocr.py            # Tesseract + RapidFuzz screenshot OCR pipeline
 │   └── stash_storage.py             # Unified SQLite / browser localStorage dual-storage adapter

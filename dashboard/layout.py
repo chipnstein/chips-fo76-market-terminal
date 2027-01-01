@@ -27,7 +27,7 @@ from dashboard.theme import buildPillHTML, isMobileRequest, listSelectableThemes
 from utils.maintenance import bethesdaStatusURL, loadMaintenanceState
 from utils.minerva_schedule import formatDurationCountdown, getMinervaStatus
 
-appVersion = "v1.13.0"
+appVersion = "v1.14.0"
 defaultGitHubRepoURL = "https://github.com/chipnstein/chips-fo76-market-terminal"
 defaultBugReportURL = f"{defaultGitHubRepoURL}/issues"
 

@@ -35,7 +35,7 @@ with st.container(border=True):
         "Terminal76.trade provides **read-only 90-day market analytics** (aggregated from public r/Market76 posts), "
         "a **private Personal Stash & Trade Tracker** with PC mod/OCR import and WTS list formatting, "
         "**gameplay planners & maps** (Builds & Synergy Generator, Wasteland Kitchen, Interactive Appalachia Spawn Map, "
-        "and Daily & Weekly Challenges), and **daily Wasteland utilities** (Nuke Codes, Minerva's Emporium, "
+        "and Daily, Weekly & Lifetime Challenges), and **daily Wasteland utilities** (Nuke Codes, Minerva's Emporium, "
         "Seasons & Community Events, and Atomic Shop deals)."
     )
     st.markdown(
@@ -50,12 +50,12 @@ st.divider()
 with st.container(border=True):
     st.subheader("Privacy, Data Storage & Essential Cookies")
     st.markdown(
-        "- **Guest Mode (Not Signed In, 100% Local):** When using **My Stash & Trade Tracker** without signing in, "
-        "all inventory items, character names, asking prices, and logged trades stay **100% local to your browser/device "
+        "- **Guest Mode (Not Signed In, 100% Local):** When using **My Stash & Trade Tracker** or **Lifetime Challenges Tracker** without signing in, "
+        "all inventory items, character names, asking prices, logged trades, and imported challenge snapshots stay **100% local to your browser/device "
         "(`localStorage`)**, never sent to or stored on our server. Export a JSON backup anytime if you plan to clear browser data.\n"
         "- **Optional Discord Sign-In (Private Cloud Sync):** Signing in with Discord stores only your Discord user ID, "
-        "username/display name, optional Fallout 76 **IGN** / **Reddit username**, and your private Stash & Trade Tracker records "
-        "in an isolated database scoped strictly to your account. Your private stash is **never visible to other users** "
+        "username/display name, optional Fallout 76 **IGN** / **Reddit username**, and your private Stash, Trade Tracker, and Lifetime Challenges records "
+        "in isolated databases (`personal_stash.db`, `personal_challenges.db`) scoped strictly to your account. Your private data is **never visible to other users** "
         "and **never feeds into public Trading analytics**. Connections are encrypted in transit (`HTTPS/TLS`) and off-site "
         "backups are encrypted at rest.\n"
         "- **Why No Separate \"Vault Passphrase\" (End-to-End Encryption):** We carefully reviewed requiring a user-memorized "

@@ -261,6 +261,20 @@ quickGuideByPage: dict[str, dict] = {
                 ),
                 "note": "",
             },
+            {
+                "id": "challengesLifetime",
+                "selectors": [
+                    ".st-key-chalPageMode",
+                    ".m76-page-heading",
+                ],
+                "title": "Lifetime Challenges & Scouts Tracker",
+                "body": (
+                    "Switch to Lifetime Tracker to upload Terminal76_Challenges.json from the PC xScal plugin, track "
+                    "remaining Atoms and Tadpole/Possum Scout Badges, follow step-by-step guides, and pin targets right "
+                    "on the Appalachia Map. Stays local in Guest Mode or syncs privately with Discord."
+                ),
+                "note": "",
+            },
         ],
     },
     "map": {

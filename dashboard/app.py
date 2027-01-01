@@ -128,11 +128,15 @@ pg = st.navigation(
     position="top",
 )
 
-# If Discord OAuth redirected back to the root URL, route smoothly to /stash.
+# If Discord OAuth redirected back to the root URL, route smoothly to the originating feature page.
 postAuthTarget = st.session_state.pop("routeAfterAuthTarget", None)
 if postAuthTarget in ("stash", "listing"):
     if pg.url_path != "stash":
         st.switch_page(stashPage)
+elif postAuthTarget == "challenges":
+    st.session_state["chalPageMode"] = "lifetime"
+    if pg.url_path != "challenges":
+        st.switch_page(challengesPage)
 
 renderCookieNoticeIfNeeded(currentUser=currentUser)
 renderGlobalHeader(eventsPage=eventsPage, showEventsLink=(pg.url_path != "events"))

@@ -28,6 +28,7 @@ from dashboard.auth import getActiveThemeKey
 from dashboard.icons import renderPageHeading
 from dashboard.map_component import renderAppalachiaMap
 from dashboard.theme import buildPillHTML, isMobileRequest, resolveThemeTokens
+from dashboard.views.lifetime_challenges_panel import renderLifetimeChallengesTab
 from database.map_spawns_db import MapSpawnsDB
 from utils.challenge_detector import analyzeChallenge
 from utils.minerva_schedule import formatDurationCountdown
@@ -272,319 +273,342 @@ def _resolveMarkersAndTopSpots(analysis: dict, db: MapSpawnsDB) -> tuple[list[di
     return markers, topSpots
 
 
-# ==============================================================================
-# PAGE HEADER & LIVE RESET WINDOWS
-# ==============================================================================
-renderPageHeading(
-    "challenges",
-    "Daily & Weekly Challenges",
-    "Live Fallout 76 S.C.O.R.E. challenges with smart spawn detection, auto-reset checklists, and embedded Appalachia map.",
-)
+def _renderDailyWeeklyChallengesTab(db: MapSpawnsDB, entityCatalog: list[dict]) -> None:
+    nowUTC = datetime.now(timezone.utc)
+    dailyWin = getDailyResetWindow(nowUTC)
+    weeklyWin = getWeeklyResetWindow(nowUTC)
+    dailyCountdown = formatDurationCountdown(dailyWin["nextResetUTC"] - nowUTC)
+    weeklyCountdown = formatDurationCountdown(weeklyWin["nextResetUTC"] - nowUTC)
 
-nowUTC = datetime.now(timezone.utc)
-dailyWin = getDailyResetWindow(nowUTC)
-weeklyWin = getWeeklyResetWindow(nowUTC)
-dailyCountdown = formatDurationCountdown(dailyWin["nextResetUTC"] - nowUTC)
-weeklyCountdown = formatDurationCountdown(weeklyWin["nextResetUTC"] - nowUTC)
+    cacheMtime = challengesCachePath.stat().st_mtime if challengesCachePath.exists() else 0.0
+    chalData = loadCachedChallengesPayload(str(challengesCachePath), cacheMtime)
 
-cacheMtime = challengesCachePath.stat().st_mtime if challengesCachePath.exists() else 0.0
-chalData = loadCachedChallengesPayload(str(challengesCachePath), cacheMtime)
-
-# Determine live freshness strictly against the current 12:00 PM ET reset windows
-isDailyCurrent = (
-    chalData.get("daily_cycle_id") == dailyWin["cycleID"]
-    and chalData.get("daily_status") == "CURRENT"
-    and bool(chalData.get("daily"))
-)
-isWeeklyCurrent = (
-    chalData.get("weekly_cycle_id") == weeklyWin["cycleID"]
-    and chalData.get("weekly_status") == "CURRENT"
-    and bool(chalData.get("weekly"))
-)
-
-dailyItems = chalData.get("daily") or [] if isDailyCurrent else []
-weeklyItems = (
-    [w for w in (chalData.get("weekly") or []) if not w.get("is_repeatable")]
-    if isWeeklyCurrent
-    else []
-)
-dailyOpsInfo = chalData.get("daily_ops") if isDailyCurrent else None
-
-dailyDoneSet, weeklyDoneSet = _syncChecklistWithBrowser(dailyWin["cycleID"], weeklyWin["cycleID"])
-
-# --- Top Status Hero: Daily Reset, Weekly Reset, and Today's Daily Ops ---
-with st.container(border=True):
-    colDReset, colWReset, colOps = st.columns([1.15, 1.15, 1.7], vertical_alignment="center")
-    with colDReset:
-        st.metric(
-            f"Daily Reset ({dailyWin['cycleID']})",
-            f"In {dailyCountdown}",
-            help="Daily challenges reset every day at 12:00 PM US Eastern (5:00 PM UK most of the year).",
-        )
-    with colWReset:
-        st.metric(
-            f"Weekly Reset (Tue {weeklyWin['cycleID']})",
-            f"In {weeklyCountdown}",
-            help="Weekly challenges reset every Tuesday at 12:00 PM US Eastern.",
-        )
-    with colOps:
-        if dailyOpsInfo and (dailyOpsInfo.get("mode") or dailyOpsInfo.get("location")):
-            mutsText = ", ".join(dailyOpsInfo.get("mutations") or []) or "N/A"
-            st.markdown(
-                f"<div style='margin-bottom:0.3rem;'>{buildPillHTML('DAILY OPS', 'wtb')} "
-                f"<strong>{escape(dailyOpsInfo.get('mode') or 'Daily Op')}</strong> • "
-                f"{escape(dailyOpsInfo.get('location') or 'N/A')}</div>"
-                f"<div style='font-size:0.86rem; opacity:0.84;'>"
-                f"<strong>Faction:</strong> {escape(dailyOpsInfo.get('enemy_faction') or 'N/A')} • "
-                f"<strong>Mutations:</strong> {escape(mutsText)}</div>",
-                unsafe_allow_html=True,
-            )
-        else:
-            st.markdown(
-                f"<div style='margin-bottom:0.25rem;'>{buildPillHTML('DAILY OPS', 'platform')}</div>"
-                "<div style='font-size:0.86rem; opacity:0.78;'>Awaiting today's Daily Ops update after 12:00 PM ET reset.</div>",
-                unsafe_allow_html=True,
-            )
-
-# Analyze all live challenges once (fast in-memory pass, <2ms total)
-db = getMapSpawnsDB()
-entityCatalog = getCachedEntityCatalog()
-
-analyzedDaily = [
-    {"item": item, "analysis": analyzeChallenge(item, db, entityCatalog=entityCatalog)}
-    for item in dailyItems
-]
-analyzedWeekly = [
-    {"item": item, "analysis": analyzeChallenge(item, db, entityCatalog=entityCatalog)}
-    for item in weeklyItems
-]
-
-# Tab switcher: Daily vs Weekly (using segmented_control so the embedded map updates cleanly beside either list)
-dailyDoneCount = sum(1 for x in dailyItems if x["id"] in dailyDoneSet)
-weeklyDoneCount = sum(1 for x in weeklyItems if x["id"] in weeklyDoneSet)
-dailyTabLabel = f"Daily ({dailyDoneCount}/{len(dailyItems)})" if isDailyCurrent else "Daily (Updating...)"
-weeklyTabLabel = f"Weekly ({weeklyDoneCount}/{len(weeklyItems)})" if isWeeklyCurrent else "Weekly (Updating...)"
-
-colTabCtrl, colHideDone = st.columns([2.2, 1.2], vertical_alignment="bottom")
-with colTabCtrl:
-    activeBucket = st.segmented_control(
-        "Challenge List",
-        options=["daily", "weekly"],
-        default="daily",
-        format_func=lambda v: dailyTabLabel if v == "daily" else weeklyTabLabel,
-        key="chalActiveBucketSeg",
-    ) or "daily"
-with colHideDone:
-    hideCompleted = st.toggle(
-        "Hide Completed",
-        value=False,
-        help="Hide challenges you have ticked off (saved locally in this browser; auto-resets at 12:00 PM ET)",
-        key="chalHideDoneToggle",
+    # Determine live freshness strictly against the current 12:00 PM ET reset windows
+    isDailyCurrent = (
+        chalData.get("daily_cycle_id") == dailyWin["cycleID"]
+        and chalData.get("daily_status") == "CURRENT"
+        and bool(chalData.get("daily"))
+    )
+    isWeeklyCurrent = (
+        chalData.get("weekly_cycle_id") == weeklyWin["cycleID"]
+        and chalData.get("weekly_status") == "CURRENT"
+        and bool(chalData.get("weekly"))
     )
 
-isCurrentBucketReady = isDailyCurrent if activeBucket == "daily" else isWeeklyCurrent
-activeAnalyzedList = analyzedDaily if activeBucket == "daily" else analyzedWeekly
-activeDoneSet = dailyDoneSet if activeBucket == "daily" else weeklyDoneSet
-activeCycleID = dailyWin["cycleID"] if activeBucket == "daily" else weeklyWin["cycleID"]
+    dailyItems = chalData.get("daily") or [] if isDailyCurrent else []
+    weeklyItems = (
+        [w for w in (chalData.get("weekly") or []) if not w.get("is_repeatable")]
+        if isWeeklyCurrent
+        else []
+    )
+    dailyOpsInfo = chalData.get("daily_ops") if isDailyCurrent else None
 
-# Ensure a valid mappable challenge is selected by default so the embedded map loads alive
-selectedChalID = st.session_state.get("chalSelectedMapID")
-allMappableByID = {
-    entry["item"]["id"]: entry
-    for entry in (analyzedDaily + analyzedWeekly)
-    if entry["analysis"]["isMappable"]
-}
-bucketMappableIDs = [
-    entry["item"]["id"]
-    for entry in activeAnalyzedList
-    if entry["analysis"]["isMappable"]
-]
+    dailyDoneSet, weeklyDoneSet = _syncChecklistWithBrowser(dailyWin["cycleID"], weeklyWin["cycleID"])
 
-if selectedChalID not in bucketMappableIDs:
-    selectedChalID = bucketMappableIDs[0] if bucketMappableIDs else None
-    st.session_state["chalSelectedMapID"] = selectedChalID
-    st.session_state.pop("chalMapFocusPixel", None)
-
-selectedEntry = allMappableByID.get(selectedChalID) if selectedChalID else None
-
-# ==============================================================================
-# MAIN SPLIT LAYOUT: CHALLENGE CHECKLIST (LEFT) + LIVE EMBEDDED MAP (RIGHT)
-# ==============================================================================
-if isMobile:
-    colListHost = st.container()
-    colMapHost = st.container()
-else:
-    colListHost, colMapHost = st.columns([1.3, 1.5], vertical_alignment="top")
-
-with colListHost:
-    if not isCurrentBucketReady:
-        resetKind = "Daily" if activeBucket == "daily" else "Weekly"
-        with st.container(border=True):
-            st.markdown(
-                f"<div style='margin-bottom:0.45rem;'>{buildPillHTML('UPDATING NEW LIST', 'partial')}</div>"
-                f"<div style='font-size:1.12rem; font-weight:700; margin-bottom:0.35rem;'>"
-                f"{resetKind} Challenges Just Reset (12:00 PM ET)</div>"
-                f"<div style='opacity:0.86; font-size:0.92rem; line-height:1.45;'>"
-                f"The new {resetKind.lower()} S.C.O.R.E. list for <strong>{escape(activeCycleID)}</strong> is currently being "
-                f"updated from our community feeds (<code>snooptodd</code> on Lemmy &amp; r/fo76). "
-                f"This page refreshes automatically as soon as the new list is published, usually within 5 to 30 minutes after reset.</div>",
-                unsafe_allow_html=True,
+    # --- Top Status Hero: Daily Reset, Weekly Reset, and Today's Daily Ops ---
+    with st.container(border=True):
+        colDReset, colWReset, colOps = st.columns([1.15, 1.15, 1.7], vertical_alignment="center")
+        with colDReset:
+            st.metric(
+                f"Daily Reset ({dailyWin['cycleID']})",
+                f"In {dailyCountdown}",
+                help="Daily challenges reset every day at 12:00 PM US Eastern (5:00 PM UK most of the year).",
             )
+        with colWReset:
+            st.metric(
+                f"Weekly Reset (Tue {weeklyWin['cycleID']})",
+                f"In {weeklyCountdown}",
+                help="Weekly challenges reset every Tuesday at 12:00 PM US Eastern.",
+            )
+        with colOps:
+            if dailyOpsInfo and (dailyOpsInfo.get("mode") or dailyOpsInfo.get("location")):
+                mutsText = ", ".join(dailyOpsInfo.get("mutations") or []) or "N/A"
+                st.markdown(
+                    f"<div style='margin-bottom:0.3rem;'>{buildPillHTML('DAILY OPS', 'wtb')} "
+                    f"<strong>{escape(dailyOpsInfo.get('mode') or 'Daily Op')}</strong> • "
+                    f"{escape(dailyOpsInfo.get('location') or 'N/A')}</div>"
+                    f"<div style='font-size:0.86rem; opacity:0.84;'>"
+                    f"<strong>Faction:</strong> {escape(dailyOpsInfo.get('enemy_faction') or 'N/A')} • "
+                    f"<strong>Mutations:</strong> {escape(mutsText)}</div>",
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.markdown(
+                    f"<div style='margin-bottom:0.25rem;'>{buildPillHTML('DAILY OPS', 'platform')}</div>"
+                    "<div style='font-size:0.86rem; opacity:0.78;'>Awaiting today's Daily Ops update after 12:00 PM ET reset.</div>",
+                    unsafe_allow_html=True,
+                )
+
+    # Analyze all live challenges once (fast in-memory pass, <2ms total)
+
+    analyzedDaily = [
+        {"item": item, "analysis": analyzeChallenge(item, db, entityCatalog=entityCatalog)}
+        for item in dailyItems
+    ]
+    analyzedWeekly = [
+        {"item": item, "analysis": analyzeChallenge(item, db, entityCatalog=entityCatalog)}
+        for item in weeklyItems
+    ]
+
+    # Tab switcher: Daily vs Weekly (using segmented_control so the embedded map updates cleanly beside either list)
+    dailyDoneCount = sum(1 for x in dailyItems if x["id"] in dailyDoneSet)
+    weeklyDoneCount = sum(1 for x in weeklyItems if x["id"] in weeklyDoneSet)
+    dailyTabLabel = f"Daily ({dailyDoneCount}/{len(dailyItems)})" if isDailyCurrent else "Daily (Updating...)"
+    weeklyTabLabel = f"Weekly ({weeklyDoneCount}/{len(weeklyItems)})" if isWeeklyCurrent else "Weekly (Updating...)"
+
+    colTabCtrl, colHideDone = st.columns([2.2, 1.2], vertical_alignment="bottom")
+    with colTabCtrl:
+        activeBucket = st.segmented_control(
+            "Challenge List",
+            options=["daily", "weekly"],
+            default="daily",
+            format_func=lambda v: dailyTabLabel if v == "daily" else weeklyTabLabel,
+            key="chalActiveBucketSeg",
+        ) or "daily"
+    with colHideDone:
+        hideCompleted = st.toggle(
+            "Hide Completed",
+            value=False,
+            help="Hide challenges you have ticked off (saved locally in this browser; auto-resets at 12:00 PM ET)",
+            key="chalHideDoneToggle",
+        )
+
+    isCurrentBucketReady = isDailyCurrent if activeBucket == "daily" else isWeeklyCurrent
+    activeAnalyzedList = analyzedDaily if activeBucket == "daily" else analyzedWeekly
+    activeDoneSet = dailyDoneSet if activeBucket == "daily" else weeklyDoneSet
+    activeCycleID = dailyWin["cycleID"] if activeBucket == "daily" else weeklyWin["cycleID"]
+
+    # Ensure a valid mappable challenge is selected by default so the embedded map loads alive
+    selectedChalID = st.session_state.get("chalSelectedMapID")
+    allMappableByID = {
+        entry["item"]["id"]: entry
+        for entry in (analyzedDaily + analyzedWeekly)
+        if entry["analysis"]["isMappable"]
+    }
+    bucketMappableIDs = [
+        entry["item"]["id"]
+        for entry in activeAnalyzedList
+        if entry["analysis"]["isMappable"]
+    ]
+
+    if selectedChalID not in bucketMappableIDs:
+        selectedChalID = bucketMappableIDs[0] if bucketMappableIDs else None
+        st.session_state["chalSelectedMapID"] = selectedChalID
+        st.session_state.pop("chalMapFocusPixel", None)
+
+    selectedEntry = allMappableByID.get(selectedChalID) if selectedChalID else None
+
+    # ==============================================================================
+    # MAIN SPLIT LAYOUT: CHALLENGE CHECKLIST (LEFT) + LIVE EMBEDDED MAP (RIGHT)
+    # ==============================================================================
+    if isMobile:
+        colListHost = st.container()
+        colMapHost = st.container()
     else:
-        shownEntries = [
-            entry
-            for entry in activeAnalyzedList
-            if not (hideCompleted and entry["item"]["id"] in activeDoneSet)
-        ]
-        if not shownEntries:
-            st.success("All challenges in this list are ticked off! Toggle **Hide Completed** off to review them.")
+        colListHost, colMapHost = st.columns([1.3, 1.5], vertical_alignment="top")
+
+    with colListHost:
+        if not isCurrentBucketReady:
+            resetKind = "Daily" if activeBucket == "daily" else "Weekly"
+            with st.container(border=True):
+                st.markdown(
+                    f"<div style='margin-bottom:0.45rem;'>{buildPillHTML('UPDATING NEW LIST', 'partial')}</div>"
+                    f"<div style='font-size:1.12rem; font-weight:700; margin-bottom:0.35rem;'>"
+                    f"{resetKind} Challenges Just Reset (12:00 PM ET)</div>"
+                    f"<div style='opacity:0.86; font-size:0.92rem; line-height:1.45;'>"
+                    f"The new {resetKind.lower()} S.C.O.R.E. list for <strong>{escape(activeCycleID)}</strong> is currently being "
+                    f"updated from our community feeds (<code>snooptodd</code> on Lemmy &amp; r/fo76). "
+                    f"This page refreshes automatically as soon as the new list is published, usually within 5 to 30 minutes after reset.</div>",
+                    unsafe_allow_html=True,
+                )
         else:
-            for entry in shownEntries:
-                cItem = entry["item"]
-                cAnal = entry["analysis"]
-                cID = cItem["id"]
-                isDone = cID in activeDoneSet
-                isSelectedOnMap = cID == selectedChalID
+            shownEntries = [
+                entry
+                for entry in activeAnalyzedList
+                if not (hideCompleted and entry["item"]["id"] in activeDoneSet)
+            ]
+            if not shownEntries:
+                st.success("All challenges in this list are ticked off! Toggle **Hide Completed** off to review them.")
+            else:
+                for entry in shownEntries:
+                    cItem = entry["item"]
+                    cAnal = entry["analysis"]
+                    cID = cItem["id"]
+                    isDone = cID in activeDoneSet
+                    isSelectedOnMap = cID == selectedChalID
 
-                pills: list[str] = [buildPillHTML(cAnal["actionLabel"], cAnal["actionVariant"])]
-                if cItem.get("is_fallout_1st"):
-                    pills.append(buildPillHTML("1ST", "currency"))
-                if cItem.get("is_gold_star"):
-                    pills.append(buildPillHTML("GOLD STAR", "bundle"))
-                if cItem.get("is_repeatable"):
-                    pills.append(buildPillHTML("REPEATABLE", "wtb"))
-                if cItem.get("score"):
-                    pills.append(buildPillHTML(f"{int(cItem['score']):,} SCORE", "platform"))
+                    pills: list[str] = [buildPillHTML(cAnal["actionLabel"], cAnal["actionVariant"])]
+                    if cItem.get("is_fallout_1st"):
+                        pills.append(buildPillHTML("1ST", "currency"))
+                    if cItem.get("is_gold_star"):
+                        pills.append(buildPillHTML("GOLD STAR", "bundle"))
+                    if cItem.get("is_repeatable"):
+                        pills.append(buildPillHTML("REPEATABLE", "wtb"))
+                    if cItem.get("score"):
+                        pills.append(buildPillHTML(f"{int(cItem['score']):,} SCORE", "platform"))
 
-                countSuffix = f" (x{int(cItem['count']):,})" if cItem.get("count") else ""
-                titleStyle = "text-decoration:line-through; opacity:0.55;" if isDone else ""
+                    countSuffix = f" (x{int(cItem['count']):,})" if cItem.get("count") else ""
+                    titleStyle = "text-decoration:line-through; opacity:0.55;" if isDone else ""
 
-                with st.container(border=True):
-                    cChkCol, cTxtCol, cBtnCol = st.columns([0.28, 2.35, 0.92], vertical_alignment="center")
-                    with cChkCol:
-                        newChecked = st.checkbox(
-                            "Done",
-                            value=isDone,
-                            label_visibility="collapsed",
-                            key=f"chkChal_{activeCycleID}_{cID}",
-                        )
-                        if newChecked != isDone:
-                            nextDaily = set(dailyDoneSet)
-                            nextWeekly = set(weeklyDoneSet)
-                            targetSet = nextDaily if activeBucket == "daily" else nextWeekly
-                            if newChecked:
-                                targetSet.add(cID)
-                            else:
-                                targetSet.discard(cID)
-                            _queueChecklistWrite(dailyWin["cycleID"], weeklyWin["cycleID"], nextDaily, nextWeekly)
-                            st.rerun()
-
-                    with cTxtCol:
-                        targetSubHTML = (
-                            f"<div style='font-size:0.78rem; opacity:0.76; margin-top:0.2rem;'>"
-                            f"Target: <strong>{escape(cAnal['targetLabel'])}</strong></div>"
-                            if cAnal["isMappable"]
-                            else ""
-                        )
-                        st.markdown(
-                            f"<div style='margin-bottom:0.22rem; display:flex; flex-wrap:wrap; gap:0.25rem;'>"
-                            f"{' '.join(pills)}</div>"
-                            f"<div style='font-size:0.98rem; font-weight:700; {titleStyle}'>"
-                            f"{escape(cItem['text'])}{escape(countSuffix)}</div>"
-                            f"{targetSubHTML}",
-                            unsafe_allow_html=True,
-                        )
-
-                    with cBtnCol:
-                        if cAnal["isMappable"]:
-                            if st.button(
-                                "📍 Showing" if isSelectedOnMap else "🗺️ Map",
-                                type="primary" if isSelectedOnMap else "secondary",
-                                width="stretch",
-                                help=f"Highlight {cAnal['targetLabel']} spawn circles on the map",
-                                key=f"btnMapChal_{cID}",
-                            ):
-                                st.session_state["chalSelectedMapID"] = cID
-                                st.session_state.pop("chalMapFocusPixel", None)
+                    with st.container(border=True):
+                        cChkCol, cTxtCol, cBtnCol = st.columns([0.28, 2.35, 0.92], vertical_alignment="center")
+                        with cChkCol:
+                            newChecked = st.checkbox(
+                                "Done",
+                                value=isDone,
+                                label_visibility="collapsed",
+                                key=f"chkChal_{activeCycleID}_{cID}",
+                            )
+                            if newChecked != isDone:
+                                nextDaily = set(dailyDoneSet)
+                                nextWeekly = set(weeklyDoneSet)
+                                targetSet = nextDaily if activeBucket == "daily" else nextWeekly
+                                if newChecked:
+                                    targetSet.add(cID)
+                                else:
+                                    targetSet.discard(cID)
+                                _queueChecklistWrite(dailyWin["cycleID"], weeklyWin["cycleID"], nextDaily, nextWeekly)
                                 st.rerun()
-                        else:
+
+                        with cTxtCol:
+                            targetSubHTML = (
+                                f"<div style='font-size:0.78rem; opacity:0.76; margin-top:0.2rem;'>"
+                                f"Target: <strong>{escape(cAnal['targetLabel'])}</strong></div>"
+                                if cAnal["isMappable"]
+                                else ""
+                            )
                             st.markdown(
-                                "<div style='text-align:center; font-size:0.74rem; opacity:0.55;'>No map pin</div>",
+                                f"<div style='margin-bottom:0.22rem; display:flex; flex-wrap:wrap; gap:0.25rem;'>"
+                                f"{' '.join(pills)}</div>"
+                                f"<div style='font-size:0.98rem; font-weight:700; {titleStyle}'>"
+                                f"{escape(cItem['text'])}{escape(countSuffix)}</div>"
+                                f"{targetSubHTML}",
                                 unsafe_allow_html=True,
                             )
 
-        # Source attribution footer under the active list
-        srcName = chalData.get("daily_source_name" if activeBucket == "daily" else "weekly_source_name") or ""
-        srcURL = chalData.get("daily_source_url" if activeBucket == "daily" else "weekly_source_url") or ""
-        if srcName and srcURL:
-            st.caption(
-                f"List synced from [{srcName}]({srcURL}) • Checklist ticks are saved locally in your browser and auto-reset at 12:00 PM ET."
-            )
+                        with cBtnCol:
+                            if cAnal["isMappable"]:
+                                if st.button(
+                                    "📍 Showing" if isSelectedOnMap else "🗺️ Map",
+                                    type="primary" if isSelectedOnMap else "secondary",
+                                    width="stretch",
+                                    help=f"Highlight {cAnal['targetLabel']} spawn circles on the map",
+                                    key=f"btnMapChal_{cID}",
+                                ):
+                                    st.session_state["chalSelectedMapID"] = cID
+                                    st.session_state.pop("chalMapFocusPixel", None)
+                                    st.rerun()
+                            else:
+                                st.markdown(
+                                    "<div style='text-align:center; font-size:0.74rem; opacity:0.55;'>No map pin</div>",
+                                    unsafe_allow_html=True,
+                                )
 
-with colMapHost:
-    with st.container(border=True):
-        if selectedEntry is not None:
-            selItem = selectedEntry["item"]
-            selAnal = selectedEntry["analysis"]
-            mapMarkers, topSpots = _resolveMarkersAndTopSpots(selAnal, db)
+            # Source attribution footer under the active list
+            srcName = chalData.get("daily_source_name" if activeBucket == "daily" else "weekly_source_name") or ""
+            srcURL = chalData.get("daily_source_url" if activeBucket == "daily" else "weekly_source_url") or ""
+            if srcName and srcURL:
+                st.caption(
+                    f"List synced from [{srcName}]({srcURL}) • Checklist ticks are saved locally in your browser and auto-reset at 12:00 PM ET."
+                )
 
-            colMapTitle, colOpenFull = st.columns([2.4, 1.0], vertical_alignment="center")
-            with colMapTitle:
-                st.markdown(f"#### 🗺️ {escape(selAnal['targetLabel'])}")
-                st.caption(f"For challenge: **{selItem['text']}** ({len(mapMarkers)} spawn circle(s) shown)")
-            with colOpenFull:
-                mapExplorerPage = st.session_state.get("mapExplorerPage")
-                firstSlug = (selAnal.get("targetSlugs") or [""])[0]
-                if mapExplorerPage is not None and firstSlug:
-                    if st.button("Full Map ↗", width="stretch", key="btnChalOpenFullMap"):
-                        st.session_state["mapDeepLinkRequest"] = {"entity": firstSlug}
-                        st.switch_page(mapExplorerPage)
+    with colMapHost:
+        with st.container(border=True):
+            if selectedEntry is not None:
+                selItem = selectedEntry["item"]
+                selAnal = selectedEntry["analysis"]
+                mapMarkers, topSpots = _resolveMarkersAndTopSpots(selAnal, db)
 
-            if selAnal.get("tip"):
-                st.info(selAnal["tip"], icon="💡")
+                colMapTitle, colOpenFull = st.columns([2.4, 1.0], vertical_alignment="center")
+                with colMapTitle:
+                    st.markdown(f"#### 🗺️ {escape(selAnal['targetLabel'])}")
+                    st.caption(f"For challenge: **{selItem['text']}** ({len(mapMarkers)} spawn circle(s) shown)")
+                with colOpenFull:
+                    mapExplorerPage = st.session_state.get("mapExplorerPage")
+                    firstSlug = (selAnal.get("targetSlugs") or [""])[0]
+                    if mapExplorerPage is not None and firstSlug:
+                        if st.button("Full Map ↗", width="stretch", key="btnChalOpenFullMap"):
+                            st.session_state["mapDeepLinkRequest"] = {"entity": firstSlug}
+                            st.switch_page(mapExplorerPage)
 
-            chalFocusPixel = st.session_state.get("chalMapFocusPixel")
-            chalFocusNonce = st.session_state.get("chalMapFocusNonce", "")
+                if selAnal.get("tip"):
+                    st.info(selAnal["tip"], icon="💡")
 
-            renderAppalachiaMap(
-                mapMarkers,
-                mapHeightPx=420 if isMobile else 520,
-                defaultStyle="classic",
-                centerPixel=chalFocusPixel,
-                initialZoom=0.0 if chalFocusPixel is not None else None,
-                focusNonce=chalFocusNonce,
-                showGridOverlay=False,
-                themeKey=activeThemeKey,
-                componentKey="t76ChallengesEmbeddedMap",
-            )
+                chalFocusPixel = st.session_state.get("chalMapFocusPixel")
+                chalFocusNonce = st.session_state.get("chalMapFocusNonce", "")
 
-            if topSpots:
-                st.markdown("**Top Fastest Spots** *(click to zoom)*")
-                spotCols = st.columns(2 if not isMobile else 1)
-                for sIdx, spot in enumerate(topSpots):
-                    with spotCols[sIdx % len(spotCols)]:
-                        iconStr = "🏢" if spot["isInterior"] else "📍"
-                        if st.button(
-                            f"#{sIdx + 1} {iconStr} {spot['title']}",
-                            help=spot["detail"],
-                            width="stretch",
-                            key=f"btnChalSpotZoom_{selectedChalID}_{spot['id']}_{sIdx}",
-                        ):
-                            st.session_state["chalMapFocusPixel"] = (spot["pixelX"], spot["pixelY"])
-                            st.session_state["chalMapFocusNonce"] = f"cs_{spot['id']}_{sIdx}"
-                            st.rerun()
-                        st.markdown(
-                            f"<div style='font-size:0.75rem; opacity:0.74; margin:-0.55rem 0 0.4rem 0.2rem;'>"
-                            f"{escape(spot['detail'])}</div>",
-                            unsafe_allow_html=True,
-                        )
-        else:
-            st.markdown("#### 🗺️ Interactive Challenge Map")
-            st.caption("Select any mappable challenge on the left to highlight spawn circles across Appalachia.")
-            renderAppalachiaMap(
-                [],
-                mapHeightPx=400 if isMobile else 500,
-                defaultStyle="classic",
-                themeKey=activeThemeKey,
-                componentKey="t76ChallengesEmbeddedMapEmpty",
-            )
+                renderAppalachiaMap(
+                    mapMarkers,
+                    mapHeightPx=420 if isMobile else 520,
+                    defaultStyle="classic",
+                    centerPixel=chalFocusPixel,
+                    initialZoom=0.0 if chalFocusPixel is not None else None,
+                    focusNonce=chalFocusNonce,
+                    showGridOverlay=False,
+                    themeKey=activeThemeKey,
+                    componentKey="t76ChallengesEmbeddedMap",
+                )
+
+                if topSpots:
+                    st.markdown("**Top Fastest Spots** *(click to zoom)*")
+                    spotCols = st.columns(2 if not isMobile else 1)
+                    for sIdx, spot in enumerate(topSpots):
+                        with spotCols[sIdx % len(spotCols)]:
+                            iconStr = "🏢" if spot["isInterior"] else "📍"
+                            if st.button(
+                                f"#{sIdx + 1} {iconStr} {spot['title']}",
+                                help=spot["detail"],
+                                width="stretch",
+                                key=f"btnChalSpotZoom_{selectedChalID}_{spot['id']}_{sIdx}",
+                            ):
+                                st.session_state["chalMapFocusPixel"] = (spot["pixelX"], spot["pixelY"])
+                                st.session_state["chalMapFocusNonce"] = f"cs_{spot['id']}_{sIdx}"
+                                st.rerun()
+                            st.markdown(
+                                f"<div style='font-size:0.75rem; opacity:0.74; margin:-0.55rem 0 0.4rem 0.2rem;'>"
+                                f"{escape(spot['detail'])}</div>",
+                                unsafe_allow_html=True,
+                            )
+            else:
+                st.markdown("#### 🗺️ Interactive Challenge Map")
+                st.caption("Select any mappable challenge on the left to highlight spawn circles across Appalachia.")
+                renderAppalachiaMap(
+                    [],
+                    mapHeightPx=400 if isMobile else 500,
+                    defaultStyle="classic",
+                    themeKey=activeThemeKey,
+                    componentKey="t76ChallengesEmbeddedMapEmpty",
+                )
+
+
+# ==============================================================================
+# PAGE HEADER & TOP-LEVEL MODE SWITCHER (DAILY & WEEKLY | LIFETIME TRACKER)
+# ==============================================================================
+renderPageHeading(
+    "challenges",
+    "Fallout 76 Challenges",
+    "Daily & Weekly S.C.O.R.E. checklists plus Lifetime & Scouts progress tracking with actionable steps and live Appalachia map pins.",
+)
+
+db = getMapSpawnsDB()
+entityCatalog = getCachedEntityCatalog()
+
+activeChallengeMode = st.segmented_control(
+    "Challenge View",
+    options=["daily_weekly", "lifetime"],
+    default="daily_weekly",
+    format_func=lambda v: "Daily & Weekly (S.C.O.R.E.)" if v == "daily_weekly" else "Lifetime Tracker (xScal Import)",
+    label_visibility="collapsed",
+    key="chalPageMode",
+) or "daily_weekly"
+
+if activeChallengeMode == "lifetime":
+    renderLifetimeChallengesTab(
+        db=db,
+        entityCatalog=entityCatalog,
+        themeTokens=themeTokens,
+        activeThemeKey=activeThemeKey,
+        isMobile=isMobile,
+    )
+else:
+    _renderDailyWeeklyChallengesTab(db, entityCatalog)

@@ -2,6 +2,24 @@
 
 All notable changes to **Terminal76.trade** (`terminal76.trade`) are documented here.
 
+## [1.14.0] - 2027-01-01
+
+### Added
+- **Lifetime Challenges Tracker & PC xScal Companion Integration (`/challenges`, `dashboard/views/lifetime_challenges_panel.py`, `database/personal_challenges_db.py`, `utils/challenge_storage.py`, `utils/lifetime_challenge_helper.py`):**
+  - Added a top-level mode switcher inside `/challenges` (`Daily & Weekly (S.C.O.R.E.)` | `Lifetime Tracker (xScal Import)`) supporting `Terminal76_Challenges.json` exports from the signed patch-proof PC xScal plugin (**Terminal76 Challenge Exporter**) across all 9 permanent categories (`Character`, `Survival`, `Combat`, `Social`, `Pets`, `Appalachia`, `Fishing`, `Burning Springs`, and `Skyline Valley`), excluding Daily, Weekly, and repeatable `"Level up 5 more times!"`.
+  - Implemented dual persistence matching **My Stash**: 100% browser-local Guest Mode (`localStorage`, with JSON Backup/Restore and 1-click guest-to-account migration) and optional Discord-linked private cloud sync in an isolated SQLite database (`data/personal_challenges.db`).
+  - Built a compact shared-catalog + `zlib`-compressed per-user delta storage engine in `database/personal_challenges_db.py` (storing static Bethesda challenge metadata once in `challenge_catalog` and only per-player completion/partial-progress deltas + workbench scans in `progress_blob`, cutting storage by **~30x** with 100% lossless round-trip fidelity).
+  - Added remaining **Atoms** and **Pioneer Scout Badges** KPIs, Category / Status / Reward filters, debounced live search, persistent expandable sub-challenge checklists with manual tick-offs between exports, pins, personal notes, actionable completion steps, direct `fallout.wiki` links, and 1-click **Show on Map** pins across 463 POIs and 226 creature/resource spawn groups.
+- **Missing Weapon & Armor Plans Workbench Gap Resolver (`utils/plan_gap_helper.py`):**
+  - Compares known craftables captured passively from Weapons & Armor Workbenches (`workbench_recipes` in `Terminal76_Challenges.json`) against curated base Weapon and Armor plan catalogs inside the **Learn Weapon Plans** and **Learn Armor Plans** cards, enriched with live Minerva Gold Bullion list numbers & discounted prices (`data/minerva_lists.json`), NPC vendor hints, `fallout.wiki` links, and honest unscanned-category tracking to avoid false-positive misses.
+- **Local-Timezone New Year's Day Celebration Burst (`dashboard/new_year_effect.py`, `dashboard/layout.py`):**
+  - Added a lightweight, zero-dependency, non-blocking `<canvas>` Vault-Tec confetti burst + greeting pill active strictly on each visitor's local Jan 1 (`00:00` to `23:59`, once per session, `prefers-reduced-motion` aware, zero JS mounted outside Dec 31 to Jan 2 UTC).
+
+### Changed
+- **Atomic Shop Daily Freebies (`utils/atomic_freebies.py`):** Added `Nuka-Cola Twist` to `dailyUtilityPresets`.
+- **OAuth Return Routing & Page Guide (`dashboard/auth.py`, `dashboard/app.py`, `dashboard/quick_guide.py`):** Added `"challenges"` as a post-Discord-login return target landing directly on the Lifetime Tracker tab, and added a 3rd spotlight step to the `/challenges` Page Guide.
+- **Privacy Copy & Version Bump (`dashboard/views/disclaimer.py`, `dashboard/layout.py`, `README.md`):** Documented Lifetime Challenges local/cloud persistence and bumped Global Footer version to `v1.14.0`.
+
 ## [1.13.1] - 2026-12-25
 
 ### Added
