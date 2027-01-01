@@ -145,6 +145,7 @@ export default function(component) {
         stEl.textContent = `
             .t76-map-shell {
                 position: relative;
+                box-sizing: border-box;
                 width: 100%;
                 border-radius: 14px;
                 overflow: hidden;
@@ -628,6 +629,7 @@ def renderAppalachiaMap(
         )
         return None
 
+    resolvedHeightPx = max(360, int(mapHeightPx))
     tokens = resolveThemeTokens(themeKey) if themeKey else resolveThemeTokens()
     payload = {
         "classicURL": assetInfo["classicURL"],
@@ -636,7 +638,7 @@ def renderAppalachiaMap(
         "widthPx": assetInfo["widthPx"],
         "heightPx": assetInfo["heightPx"],
         "defaultStyle": defaultStyle,
-        "mapHeightPx": int(mapHeightPx),
+        "mapHeightPx": resolvedHeightPx,
         "markers": markers,
         "centerPixel": list(centerPixel) if centerPixel is not None else None,
         "initialZoom": initialZoom,
@@ -646,9 +648,12 @@ def renderAppalachiaMap(
         "greenColor": tokens["wtsColor"],
     }
 
+    # Reserve exact pixel height on the Streamlit component wrapper before JS/Leaflet
+    # finishes loading so surrounding elements never shift vertically (eliminating CLS).
     compRes = appalachiaMapComponent(
         data=payload,
         key=componentKey,
+        height=resolvedHeightPx,
         on_selectedMarker_change=lambda: None,
     )
     selectedVal = getattr(compRes, "selectedMarker", None) if compRes else None

@@ -1,3 +1,4 @@
+import hashlib
 from html import escape
 import json
 from pathlib import Path
@@ -7,6 +8,8 @@ from dashboard.icons import buildIconDataURI, getIconSVG
 
 rootDir = Path(__file__).resolve().parent.parent
 seasonsCacheFile = rootDir / "data" / "seasons_calendar.json"
+themesStaticDir = rootDir / "dashboard" / "static" / "themes"
+allStaticThemeKeys: tuple[str, ...] = ("vaultTec", "pipBoy", "wasteland", "seasonal")
 
 # Modular theme registry driven by CSS custom properties (--m76-*).
 # Base themes are permanently selectable; seasonal themes are cataloged by Season number
@@ -2161,6 +2164,10 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
             padding: 0.65rem 0.8rem;
         }}
     }}
+    /* Reset CRT scanline overlay cleanly when switching from Pip-Boy to another theme */
+    .stApp::after {{
+        content: none;
+    }}
     {hideListingsNavCSS}
     {tokens.get('extraCSS', '')}
     </style>
@@ -2207,6 +2214,74 @@ def isMobileRequest() -> bool:
     return any(token in userAgent for token in mobileTokens)
 
 
+def _stripStyleWrapper(styleBlockHTML: str) -> str:
+    """Strips outer <style>...</style> tags so CSS can be served as a standalone .css asset."""
+    trimmed = styleBlockHTML.strip()
+    if trimmed.startswith("<style>"):
+        trimmed = trimmed[len("<style>") :]
+    if trimmed.endswith("</style>"):
+        trimmed = trimmed[: -len("</style>")]
+    return trimmed.strip() + "\n"
+
+
+def _writeThemeFileIfChanged(themeKey: str, hideListingsNav: bool) -> str | None:
+    """
+    Writes dashboard/static/themes/<themeKey>.css atomically only when contents changed
+    (avoiding unnecessary SD card writes on Raspberry Pi) and returns its versioned URL.
+    """
+    safeKey = themeKey if themeKey in allStaticThemeKeys else defaultThemeKey
+    rawCSS = _stripStyleWrapper(buildThemeCSS(safeKey, hideListingsNav=hideListingsNav))
+    cssHash = hashlib.sha256(rawCSS.encode("utf-8")).hexdigest()[:12]
+    targetFile = themesStaticDir / f"{safeKey}.css"
+
+    try:
+        themesStaticDir.mkdir(parents=True, exist_ok=True)
+        needsWrite = True
+        if targetFile.exists():
+            try:
+                existingBytes = targetFile.read_bytes()
+                if hashlib.sha256(existingBytes).hexdigest()[:12] == cssHash:
+                    needsWrite = False
+            except OSError:
+                needsWrite = True
+        if needsWrite:
+            tmpFile = targetFile.with_suffix(".css.tmp")
+            tmpFile.write_text(rawCSS, encoding="utf-8")
+            tmpFile.replace(targetFile)
+        return f"/app/static/themes/{safeKey}.css?v={cssHash}"
+    except OSError:
+        return None
+
+
+@st.cache_resource
+def ensureStaticThemeFiles(hideListingsNav: bool = True, seasonNumKey: int = 0) -> dict[str, str]:
+    """
+    Generates/verifies all 4 static theme CSS files once per server startup (or when
+    the active Fallout 76 Season rotates) so browsers & Cloudflare Edge can cache them.
+    """
+    _ = seasonNumKey
+    urlMap: dict[str, str] = {}
+    for keyName in allStaticThemeKeys:
+        staticURL = _writeThemeFileIfChanged(keyName, hideListingsNav=hideListingsNav)
+        if staticURL:
+            urlMap[keyName] = staticURL
+    return urlMap
+
+
 def applyActiveTheme(themeKey: str = defaultThemeKey, hideListingsNav: bool = False) -> None:
-    """Injects the active terminal CSS theme variables and component rules."""
-    st.markdown(buildThemeCSS(themeKey, hideListingsNav=hideListingsNav), unsafe_allow_html=True)
+    """
+    Applies the active terminal CSS theme via Streamlit's style-only st.html() event
+    container (zero layout space in stMain) referencing the cached static stylesheet
+    instead of streaming ~88 KB of inline CSS over WebSocket on every rerun.
+    """
+    safeKey = themeKey if themeKey in allStaticThemeKeys else defaultThemeKey
+    activeSeasonNum, _ = getActiveSeasonInfo()
+    themeURLMap = ensureStaticThemeFiles(
+        hideListingsNav=hideListingsNav,
+        seasonNumKey=activeSeasonNum,
+    )
+    cssURL = themeURLMap.get(safeKey)
+    if cssURL:
+        st.html(f'<style>@import url("{cssURL}");</style>')
+    else:
+        st.html(buildThemeCSS(safeKey, hideListingsNav=hideListingsNav))

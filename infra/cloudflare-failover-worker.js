@@ -11,10 +11,15 @@
  *   3. Optional Admin Bypass: Set BYPASS_TOKEN as a Cloudflare Secret, then visit
  *      https://terminal76.trade/?m76_bypass=<TOKEN> to preview the live origin while
  *      visitors see the maintenance screen (?m76_bypass=clear to exit preview).
- *   4. Rich Social / Discord Embeds (OpenGraph): Streams HTML navigations through
- *      Cloudflare's native HTMLRewriter to inject Vault-Tec Gold theme-color, clean
- *      <title>, and og:* / twitter:* metadata so Discord, Reddit, and search engines
- *      render a crisp preview card instead of Streamlit's bare JS shell.
+ *   4. Rich Social / Discord Embeds (OpenGraph) & Frame-0 Head Optimizations:
+ *      Streams HTML navigations through Cloudflare's native HTMLRewriter to inject
+ *      Vault-Tec Gold theme-color, clean <title>, og:* / twitter:* metadata, the
+ *      visitor's active static theme stylesheet (<link rel="stylesheet">), and
+ *      Leaflet CDN preconnect hints on map routes so layout dimensions apply at
+ *      Frame 0 (reducing LCP & CLS).
+ *   5. Edge & Browser Caching for Static Assets: Caches Streamlit's content-hashed
+ *      /static/* bundles and versioned /app/static/* assets (theme CSS, Appalachia
+ *      map WebP) at Cloudflare's edge so global visitors bypass the home Pi tunnel.
  *
  * Supported Cloudflare Worker Environment Variables (all optional):
  *   - MAINTENANCE_MODE    : "true" | "false" (default: "false")
@@ -30,6 +35,19 @@ const originFailureStatuses = new Set([
 
 const bypassCookieName = "m76_maint_bypass";
 const bypassCookieMaxAge = 21600; // 6 hours
+const themeCookieName = "terminal76_theme";
+const defaultThemeKey = "vaultTec";
+
+// Base dark background per selectable theme for zero white-flash before CSS finishes loading
+const themeBaseBackgroundMap = {
+  vaultTec: "#0d141c",
+  pipBoy: "#07100a",
+  wasteland: "#131110",
+  seasonal: "#0c1726",
+};
+
+// Routes that mount the interactive Leaflet Appalachia map (benefit from early CDN preconnect)
+const mapPreconnectRoutes = new Set(["/map", "/challenges", "/kitchen"]);
 
 // Route-aware OpenGraph / Discord embed metadata (injected via Cloudflare HTMLRewriter)
 const defaultSocialMeta = {
@@ -86,21 +104,74 @@ const routeSocialMetaMap = {
   },
 };
 
-function injectSocialMetaTags(originResponse, requestURL) {
+function resolveRequestThemeKey(request) {
+  const rawCookieTheme = getCookieValue(request, themeCookieName).trim();
+  if (Object.prototype.hasOwnProperty.call(themeBaseBackgroundMap, rawCookieTheme)) {
+    return rawCookieTheme;
+  }
+  return defaultThemeKey;
+}
+
+function getStaticAssetCachePolicy(request, urlObj) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return null;
+  }
+  const pathLower = urlObj.pathname.toLowerCase();
+
+  // Streamlit's Vite content-hashed core bundles (/static/js/*, /static/css/*, /static/media/*)
+  if (pathLower.startsWith("/static/")) {
+    if (pathLower.endsWith(".html") || pathLower.endsWith("/manifest.json")) {
+      return null;
+    }
+    return {
+      edgeTTL: 2592000, // 30 days at Cloudflare Edge
+      browserCacheControl: "public, max-age=31536000, immutable",
+    };
+  }
+
+  // App-served static assets (/app/static/themes/*.css, /app/static/map_assets/*.webp)
+  if (pathLower.startsWith("/app/static/")) {
+    const hasVersionParam = urlObj.searchParams.has("v");
+    if (hasVersionParam) {
+      return {
+        edgeTTL: 2592000, // 30 days at Cloudflare Edge (cache-busted via ?v=<hash|mtime>)
+        browserCacheControl: "public, max-age=31536000, immutable",
+      };
+    }
+    // Unversioned Frame-0 theme stylesheet: short fresh window + long stale-while-revalidate
+    return {
+      edgeTTL: 600, // 10 min at Cloudflare Edge
+      browserCacheControl: "public, max-age=300, stale-while-revalidate=86400",
+    };
+  }
+
+  return null;
+}
+
+function enhanceHTMLResponse(originResponse, request) {
   const contentType = (originResponse.headers.get("Content-Type") || "").toLowerCase();
   if (!contentType.includes("text/html") || typeof HTMLRewriter === "undefined") {
     return originResponse;
   }
 
-  const urlObj = new URL(requestURL);
+  const urlObj = new URL(request.url);
   const cleanPath = urlObj.pathname.replace(/\/+$/, "") || "/";
-  const metaCfg = routeSocialMetaMap[cleanPath.toLowerCase()] || defaultSocialMeta;
+  const cleanPathLower = cleanPath.toLowerCase();
+  const metaCfg = routeSocialMetaMap[cleanPathLower] || defaultSocialMeta;
   const canonicalURL = `https://terminal76.trade${cleanPath === "/" ? "/" : cleanPath}`;
   const safeTitle = escapeHTML(metaCfg.title);
   const safeDesc = escapeHTML(metaCfg.description);
   const safeURL = escapeHTML(canonicalURL);
 
-  const ogTagsHTML =
+  const activeThemeKey = resolveRequestThemeKey(request);
+  const themeBgHex = themeBaseBackgroundMap[activeThemeKey] || themeBaseBackgroundMap.vaultTec;
+  const mapPreconnectHTML = mapPreconnectRoutes.has(cleanPathLower)
+    ? `\n  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />`
+    : "";
+
+  // Preload active theme CSS right in <head> so header height, container padding, and dark
+  // styling apply before Streamlit React paints (reducing CLS & white-flash on cold loads).
+  const headAdditionsHTML =
     `\n  <meta name="description" content="${safeDesc}" />` +
     `\n  <meta name="theme-color" content="#f2c14e" />` +
     `\n  <meta property="og:type" content="website" />` +
@@ -110,7 +181,10 @@ function injectSocialMetaTags(originResponse, requestURL) {
     `\n  <meta property="og:description" content="${safeDesc}" />` +
     `\n  <meta name="twitter:card" content="summary" />` +
     `\n  <meta name="twitter:title" content="${safeTitle}" />` +
-    `\n  <meta name="twitter:description" content="${safeDesc}" />\n`;
+    `\n  <meta name="twitter:description" content="${safeDesc}" />` +
+    mapPreconnectHTML +
+    `\n  <style>html,body{background-color:${themeBgHex};}</style>` +
+    `\n  <link rel="stylesheet" href="/app/static/themes/${activeThemeKey}.css" />\n`;
 
   return new HTMLRewriter()
     .on("title", {
@@ -120,7 +194,7 @@ function injectSocialMetaTags(originResponse, requestURL) {
     })
     .on("head", {
       element(el) {
-        el.append(ogTagsHTML, { html: true });
+        el.append(headAdditionsHTML, { html: true });
       },
     })
     .transform(originResponse);
@@ -143,7 +217,12 @@ function getCookieValue(request, cookieName) {
     if (eqIdx === -1) continue;
     const key = pair.slice(0, eqIdx).trim();
     if (key === cookieName) {
-      return decodeURIComponent(pair.slice(eqIdx + 1).trim());
+      const rawVal = pair.slice(eqIdx + 1).trim();
+      try {
+        return decodeURIComponent(rawVal);
+      } catch (_err) {
+        return rawVal;
+      }
     }
   }
   return "";
@@ -159,6 +238,7 @@ function isHTMLNavigation(request) {
   if (
     pathLower.startsWith("/_stcore/") ||
     pathLower.startsWith("/static/") ||
+    pathLower.startsWith("/app/static/") ||
     pathLower.startsWith("/media/") ||
     /\.(?:js|css|json|svg|png|jpg|jpeg|webp|ico|woff2?|map)$/.test(pathLower)
   ) {
@@ -536,7 +616,39 @@ export default {
       return fetch(request);
     }
 
-    // 3. Normal origin proxy with automatic "Site Down" failover on 502/503/504/520-530
+    // 3. Static asset edge caching (/static/* and /app/static/*) to offload the Pi tunnel
+    const staticCachePolicy = getStaticAssetCachePolicy(request, urlObj);
+    if (staticCachePolicy) {
+      try {
+        const assetResp = await fetch(request, {
+          cf: {
+            cacheEverything: true,
+            cacheTtlByStatus: {
+              "200-299": staticCachePolicy.edgeTTL,
+              "404": 60,
+              "500-599": 0,
+            },
+          },
+        });
+        if (!assetResp.ok) {
+          return assetResp;
+        }
+        const cachedHeaders = new Headers(assetResp.headers);
+        cachedHeaders.set("Cache-Control", staticCachePolicy.browserCacheControl);
+        return new Response(assetResp.body, {
+          status: assetResp.status,
+          statusText: assetResp.statusText,
+          headers: cachedHeaders,
+        });
+      } catch (_err) {
+        return new Response("Static asset temporarily unreachable.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+        });
+      }
+    }
+
+    // 4. Normal origin proxy with automatic "Site Down" failover on 502/503/504/520-530
     try {
       const originResponse = await fetch(request);
       if (originFailureStatuses.has(originResponse.status) && isHTMLNavigation(request)) {
@@ -550,7 +662,7 @@ export default {
         });
       }
       if (originResponse.ok && isHTMLNavigation(request)) {
-        return injectSocialMetaTags(originResponse, request.url);
+        return enhanceHTMLResponse(originResponse, request);
       }
       return originResponse;
     } catch (_err) {

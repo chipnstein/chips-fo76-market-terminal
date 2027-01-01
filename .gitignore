@@ -239,6 +239,7 @@ data/itemsmod.ini
 data/map_assets/
 static/map_assets/
 dashboard/static/map_assets/
+dashboard/static/themes/
 
 # Browser Scraper Profiles
 reddit_profile/

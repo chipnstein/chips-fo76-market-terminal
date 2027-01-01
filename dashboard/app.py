@@ -140,9 +140,11 @@ elif postAuthTarget == "challenges":
 
 renderCookieNoticeIfNeeded(currentUser=currentUser)
 renderGlobalHeader(eventsPage=eventsPage, showEventsLink=(pg.url_path != "events"))
-renderTopNavThemeButton()
 pg.run()
 renderGlobalFooter(creditsPage=aboutPage, disclaimerPage=disclaimerPage)
+# Mount fixed-position overlays after page content so they never add empty containers
+# or vertical flex gaps above the main heading inside stVerticalBlock.
+renderTopNavThemeButton()
 renderQuickGuideOverlay(
     currentPageURLPath=pg.url_path,
     themeKey=activeThemeKey,

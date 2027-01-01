@@ -220,9 +220,27 @@ def normalize_item_and_qty(
 
     return (cleaned.title() if cleaned else "Unknown"), qty, implied_unit_price
 
+@st.cache_resource
+def getSharedMarketDB() -> DatabaseManager:
+    """Reuses one initialized DatabaseManager per process so SQLite DDL/PRAGMAs only run once."""
+    return DatabaseManager()
+
+
+@st.cache_resource
+def getSharedArchiveDB() -> ArchiveDB:
+    """Reuses one initialized ArchiveDB handle per process."""
+    return ArchiveDB()
+
+
+@st.cache_resource
+def getSharedListingsDB() -> ListingsDB:
+    """Reuses one initialized ListingsDB handle per process."""
+    return ListingsDB(archiveDB=getSharedArchiveDB())
+
+
 @st.cache_data(ttl=300)
 def load_platform_data(platform_code: str) -> pd.DataFrame:
-    db = DatabaseManager()
+    db = getSharedMarketDB()
     trades = db.get_trades_by_platform(platform_code, limit=100_000)
     if not trades:
         return pd.DataFrame()
@@ -267,16 +285,15 @@ def _resolveNativeBaseItem(itemName: str, wikiLookup: dict[str, str]) -> str:
     return itemName.strip() or "Unknown"
 
 
-@st.cache_data(ttl=5)
+@st.cache_data(ttl=3600)
 def loadNativeListingsData(platformCode: str) -> pd.DataFrame:
     """
-    Loads active listings, in-flight partial sales, and archived verified sales
-    directly from listings.db and listings_archive.db on a short 5-second TTL.
-    Keeping this separate from the 5-minute Reddit cache gives near real-time
-    updates without re-parsing 55k+ Reddit rows on every request.
+    Loads historical active/archived native Terminal76.trade rows from listings.db and
+    listings_archive.db. Native public listings are deprecated, so a 1-hour TTL avoids
+    repeated SQLite queries and DataFrame merges on every visitor hit.
     """
-    archiveDB = ArchiveDB()
-    listingsDB = ListingsDB(archiveDB=archiveDB)
+    archiveDB = getSharedArchiveDB()
+    listingsDB = getSharedListingsDB()
     wikiLookup = load_wiki_lookup()
 
     activeItemRows = listingsDB.getActiveListingItemsForTrading(platformCode)
@@ -356,8 +373,9 @@ def loadNativeListingsData(platformCode: str) -> pd.DataFrame:
     return nativeDF
 
 
+@st.cache_data(ttl=300)
 def loadCombinedPlatformData(platformCode: str) -> pd.DataFrame:
-    """Merges cached Reddit market history with live Terminal76.trade listing/archive data."""
+    """Merges cached Reddit market history with archived native Terminal76.trade data."""
     redditDF = load_platform_data(platformCode)
     nativeDF = loadNativeListingsData(platformCode)
 
@@ -370,6 +388,143 @@ def loadCombinedPlatformData(platformCode: str) -> pd.DataFrame:
 
     mergedDF = pd.concat([redditDF, nativeDF], ignore_index=True)
     return mergedDF.sort_values("created_utc", ascending=False).reset_index(drop=True)
+
+
+@st.cache_data(ttl=300, max_entries=64)
+def computeTradingAnalyticsBundle(
+    platformCode: str,
+    timeframe: str,
+    searchQuery: str,
+    sourceFilter: str,
+    categoryFilter: str,
+    currencyFilter: str,
+    completedOnly: bool,
+    filterOutliers: bool,
+) -> dict:
+    """
+    Computes and caches KPI totals, Top 25 Market Summary table, and Daily Median Price
+    Trend for a given filter tuple so repeat visits and reruns skip heavy pandas groupbys.
+    """
+    sourceDF = loadCombinedPlatformData(platformCode)
+    if sourceDF.empty:
+        return {"isEmptySource": True, "isEmptyFiltered": True}
+
+    filteredDF = sourceDF
+    if timeframe != "All Time":
+        daysMap = {"Last 7 Days": 7, "Last 30 Days": 30, "Last 90 Days": 90}
+        cutoffTS = pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=daysMap[timeframe])
+        filteredDF = filteredDF[filteredDF["created_utc"] >= cutoffTS]
+
+    if searchQuery:
+        filteredDF = filteredDF[
+            filteredDF["item_name"].str.contains(searchQuery, case=False, na=False)
+            | filteredDF["base_item"].str.contains(searchQuery, case=False, na=False)
+        ]
+    if sourceFilter != "All":
+        filteredDF = filteredDF[filteredDF["source"] == sourceFilter]
+    if categoryFilter != "All":
+        filteredDF = filteredDF[filteredDF["category"] == categoryFilter]
+    if currencyFilter != "All":
+        filteredDF = filteredDF[filteredDF["currency"] == currencyFilter]
+    if completedOnly:
+        filteredDF = filteredDF[filteredDF["is_completed"] == 1]
+
+    if filteredDF.empty:
+        return {"isEmptySource": False, "isEmptyFiltered": True}
+
+    totalTrades = len(filteredDF)
+    buyCount = int((filteredDF["direction"] == "BUY").sum())
+    sellCount = int((filteredDF["direction"] == "SELL").sum())
+    ratioStr = f"{buyCount / sellCount:.2f}" if sellCount > 0 else "∞"
+
+    cleanedUnitPrices, excludedPriceCount = cleanTradingAnalyticsPrices(
+        filteredDF,
+        filterOutliers=filterOutliers,
+    )
+
+    summaryWorkDF = filteredDF.assign(
+        clean_unit_price=cleanedUnitPrices,
+        buy_price=cleanedUnitPrices.where(filteredDF["direction"] == "BUY"),
+        sell_price=cleanedUnitPrices.where(filteredDF["direction"] == "SELL"),
+        is_buy=(filteredDF["direction"] == "BUY").astype(int),
+        is_sell=(filteredDF["direction"] == "SELL").astype(int),
+    )
+    summaryDF = (
+        summaryWorkDF.groupby(["base_item", "currency"], as_index=False)
+        .agg(
+            **{
+                "Buy Count (W:)": ("is_buy", "sum"),
+                "Sell Count (H:)": ("is_sell", "sum"),
+                "Median Buy": ("buy_price", "median"),
+                "Median Sell": ("sell_price", "median"),
+                "Min": ("clean_unit_price", "min"),
+                "Max": ("clean_unit_price", "max"),
+                "Mentions": ("direction", "size"),
+                "Active Qty": ("active_qty", "sum"),
+                "Completed Qty": ("completed_qty", "sum"),
+            }
+        )
+        .rename(columns={"base_item": "Item", "currency": "Currency"})
+    )
+
+    for qtyCol in ["Active Qty", "Completed Qty"]:
+        summaryDF[qtyCol] = summaryDF[qtyCol].round().astype(int)
+
+    if searchQuery:
+        qLow = searchQuery.strip().lower()
+        qCanonical = SLANG_ALIASES.get(_clean_key(qLow), "").lower()
+
+        def _matchRank(itemVal: str) -> int:
+            lowVal = str(itemVal).lower()
+            if lowVal == qLow or (qCanonical and lowVal == qCanonical):
+                return 0
+            isBundle = bool(BUNDLE_PATTERN.search(itemVal))
+            if not isBundle and lowVal.startswith(qLow):
+                return 1
+            if not isBundle:
+                return 2
+            return 3
+
+        summaryDF["_rank"] = summaryDF["Item"].map(_matchRank)
+        summaryDF = (
+            summaryDF.sort_values(["_rank", "Mentions"], ascending=[True, False])
+            .drop(columns=["_rank"])
+            .head(25)
+        )
+    else:
+        summaryDF = summaryDF.sort_values("Mentions", ascending=False).head(25)
+
+    for colName in ["Median Buy", "Median Sell", "Min", "Max"]:
+        summaryDF[colName] = summaryDF[colName].round(2)
+
+    summaryDF["Item"] = summaryDF["Item"].map(
+        lambda itemVal: f"https://fallout.wiki/wiki/Special:Search?search={quote(str(itemVal))}&go=Go#{itemVal}"
+    )
+
+    pricedDF = filteredDF.dropna(subset=["price"])
+    chartDF = pd.DataFrame()
+    if len(pricedDF) >= 2:
+        trendWorkDF = pricedDF[["created_utc", "direction", "price"]].copy()
+        trendWorkDF["date"] = trendWorkDF["created_utc"].dt.tz_localize(None).dt.floor("D")
+        chartDF = (
+            trendWorkDF.groupby(["date", "direction"], as_index=False)["price"]
+            .median()
+            .sort_values("date")
+        )
+
+    return {
+        "isEmptySource": False,
+        "isEmptyFiltered": False,
+        "filteredDF": filteredDF,
+        "totalTrades": totalTrades,
+        "buyCount": buyCount,
+        "sellCount": sellCount,
+        "ratioStr": ratioStr,
+        "excludedPriceCount": excludedPriceCount,
+        "summaryDF": summaryDF,
+        "pricedRowCount": len(pricedDF),
+        "chartDF": chartDF,
+    }
 
 
 @st.fragment
@@ -485,8 +640,6 @@ def cleanTradingAnalyticsPrices(
 
 
 def render_platform_tab(platform_code: str, label: str) -> None:
-    df = loadCombinedPlatformData(platform_code)
-
     # --- Search Bar (always visible) + Collapsible Filters (open on Desktop, collapsed on Mobile) ---
     search_query = st.text_input(
         "Filter by item name",
@@ -571,121 +724,45 @@ def render_platform_tab(platform_code: str, label: str) -> None:
                 key="filterIQR",
             )
 
-    if df.empty:
-            st.info(f"No {label} trades recorded in the database yet.")
-            return
+    analyticsBundle = computeTradingAnalyticsBundle(
+        platformCode=platform_code,
+        timeframe=timeframe,
+        searchQuery=search_query,
+        sourceFilter=sourceFilter,
+        categoryFilter=category_filter,
+        currencyFilter=currency_filter,
+        completedOnly=completed_only,
+        filterOutliers=filterOutliers,
+    )
 
-    filtered = df
-    if timeframe != "All Time":
-        days_map = {"Last 7 Days": 7, "Last 30 Days": 30, "Last 90 Days": 90}
-        cutoff = pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=days_map[timeframe])
-        filtered = filtered[filtered["created_utc"] >= cutoff]
+    if analyticsBundle["isEmptySource"]:
+        st.info(f"No {label} trades recorded in the database yet.")
+        return
 
-    if search_query:
-        filtered = filtered[
-            filtered["item_name"].str.contains(search_query, case=False, na=False)
-            | filtered["base_item"].str.contains(search_query, case=False, na=False)
-        ]
-    if sourceFilter != "All":
-        filtered = filtered[filtered["source"] == sourceFilter]
-    if category_filter != "All":
-        filtered = filtered[filtered["category"] == category_filter]
-    if currency_filter != "All":
-        filtered = filtered[filtered["currency"] == currency_filter]
-    if completed_only:
-        filtered = filtered[filtered["is_completed"] == 1]
-
-    if filtered.empty:
+    if analyticsBundle["isEmptyFiltered"]:
         st.warning("No trades match your current filter.")
         return
 
     # --- Top KPIs ---
-    total_trades = len(filtered)
-    buy_count = int((filtered["direction"] == "BUY").sum())
-    sell_count = int((filtered["direction"] == "SELL").sum())
-    ratio_str = f"{buy_count / sell_count:.2f}" if sell_count > 0 else "∞"
-
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Total Listings", f"{total_trades:,}")
-    k2.metric("Buy Demand (W:)", f"{buy_count:,}")
-    k3.metric("Sell Supply (H:)", f"{sell_count:,}")
-    k4.metric("Buy / Sell Ratio", ratio_str)
+    k1.metric("Total Listings", f"{analyticsBundle['totalTrades']:,}")
+    k2.metric("Buy Demand (W:)", f"{analyticsBundle['buyCount']:,}")
+    k3.metric("Sell Supply (H:)", f"{analyticsBundle['sellCount']:,}")
+    k4.metric("Buy / Sell Ratio", analyticsBundle["ratioStr"])
 
     st.divider()
 
     # --- Vectorized Item Summary Table (Top 25) ---
     st.subheader("Market Summary by Item (Top 25 by Mentions)")
-    cleanedUnitPrices, excludedPriceCount = cleanTradingAnalyticsPrices(
-        filtered,
-        filterOutliers=filterOutliers,
-    )
+    excludedPriceCount = analyticsBundle["excludedPriceCount"]
     if excludedPriceCount > 0:
         st.caption(
             f"🛡️ Price protection active: **{excludedPriceCount:,}** extreme outlier / over-cap "
             "price point(s) excluded from Medians and Min/Max."
         )
 
-    summary_work = filtered.assign(
-        clean_unit_price=cleanedUnitPrices,
-        buy_price=cleanedUnitPrices.where(filtered["direction"] == "BUY"),
-        sell_price=cleanedUnitPrices.where(filtered["direction"] == "SELL"),
-        is_buy=(filtered["direction"] == "BUY").astype(int),
-        is_sell=(filtered["direction"] == "SELL").astype(int),
-    )
-    summary_df = (
-        summary_work.groupby(["base_item", "currency"], as_index=False)
-        .agg(
-            **{
-                "Buy Count (W:)": ("is_buy", "sum"),
-                "Sell Count (H:)": ("is_sell", "sum"),
-                "Median Buy": ("buy_price", "median"),
-                "Median Sell": ("sell_price", "median"),
-                "Min": ("clean_unit_price", "min"),
-                "Max": ("clean_unit_price", "max"),
-                "Mentions": ("direction", "size"),
-                "Active Qty": ("active_qty", "sum"),
-                "Completed Qty": ("completed_qty", "sum"),
-            }
-        )
-        .rename(columns={"base_item": "Item", "currency": "Currency"})
-    )
-
-    for qtyCol in ["Active Qty", "Completed Qty"]:
-        summary_df[qtyCol] = summary_df[qtyCol].round().astype(int)
-
-    if search_query:
-        q = search_query.strip().lower()
-        q_canonical = SLANG_ALIASES.get(_clean_key(q), "").lower()
-
-        def _match_rank(item: str) -> int:
-            low = str(item).lower()
-            if low == q or (q_canonical and low == q_canonical):
-                return 0  # Exact or alias match (e.g. Canned Coffee for both L and c)
-            is_bundle = bool(BUNDLE_PATTERN.search(item))
-            if not is_bundle and low.startswith(q):
-                return 1  # Clean prefix match
-            if not is_bundle:
-                return 2  # Clean contains match
-            return 3      # Multi-item bundles last
-
-        summary_df["_rank"] = summary_df["Item"].map(_match_rank)
-        summary_df = (
-            summary_df.sort_values(["_rank", "Mentions"], ascending=[True, False])
-            .drop(columns=["_rank"])
-            .head(25)
-        )
-    else:
-        summary_df = summary_df.sort_values("Mentions", ascending=False).head(25)
-
-    for col in ["Median Buy", "Median Sell", "Min", "Max"]:
-        summary_df[col] = summary_df[col].round(2)
-
-    summary_df["Item"] = summary_df["Item"].map(
-        lambda item: f"https://fallout.wiki/wiki/Special:Search?search={quote(str(item))}&go=Go#{item}"
-    )
-
     st.dataframe(
-        summary_df,
+        analyticsBundle["summaryDF"],
         width="stretch",
         hide_index=True,
         column_config={
@@ -694,21 +771,15 @@ def render_platform_tab(platform_code: str, label: str) -> None:
     )
 
     # --- Daily Median Price Trend Chart ---
-    priced = filtered.dropna(subset=["price"]).copy()
-    if len(priced) >= 2:
+    if analyticsBundle["pricedRowCount"] >= 2:
         st.subheader("Daily Median Price Trend")
-        priced["date"] = priced["created_utc"].dt.tz_localize(None).dt.floor("D")
-        chart_df = (
-            priced.groupby(["date", "direction"], as_index=False)["price"]
-            .median()
-            .sort_values("date")
-        )
-        if chart_df["date"].nunique() >= 2:
-            st.line_chart(chart_df, x="date", y="price", color="direction")
+        chartDF = analyticsBundle["chartDF"]
+        if not chartDF.empty and chartDF["date"].nunique() >= 2:
+            st.line_chart(chartDF, x="date", y="price", color="direction")
         else:
             st.info("Need priced listings across at least 2 different days to plot a trend.")
 
-    render_recent_listings(filtered, platform_code)
+    render_recent_listings(analyticsBundle["filteredDF"], platform_code)
 
 
 # Only load & render the active platform (3x lighter on mobile browsers)

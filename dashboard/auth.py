@@ -336,6 +336,12 @@ def flushPendingCookieOp() -> None:
             st.rerun()
 
 
+@st.cache_resource
+def getSharedListingsDB() -> ListingsDB:
+    """Reuses one initialized ListingsDB handle per process so DDL migrations don't re-run per request."""
+    return ListingsDB()
+
+
 def restoreSessionFromCookie() -> dict | None:
     """Restores a logged-in user natively from st.context.cookies + SQLite sessions table."""
     if st.session_state.get("justLoggedOut"):
@@ -349,7 +355,7 @@ def restoreSessionFromCookie() -> dict | None:
         return None
 
     tokenHash = hashSessionToken(rawToken)
-    userData = ListingsDB().getUserBySessionTokenHash(tokenHash)
+    userData = getSharedListingsDB().getUserBySessionTokenHash(tokenHash)
     if not userData:
         return None
 
@@ -425,7 +431,7 @@ def _completeDiscordOAuth(
         "auth_provider": "discord",
     }
 
-    listingsDB = ListingsDB()
+    listingsDB = getSharedListingsDB()
     listingsDB.upsert_user(
         discord_id=userData["discord_id"],
         username=userData["username"],
@@ -525,7 +531,7 @@ def logoutUser() -> None:
             tokenHash = hashSessionToken(rawToken)
 
     if tokenHash:
-        ListingsDB().deleteSessionByTokenHash(tokenHash)
+        getSharedListingsDB().deleteSessionByTokenHash(tokenHash)
 
     st.session_state.pop("discord_user", None)
     st.session_state["justLoggedOut"] = True

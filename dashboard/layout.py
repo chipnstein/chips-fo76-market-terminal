@@ -8,10 +8,12 @@ from collectors.sync_nuke_codes import (
     formatNukeCode,
     getNextNukeResetUTC,
     loadNukeCodes,
+    nukeCodesCachePath,
 )
 from collectors.sync_seasons_calendar import (
     classifyEventWindow,
     loadSeasonsCalendar,
+    seasonsCachePath,
 )
 from dashboard.auth import (
     acknowledgeEssentialCookies,
@@ -34,15 +36,20 @@ defaultBugReportURL = f"{defaultGitHubRepoURL}/issues"
 
 
 @st.cache_data(ttl=1800)
-def getCachedNukeCodes() -> dict:
-    """Caches local/synced weekly nuke codes for 30 minutes per server process."""
-    return loadNukeCodes(allowNetworkRefresh=True, maxAgeSeconds=7200)
+def getCachedNukeCodes(cacheMtime: float = 0.0) -> dict:
+    """
+    Reads cron-synced data/nuke_codes.json in <1ms without blocking page loads on external HTTP.
+    Falls back to a network fetch only if the local cache file does not exist at all.
+    """
+    _ = cacheMtime
+    return loadNukeCodes(allowNetworkRefresh=not nukeCodesCachePath.exists(), maxAgeSeconds=7200)
 
 
 @st.cache_data(ttl=1800)
-def getCachedSeasonsCalendar() -> dict:
+def getCachedSeasonsCalendar(cacheMtime: float = 0.0) -> dict:
     """Reads daily-synced local seasons_calendar.json in <1ms without blocking page loads."""
-    return loadSeasonsCalendar(allowNetworkRefresh=False, maxAgeSeconds=86400)
+    _ = cacheMtime
+    return loadSeasonsCalendar(allowNetworkRefresh=not seasonsCachePath.exists(), maxAgeSeconds=86400)
 
 
 def buildHeaderEventsStripHTML(
@@ -594,9 +601,11 @@ def buildMaintenanceBannerHTML(maintState: dict) -> str | None:
 
 def renderGlobalHeader(eventsPage=None, showEventsLink: bool = True) -> None:
     """Renders the conditional Maintenance Banner + compact live utility bar on every page."""
-    nukeData = getCachedNukeCodes()
+    nukeCacheMtime = nukeCodesCachePath.stat().st_mtime if nukeCodesCachePath.exists() else 0.0
+    seasonsCacheMtime = seasonsCachePath.stat().st_mtime if seasonsCachePath.exists() else 0.0
+    nukeData = getCachedNukeCodes(nukeCacheMtime)
     minervaInfo = getMinervaStatus()
-    seasonsData = getCachedSeasonsCalendar()
+    seasonsData = getCachedSeasonsCalendar(seasonsCacheMtime)
 
     nowUTC = datetime.now(timezone.utc)
     maintState = loadMaintenanceState(nowUTC=nowUTC)

@@ -9,6 +9,7 @@ from collectors.sync_seasons_calendar import (
     buildEventICS,
     classifyEventWindow,
     loadSeasonsCalendar,
+    seasonsCachePath,
 )
 from dashboard.icons import renderPageHeading
 from dashboard.theme import buildPillHTML, isMobileRequest
@@ -131,9 +132,13 @@ def getEventVisualMeta(eventTitle: str) -> tuple[str, str, str]:
 
 
 @st.cache_data(ttl=1800)
-def getCachedSeasonsCalendar() -> dict:
-    """Reads local data/seasons_calendar.json (30-min process cache, 24h file freshness)."""
-    return loadSeasonsCalendar(allowNetworkRefresh=True, maxAgeSeconds=86400)
+def getCachedSeasonsCalendar(cacheMtime: float = 0.0) -> dict:
+    """
+    Reads daily cron-synced data/seasons_calendar.json in <1ms without blocking page loads
+    on external HTTP requests (only fetches if the cache file is completely missing).
+    """
+    _ = cacheMtime
+    return loadSeasonsCalendar(allowNetworkRefresh=not seasonsCachePath.exists(), maxAgeSeconds=86400)
 
 
 from utils.timezone_helper import (
@@ -197,7 +202,8 @@ renderPageHeading(
     f"All in-game events start and end at {dailyResetLocalLabel}.",
 )
 
-calendarData = getCachedSeasonsCalendar()
+seasonsCacheMtime = seasonsCachePath.stat().st_mtime if seasonsCachePath.exists() else 0.0
+calendarData = getCachedSeasonsCalendar(seasonsCacheMtime)
 seasonInfo = calendarData.get("season") or {}
 rawEvents = calendarData.get("events") or []
 fetchedAtRaw = calendarData.get("fetched_at")

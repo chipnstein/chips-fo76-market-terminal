@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from collectors.sync_atomic_shop import (
+    atomicShopCachePath,
     classifyDailyDealWindow,
     classifyShopWeekWindow,
     loadAtomicShopData,
@@ -22,9 +23,13 @@ from utils.timezone_helper import (
 
 
 @st.cache_data(ttl=1800)
-def getCachedAtomicShopData() -> dict:
-    """Caches parsed Atomic Shop schedule for 30 minutes per server process."""
-    return loadAtomicShopData(allowNetworkRefresh=True, maxAgeSeconds=43200)
+def getCachedAtomicShopData(cacheMtime: float = 0.0) -> dict:
+    """
+    Reads cron-synced data/atomic_shop.json in <1ms without blocking visitor page loads
+    on external Bethesda/Nuka Knights HTTP requests (only fetches if cache file is missing).
+    """
+    _ = cacheMtime
+    return loadAtomicShopData(allowNetworkRefresh=not atomicShopCachePath.exists(), maxAgeSeconds=43200)
 
 
 def _buildWikiSearchURL(itemName: str) -> str:
@@ -205,7 +210,8 @@ renderPageHeading(
     "Weekly & monthly Fallout 76 Atomic Shop schedule: daily freebies, free claims, daily 50% off deals, and featured bundles.",
 )
 
-shopData = getCachedAtomicShopData()
+shopCacheMtime = atomicShopCachePath.stat().st_mtime if atomicShopCachePath.exists() else 0.0
+shopData = getCachedAtomicShopData(shopCacheMtime)
 weeksRaw = shopData.get("weeks") or []
 monthlyPerks = shopData.get("monthly_perks") or []
 

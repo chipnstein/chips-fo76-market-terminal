@@ -61,6 +61,25 @@ export default function(component) {{
         try {{
             rawVal = window.localStorage.getItem(keyName) || "";
         }} catch (_err) {{}}
+        // Only trigger a Streamlit hydration rerun when saved ticks exist for the active cycle
+        // so first-time and post-reset visits avoid a redundant second render & layout shift.
+        if (!rawVal) return;
+        try {{
+            const parsed = JSON.parse(rawVal);
+            const hasDaily =
+                parsed &&
+                parsed.dailyCycleID === data.dailyCycleID &&
+                Array.isArray(parsed.dailyDone) &&
+                parsed.dailyDone.length > 0;
+            const hasWeekly =
+                parsed &&
+                parsed.weeklyCycleID === data.weeklyCycleID &&
+                Array.isArray(parsed.weeklyDone) &&
+                parsed.weeklyDone.length > 0;
+            if (!hasDaily && !hasWeekly) return;
+        }} catch (_err) {{
+            return;
+        }}
         setTriggerValue("loadedChecklist", {{ nonce: data.readNonce, rawJSON: rawVal }});
     }}
 }}
@@ -127,7 +146,11 @@ def _syncChecklistWithBrowser(dailyCycleID: str, weeklyCycleID: str) -> tuple[se
     if stObj.get("pendingWrite"):
         bridgePayload = stObj.pop("pendingWrite")
     elif not stObj.get("hydrated"):
-        bridgePayload = {"readNonce": stObj["readNonce"]}
+        bridgePayload = {
+            "readNonce": stObj["readNonce"],
+            "dailyCycleID": dailyCycleID,
+            "weeklyCycleID": weeklyCycleID,
+        }
 
     compRes = challengeChecklistBridge(
         data=bridgePayload,
@@ -149,7 +172,6 @@ def _syncChecklistWithBrowser(dailyCycleID: str, weeklyCycleID: str) -> tuple[se
                     stObj["dailyDone"] = set(parsed.get("dailyDone") or [])
                 if parsed.get("weeklyCycleID") == weeklyCycleID:
                     stObj["weeklyDone"] = set(parsed.get("weeklyDone") or [])
-                st.rerun()
             except (ValueError, TypeError):
                 pass
 
@@ -158,6 +180,7 @@ def _syncChecklistWithBrowser(dailyCycleID: str, weeklyCycleID: str) -> tuple[se
 
 def _queueChecklistWrite(dailyCycleID: str, weeklyCycleID: str, dailyDone: set[str], weeklyDone: set[str]) -> None:
     stObj = st.session_state["chalChecklistState"]
+    stObj["hydrated"] = True
     stObj["dailyDone"] = dailyDone
     stObj["weeklyDone"] = weeklyDone
     serialized = json.dumps(
