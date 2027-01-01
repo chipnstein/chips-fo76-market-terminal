@@ -30,7 +30,7 @@ from utils.maintenance import bethesdaStatusURL, loadMaintenanceState
 from utils.minerva_schedule import formatDurationCountdown, getMinervaStatus
 from utils.timezone_helper import formatLocalDateRange, formatLocalWeekdayTime
 
-appVersion = "v1.14.1"
+appVersion = "v1.14.2"
 defaultGitHubRepoURL = "https://github.com/chipnstein/chips-fo76-market-terminal"
 defaultBugReportURL = f"{defaultGitHubRepoURL}/issues"
 

@@ -2,6 +2,25 @@
 
 All notable changes to **Terminal76.trade** (`terminal76.trade`) are documented here.
 
+## [1.14.2] - 2027-01-01
+
+### Added
+- **Style B Satellite Map Layer (`scripts/build_satellite_map.py`, `/map`, `/challenges`, `/kitchen`):**
+  - Added an alignment & WebP export script (`scripts/build_satellite_map.py`) that resamples clean-room top-down `fo76utils` (MIT) Fallout 76 worldspace renders into the exact 4096x4096 Burning Springs calibration frame (`scaleX = 0.00708`, `scaleY = -0.00728`), unlocking the lazy-loaded **Style A: Classic | Style B: Satellite** toggle across `/map`, `/challenges`, and `/kitchen` with pinpoint marker alignment across Appalachia, Skyline Valley, and Burning Springs.
+
+### Changed
+- **Page Load Speed, Core Web Vitals (LCP/CLS) & Edge Caching Optimizations:**
+  - **Eliminated Blocking External Fetches on Page Load (`dashboard/layout.py`, `dashboard/views/atomic_shop.py`, `dashboard/views/events.py`):** Switched Nuke Codes, Atomic Shop, and Seasons & Community Events page loaders to read cron-synced local JSON caches (`<1 ms`) keyed by file `mtime`, falling back to a live network fetch only when a cache file does not exist.
+  - **Cached DB Handles & Trading Analytics (`dashboard/auth.py`, `dashboard/views/trading.py`):** Cached SQLite DB managers (`DatabaseManager`, `ArchiveDB`, `ListingsDB`) via `@st.cache_resource` so schema checks run once per process, raised deprecated native-listing cache TTL from `5 s` to `3600 s`, and cached combined platform datasets plus filtered KPI / Market Summary / Daily Median Trend aggregations (`computeTradingAnalyticsBundle`) for `<2 ms` warm loads.
+  - **Static Theme CSS Delivery & Overlay Ordering (`dashboard/theme.py`, `dashboard/app.py`, `.gitignore`):** Generated hash-versioned static stylesheets (`dashboard/static/themes/*.css`, gitignored and written only when contents change) served via Streamlit's zero-height `st.html()` event container instead of streaming ~88.5 KB of inline CSS over WebSocket on every rerun, added `.stApp::after` reset rules for smooth switching off Pip-Boy CRT, and moved fixed top-nav overlays below `pg.run()` to eliminate empty top flex containers.
+  - **Cloudflare Edge Caching & Frame-0 Head Hints (`infra/cloudflare-failover-worker.js`):** Added Cloudflare edge + immutable browser caching for `/static/*` bundles and `?v=`-versioned `/app/static/*` assets (theme CSS and Appalachia map WebP), injected each visitor's active theme stylesheet and base dark background into `<head>` at Frame 0, and added `cdn.jsdelivr.net` preconnect hints on map routes (`/map`, `/challenges`, `/kitchen`).
+  - **Map Height Reservation & Reduced Challenges Reruns (`dashboard/map_component.py`, `dashboard/views/challenges.py`):** Reserved explicit pixel `height` on the Leaflet map component wrapper so page content never jumps while Leaflet loads, skipped unnecessary `localStorage` hydration reruns when no active-cycle ticks exist, and removed a redundant `st.rerun()` during checklist hydration.
+  - Bumped Global Footer version to `v1.14.2`.
+
+### Fixed
+- **Multi-Language Lifetime Challenge Catalog Isolation (`database/personal_challenges_db.py`):**
+  - Replaced the single global `challenge_catalog` write target with a locale-partitioned `challenge_catalog_localized` table (`PRIMARY KEY (locale_code, challenge_id)`) plus automatic pure-Python client-language detection (`detectSnapshotLocale` covering `en`, `es`, `de`, `fr`, `it`, `pt`, `pl`, `ru`, `ja`, `ko`, `zh`, and safe fallback) so non-English Fallout 76 players importing `Terminal76_Challenges.json` keep their own language without overwriting challenge titles for English or other-language users (preserving legacy `challenge_catalog` as a non-destructive read fallback).
+
 ## [1.14.1] - 2027-01-01
 
 ### Added
