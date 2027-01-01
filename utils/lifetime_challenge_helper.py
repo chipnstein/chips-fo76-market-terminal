@@ -289,6 +289,34 @@ def loadPOICatalog(db: MapSpawnsDB) -> list[dict]:
     return locs
 
 
+_poiIndexCache: dict[int, tuple[dict[str, dict], list[tuple[int, tuple[str, ...], dict]]]] = {}
+
+
+def _getPOIIndex(poiCatalog: list[dict]) -> tuple[dict[str, dict], list[tuple[int, tuple[str, ...], dict]]]:
+    """Pre-computes lowercase POI lookup map & variant tuples once per catalog list."""
+    cacheID = id(poiCatalog)
+    cached = _poiIndexCache.get(cacheID)
+    if cached is not None:
+        return cached
+
+    byLabelLow: dict[str, dict] = {}
+    matchEntries: list[tuple[int, tuple[str, ...], dict]] = []
+    for loc in poiCatalog:
+        labelLow = str(loc.get("label") or "").strip().lower()
+        if not labelLow:
+            continue
+        byLabelLow[labelLow] = loc
+        if len(labelLow) < 5:
+            continue
+        variants = (labelLow, labelLow[4:]) if (labelLow.startswith("the ") and len(labelLow) > 8) else (labelLow,)
+        matchEntries.append((int(loc["id"]), variants, loc))
+
+    if len(_poiIndexCache) >= 8:
+        _poiIndexCache.clear()
+    _poiIndexCache[cacheID] = (byLabelLow, matchEntries)
+    return byLabelLow, matchEntries
+
+
 def matchPOIsInText(rawText: str, poiCatalog: list[dict]) -> list[dict]:
     """
     Finds exact Appalachia POIs referenced inside a challenge or sub-challenge description
@@ -298,31 +326,26 @@ def matchPOIsInText(rawText: str, poiCatalog: list[dict]) -> list[dict]:
     if not textNorm or not poiCatalog:
         return []
 
-    byLabelLow = {str(loc["label"]).strip().lower(): loc for loc in poiCatalog}
+    byLabelLow, matchEntries = _getPOIIndex(poiCatalog)
     matched: list[dict] = []
     seenIDs: set[int] = set()
 
     # 1. Check explicit shorthand aliases first (e.g., "Hocking Hills Station" -> "Hocking Hills Train Station")
     for aliasLow, canonicalLabel in poiTextAliases.items():
+        if aliasLow not in textNorm:
+            continue
         if re.search(r"\b" + re.escape(aliasLow) + r"\b", textNorm):
             loc = byLabelLow.get(canonicalLabel.lower())
             if loc and int(loc["id"]) not in seenIDs:
                 seenIDs.add(int(loc["id"]))
                 matched.append(loc)
 
-    # 2. Match full POI names longest-first with word boundaries (ignore very short ambiguous words)
-    for loc in poiCatalog:
-        labelStr = str(loc.get("label") or "").strip()
-        labelLow = labelStr.lower()
-        if len(labelLow) < 5:
-            continue
-        # Strip leading "the " as an optional match variant so "Rust Kingdom" matches "The Rust Kingdom"
-        variants = [labelLow]
-        if labelLow.startswith("the ") and len(labelLow) > 8:
-            variants.append(labelLow[4:])
+    # 2. Match full POI names longest-first with word boundaries (fast substring pre-check avoids ~500 regexes/call)
+    for locID, variants, loc in matchEntries:
         for variant in variants:
+            if variant not in textNorm:
+                continue
             if re.search(r"\b" + re.escape(variant) + r"\b", textNorm):
-                locID = int(loc["id"])
                 if locID not in seenIDs:
                     seenIDs.add(locID)
                     matched.append(loc)
@@ -492,6 +515,11 @@ def _buildActionableSteps(
     return steps[:3]
 
 
+# In-memory memoization cache for static lifetime challenge/sub-challenge analysis
+# (~1,200 unique strings in the entire game; eliminates repeat CPU work across reruns on Pi 4)
+_lifetimeAnalysisCache: dict[tuple[str, str, bool, bool], dict] = {}
+
+
 def analyzeLifetimeChallenge(
     challengeItem: dict,
     db: MapSpawnsDB,
@@ -508,9 +536,15 @@ def analyzeLifetimeChallenge(
       - fallout.wiki search URL
     """
     rawText = str(challengeItem.get("text") or "").strip()
+    hasSubs = bool(challengeItem.get("sub_challenges"))
+    dbReady = bool(entityCatalog is not None or poiCatalog is not None or db.isAvailable())
+    cacheKey = (rawText, str(categoryName or ""), hasSubs, dbReady)
+    cachedRes = _lifetimeAnalysisCache.get(cacheKey)
+    if cachedRes is not None:
+        return cachedRes
+
     intent = classifyLifetimeIntent(rawText, categoryName)
     wikiURL = buildWikiSearchURL(rawText)
-    hasSubs = bool(challengeItem.get("sub_challenges"))
 
     result = {
         **intent,
@@ -532,13 +566,18 @@ def analyzeLifetimeChallenge(
     catalog = entityCatalog if entityCatalog is not None else (db.searchEntities(limit=500) if db.isAvailable() else [])
     validSlugs = {e["slug"] for e in catalog}
     pois = poiCatalog if poiCatalog is not None else loadPOICatalog(db)
+    poiByLabelLow = _getPOIIndex(pois)[0] if pois else {}
 
     matchedPOIs: list[dict] = []
 
     # 1. Special lifetime POI rules (Exam Terminals, Nuclear Silos, Scorchbeast Fissures, Expeditions)
     for pat, poiNames, label, tipText in specialPOIRules:
         if pat.search(rawText):
-            resolvedPOIs = [loc for name in poiNames if (loc := db.getLocationByLabel(name))]
+            resolvedPOIs = [
+                loc
+                for name in poiNames
+                if (loc := (poiByLabelLow.get(name.lower()) if poiByLabelLow else db.getLocationByLabel(name)))
+            ]
             if resolvedPOIs:
                 result.update(
                     {
@@ -641,6 +680,9 @@ def analyzeLifetimeChallenge(
         baseTip=result["tip"],
         hasSubChallenges=hasSubs,
     )
+    if len(_lifetimeAnalysisCache) >= 4000:
+        _lifetimeAnalysisCache.clear()
+    _lifetimeAnalysisCache[cacheKey] = result
     return result
 
 

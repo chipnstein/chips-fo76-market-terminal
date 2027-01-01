@@ -504,7 +504,7 @@ def analyzeChallenge(
         # Only match enemies on combat/photo intents unless exact noun appears clearly
         dispLow = ent["display_name"].lower()
         baseToken = re.sub(r"\s*\([^)]*\)", "", dispLow).strip()
-        if len(baseToken) < 4:
+        if len(baseToken) < 4 or baseToken not in lowNorm:
             continue
         # Word-boundary regex (with optional trailing 's' / 'es')
         patStr = r"\b" + re.escape(baseToken) + r"(?:es|s)?\b"

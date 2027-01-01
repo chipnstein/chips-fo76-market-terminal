@@ -333,6 +333,7 @@ def renderLifetimeChallengesTab(
     effCompletedCount = 0
     effIncompleteCount = 0
     effRemainingAtoms = 0
+    effRemainingAtomChals = 0
     effRemainingTadpole = 0
     effRemainingPossum = 0
 
@@ -351,15 +352,19 @@ def renderLifetimeChallengesTab(
             else:
                 effIncompleteCount += 1
                 catLeft += 1
+                hasAtomReward = False
                 for rew in chal.get("rewards") or []:
                     rType = int(rew.get("type", -1))
                     rCount = int(rew.get("count") or 0)
                     if rType == rewardTypeAtoms and rCount > 0:
                         effRemainingAtoms += rCount
+                        hasAtomReward = True
                     elif rType == rewardTypeTadpoleBadges and rCount > 0:
                         effRemainingTadpole += rCount
                     elif rType == rewardTypePossumBadges and rCount > 0:
                         effRemainingPossum += rCount
+                if hasAtomReward:
+                    effRemainingAtomChals += 1
 
             allChallengesFlat.append(
                 {
@@ -400,6 +405,8 @@ def renderLifetimeChallengesTab(
             st.metric(
                 "Earnable Atoms Left",
                 f"{effRemainingAtoms:,}",
+                delta=f"{effRemainingAtomChals} challenges" if effRemainingAtomChals > 0 else "All claimed",
+                delta_color="off",
                 help="Total Atoms still available from your incomplete lifetime challenges.",
             )
         with k4:
