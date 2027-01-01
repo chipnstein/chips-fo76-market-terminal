@@ -28,6 +28,7 @@ from dashboard.quick_guide import openQuickGuideTour
 from dashboard.theme import buildPillHTML, isMobileRequest, listSelectableThemes
 from utils.maintenance import bethesdaStatusURL, loadMaintenanceState
 from utils.minerva_schedule import formatDurationCountdown, getMinervaStatus
+from utils.site_alert import isSiteAlertVisibleOnPage, loadSiteAlertState
 from utils.timezone_helper import formatLocalDateRange, formatLocalWeekdayTime
 
 appVersion = "v1.14.2"
@@ -561,6 +562,53 @@ def renderCookieNoticeIfNeeded(currentUser: dict | None = None) -> None:
         essentialCookieDialog(triggeredByGuideDismiss=False)
 
 
+def buildSiteAlertBannerHTML(alertState: dict) -> str | None:
+    """
+    Returns themed HTML for the conditional Admin-only Site Alert banner (Warning /
+    Important / Critical). Intentionally omits any expiry time or countdown on public UI.
+    """
+    if not alertState or not alertState.get("isVisible"):
+        return None
+
+    sevKey = str(alertState.get("severity") or "warning").lower()
+    cssClass = alertState.get("cssClass") or {
+        "warning": "m76-site-alert-warning",
+        "important": "m76-site-alert-important",
+        "critical": "m76-site-alert-critical",
+    }.get(sevKey, "m76-site-alert-warning")
+    pillVariant = alertState.get("pillVariant") or {
+        "warning": "partial",
+        "important": "important",
+        "critical": "cancelled",
+    }.get(sevKey, "partial")
+    badgeLabel = str(alertState.get("badge") or sevKey.upper())
+    titleText = str(alertState.get("title") or "").strip()
+    messageText = str(alertState.get("message") or "").strip()
+
+    if not titleText and not messageText:
+        return None
+
+    if titleText:
+        hdrHTML = (
+            f"<div class='m76-site-alert-hdr'>"
+            f"{buildPillHTML(badgeLabel, pillVariant)}"
+            f"<span>{escape(titleText)}</span>"
+            f"</div>"
+        )
+        msgHTML = f"<div class='m76-site-alert-msg'>{escape(messageText)}</div>" if messageText else ""
+        return f"<div class='m76-site-alert-banner {cssClass}'>{hdrHTML}{msgHTML}</div>"
+
+    # Message-only mode: render badge cleanly inline beside the single-block notice
+    return (
+        f"<div class='m76-site-alert-banner {cssClass}'>"
+        f"<div class='m76-site-alert-hdr'>"
+        f"{buildPillHTML(badgeLabel, pillVariant)}"
+        f"<span class='m76-site-alert-msg' style='font-weight:500;'>{escape(messageText)}</span>"
+        f"</div>"
+        f"</div>"
+    )
+
+
 def buildMaintenanceBannerHTML(maintState: dict) -> str | None:
     """Returns themed HTML for the conditional site-wide Maintenance / Outage banner."""
     if not maintState or not maintState.get("isVisible"):
@@ -599,8 +647,12 @@ def buildMaintenanceBannerHTML(maintState: dict) -> str | None:
     )
 
 
-def renderGlobalHeader(eventsPage=None, showEventsLink: bool = True) -> None:
-    """Renders the conditional Maintenance Banner + compact live utility bar on every page."""
+def renderGlobalHeader(
+    eventsPage=None,
+    showEventsLink: bool = True,
+    currentPageURLPath: str | None = None,
+) -> None:
+    """Renders conditional Site Alert & Maintenance Banners + compact live utility bar on every page."""
     nukeCacheMtime = nukeCodesCachePath.stat().st_mtime if nukeCodesCachePath.exists() else 0.0
     seasonsCacheMtime = seasonsCachePath.stat().st_mtime if seasonsCachePath.exists() else 0.0
     nukeData = getCachedNukeCodes(nukeCacheMtime)
@@ -608,6 +660,12 @@ def renderGlobalHeader(eventsPage=None, showEventsLink: bool = True) -> None:
     seasonsData = getCachedSeasonsCalendar(seasonsCacheMtime)
 
     nowUTC = datetime.now(timezone.utc)
+    siteAlertState = loadSiteAlertState(nowUTC=nowUTC)
+    if isSiteAlertVisibleOnPage(siteAlertState, currentPageURLPath):
+        siteAlertHTML = buildSiteAlertBannerHTML(siteAlertState)
+        if siteAlertHTML:
+            st.markdown(siteAlertHTML, unsafe_allow_html=True)
+
     maintState = loadMaintenanceState(nowUTC=nowUTC)
     maintBannerHTML = buildMaintenanceBannerHTML(maintState)
     if maintBannerHTML:

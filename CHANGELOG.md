@@ -5,6 +5,9 @@ All notable changes to **Terminal76.trade** (`terminal76.trade`) are documented 
 ## [1.14.2] - 2027-01-01
 
 ### Added
+- **Admin-Only Site Alerts / Known Issues Banner (`utils/site_alert.py`, `dashboard/layout.py`, `dashboard/theme.py`, `dashboard/views/moderation.py`):**
+  - Added an Admin-only **Site Alerts** tab inside **Moderation Console** (`isAdmin` only, hidden from regular Moderators) storing alerts atomically in gitignored `data/site_alert.json` (`<1 ms` reads) with 3 severity styles (**Warning / Yellow**, **Important / Orange**, **Critical / Red**), optional **All pages** or **Selected pages** targeting, optional title, multi-line message, live visitor preview, Audit Log tracking (`ALERT_SET` / `ALERT_CLEAR`), and silent auto-clear scheduling (`Manual`, `Hours`, `Days`, or browser-local `Specific date & time`, with zero countdown or expiry shown publicly).
+  - Renders right below the top nav bar and above Nuke Codes / Minerva when active, and renders nothing at all (zero layout space) when inactive or auto-expired.
 - **Style B Satellite Map Layer (`scripts/build_satellite_map.py`, `/map`, `/challenges`, `/kitchen`):**
   - Added an alignment & WebP export script (`scripts/build_satellite_map.py`) that resamples clean-room top-down `fo76utils` (MIT) Fallout 76 worldspace renders into the exact 4096x4096 Burning Springs calibration frame (`scaleX = 0.00708`, `scaleY = -0.00728`), unlocking the lazy-loaded **Style A: Classic | Style B: Satellite** toggle across `/map`, `/challenges`, and `/kitchen` with pinpoint marker alignment across Appalachia, Skyline Valley, and Burning Springs.
 

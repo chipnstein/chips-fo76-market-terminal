@@ -139,7 +139,11 @@ elif postAuthTarget == "challenges":
         st.switch_page(challengesPage)
 
 renderCookieNoticeIfNeeded(currentUser=currentUser)
-renderGlobalHeader(eventsPage=eventsPage, showEventsLink=(pg.url_path != "events"))
+renderGlobalHeader(
+    eventsPage=eventsPage,
+    showEventsLink=(pg.url_path != "events"),
+    currentPageURLPath=pg.url_path,
+)
 pg.run()
 renderGlobalFooter(creditsPage=aboutPage, disclaimerPage=disclaimerPage)
 # Mount fixed-position overlays after page content so they never add empty containers

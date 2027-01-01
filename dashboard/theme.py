@@ -1101,6 +1101,12 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
         border: 1px solid rgba(242, 193, 78, 0.48);
     }}
 
+    .m76-pill-important {{
+        background: rgba(249, 115, 22, 0.22);
+        color: #fdba74;
+        border: 1px solid rgba(251, 146, 60, 0.56);
+    }}
+
     .m76-pill-cancelled {{
         background: rgba(239, 68, 68, 0.16);
         color: #fca5a5;
@@ -1143,6 +1149,56 @@ def buildThemeCSS(themeKey: str = defaultThemeKey, hideListingsNav: bool = False
        so the card's native bottom padding matches the top spacing cleanly. */
     .st-key-globalHeaderEventRow [data-testid="stMarkdownContainer"] {{
         margin-bottom: 0 !important;
+    }}
+
+    /* Conditional Admin-Only Site Alert Banner (known issues, fixes, user actions; no countdown) */
+    .m76-site-alert-banner {{
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        padding: 0.78rem 1.05rem;
+        border-radius: 12px;
+        margin-bottom: 0.65rem;
+        line-height: 1.45;
+    }}
+
+    .m76-site-alert-warning {{
+        background: linear-gradient(90deg, rgba(250, 204, 21, 0.18) 0%, rgba(34, 29, 12, 0.94) 100%);
+        border: 1px solid rgba(250, 204, 21, 0.58);
+        border-left: 4px solid #facc15;
+        box-shadow: 0 4px 18px rgba(250, 204, 21, 0.14);
+        color: #fef9c3;
+    }}
+
+    .m76-site-alert-important {{
+        background: linear-gradient(90deg, rgba(249, 115, 22, 0.22) 0%, rgba(38, 20, 10, 0.94) 100%);
+        border: 1px solid rgba(251, 146, 60, 0.64);
+        border-left: 4px solid #fb923c;
+        box-shadow: 0 4px 18px rgba(249, 115, 22, 0.18);
+        color: #ffedd5;
+    }}
+
+    .m76-site-alert-critical {{
+        background: linear-gradient(90deg, rgba(239, 68, 68, 0.24) 0%, rgba(38, 13, 16, 0.95) 100%);
+        border: 1px solid rgba(248, 113, 113, 0.68);
+        border-left: 4px solid #f87171;
+        box-shadow: 0 4px 18px rgba(239, 68, 68, 0.20);
+        color: #ffe4e6;
+    }}
+
+    .m76-site-alert-hdr {{
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.48rem;
+        font-size: 0.98rem;
+        font-weight: 700;
+    }}
+
+    .m76-site-alert-msg {{
+        font-size: 0.90rem;
+        opacity: 0.94;
+        white-space: pre-line;
     }}
 
     /* Conditional Site-Wide Maintenance / Outage Banner (only shown when active/scheduled) */
@@ -2184,6 +2240,7 @@ def buildPillHTML(labelText: str, variant: str = "platform") -> str:
         "bundle",
         "completed",
         "partial",
+        "important",
         "cancelled",
     }
     safeVariant = variant if variant in allowedVariants else "platform"

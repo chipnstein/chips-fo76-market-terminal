@@ -11,6 +11,7 @@ from dashboard.auth import (
     isApproverUser,
 )
 from dashboard.icons import getIconSVG, renderPageHeading
+from dashboard.layout import buildSiteAlertBannerHTML
 from dashboard.theme import buildPillHTML
 from database.listings_db import ListingsDB
 from utils.atomic_freebies import (
@@ -31,10 +32,22 @@ from utils.maintenance import (
     saveMaintenanceBanner,
     validBannerLevels,
 )
+from utils.site_alert import (
+    alertSeverityMeta,
+    clearSiteAlert,
+    formatAlertScopeSummary,
+    loadSiteAlertState,
+    saveSiteAlert,
+    siteAlertPageLabelMap,
+    siteAlertPageOptions,
+    validAlertSeverities,
+)
 from utils.timezone_helper import (
     formatLocalDailyResetTime,
     formatLocalDateTime,
     formatLocalTimeOnly,
+    getCurrentTimezoneLabel,
+    getUserTimezone,
 )
 
 db = ListingsDB()
@@ -78,6 +91,8 @@ def buildActionBadgeHTML(actionType: str) -> str:
     actionMap = {
         "BANNER_SET": ("BANNER PUBLISHED", "partial"),
         "BANNER_CLEAR": ("BANNER CLEARED", "completed"),
+        "ALERT_SET": ("SITE ALERT PUBLISHED", "important"),
+        "ALERT_CLEAR": ("SITE ALERT CLEARED", "completed"),
         "FREEBIE_SET": ("FREEBIE PUBLISHED", "wts"),
         "FREEBIE_CLEAR": ("FREEBIE CLEARED", "completed"),
         "MOD_GRANTED": ("MODERATOR GRANTED", "wts"),
@@ -101,7 +116,10 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-sectionOptions = ["Site Banner", "Daily Freebies", "Audit Log"]
+sectionOptions = ["Site Banner"]
+if isAdmin:
+    sectionOptions.append("Site Alerts")
+sectionOptions.extend(["Daily Freebies", "Audit Log"])
 if isAdmin:
     sectionOptions.append("Manage Moderators")
 
@@ -354,6 +372,255 @@ if selectedSection == "Site Banner":
             )
             st.toast("Custom banner published!")
             st.rerun()
+
+# ==============================================================================
+# SECTION 1B: ADMIN-ONLY SITE ALERTS / KNOWN ISSUES BANNER
+# ==============================================================================
+elif selectedSection == "Site Alerts":
+    if not isAdmin:
+        st.error("Access denied: Site Alerts management is restricted to Site Admins.")
+        st.stop()
+
+    nowUTC = datetime.now(timezone.utc)
+    userTZ = getUserTimezone()
+    tzLabel = getCurrentTimezoneLabel(nowUTC, userTZ=userTZ)
+    liveAlert = loadSiteAlertState(nowUTC=nowUTC)
+
+    st.caption(
+        "Admin-only site notice banner displayed right below the top navigation bar and above "
+        "Nuke Codes / Minerva for known issues, fixes, or user action instructions. "
+        "Auto-clear times are hidden from visitors (no countdown shown on the banner)."
+    )
+
+    with st.container(border=True):
+        colAlertState, colAlertClear = st.columns([3.4, 1.3], vertical_alignment="center")
+        with colAlertState:
+            if liveAlert["isVisible"]:
+                expSummary = (
+                    f"Auto-clears silently {formatLocalDateTime(liveAlert['expiresAtUTC'], fmt='%b %d, %Y %H:%M', includeTZ=True)}"
+                    if liveAlert.get("expiresAtUTC")
+                    else "Active until manually cleared"
+                )
+                scopeSummary = formatAlertScopeSummary(liveAlert.get("targetPages"))
+                updatedByNote = (
+                    f" • Set by {liveAlert['updatedBy']}"
+                    if liveAlert.get("updatedBy")
+                    else ""
+                )
+                titleDisplay = liveAlert["title"] or "(No title)"
+                st.markdown(
+                    f"<div style='margin-bottom:1rem;'>"
+                    f"{buildPillHTML('LIVE • ' + liveAlert['badge'], liveAlert['pillVariant'])} "
+                    f"&nbsp;<strong>{escape(titleDisplay)}</strong><br/>"
+                    f"<span style='opacity:0.86; font-size:0.88rem; white-space:pre-line;'>{escape(liveAlert['message'])}</span><br/>"
+                    f"<span style='opacity:0.68; font-size:0.82rem;'>{escape(scopeSummary + ' • ' + expSummary + updatedByNote)}</span>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+            else:
+                stateTag = "EXPIRED" if liveAlert.get("state") == "expired" else "INACTIVE"
+                st.markdown(
+                    f"<div style='margin-bottom:1rem;'>"
+                    f"{buildPillHTML(stateTag, 'completed')} &nbsp;<strong>No Site Alert currently shown to visitors.</strong>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+        with colAlertClear:
+            if st.button(
+                "✖ Clear Active Alert",
+                width="stretch",
+                disabled=not liveAlert["isVisible"],
+                key="btnClearSiteAlert",
+            ):
+                prevDesc = liveAlert.get("title") or (liveAlert.get("message") or "")[:60] or "Active Alert"
+                clearSiteAlert(updatedBy=actorDisplayName)
+                db.logAdminAction(
+                    actorDiscordID=actorDiscordID,
+                    actorName=actorDisplayName,
+                    actorRole=actorRoleLabel,
+                    actionType="ALERT_CLEAR",
+                    targetSummary=f"Cleared Site Alert: {prevDesc}",
+                    details=f"Previous severity: {liveAlert.get('severity') or 'warning'}",
+                )
+                st.toast("Site Alert cleared.")
+                st.rerun()
+
+    st.markdown("#### Publish / Update Site Alert")
+    with st.container(border=True):
+        colSev, colScope, colExpMode = st.columns([1.15, 1.05, 1.35])
+        with colSev:
+            alertSeverity = st.selectbox(
+                "Severity Style",
+                options=list(validAlertSeverities),
+                format_func=lambda v: alertSeverityMeta[v]["label"],
+                key="adminSiteAlertSeverity",
+            )
+        with colScope:
+            pageScopeMode = st.selectbox(
+                "Display On",
+                options=["all", "selected"],
+                format_func=lambda v: "All pages" if v == "all" else "Selected pages only",
+                key="adminSiteAlertScopeMode",
+            )
+        with colExpMode:
+            autoClearMode = st.selectbox(
+                "Auto-Clear Schedule (hidden from visitors)",
+                options=["manual", "hours", "days", "datetime"],
+                format_func=lambda v: {
+                    "manual": "Manual clear (no auto-expiry)",
+                    "hours": "Auto-clear after hours",
+                    "days": "Auto-clear after days",
+                    "datetime": f"Specific date & time ({tzLabel})",
+                }[v],
+                key="adminSiteAlertAutoClearMode",
+            )
+
+        selectedTargetPages: list[str] = []
+        scopeErrorMsg = ""
+        if pageScopeMode == "selected":
+            allPageSlugs = [slug for slug, _ in siteAlertPageOptions]
+            selectedTargetPages = st.multiselect(
+                "Choose pages where this alert should appear",
+                options=allPageSlugs,
+                format_func=lambda slug: siteAlertPageLabelMap.get(slug, slug),
+                placeholder="Select one or more pages (e.g. Challenges, Map, My Stash)...",
+                key="adminSiteAlertSelectedPages",
+            )
+            if not selectedTargetPages:
+                scopeErrorMsg = "Select at least one page, or switch Display On back to All pages."
+
+        computedExpiresUTC: datetime | None = None
+        expiryErrorMsg = ""
+        if autoClearMode == "hours":
+            clearHoursVal = st.number_input(
+                "Auto-clear after (hours)",
+                min_value=1,
+                max_value=336,
+                value=24,
+                step=1,
+                key="adminSiteAlertHours",
+            )
+            computedExpiresUTC = nowUTC + timedelta(hours=int(clearHoursVal))
+            st.caption(
+                f"Will hide automatically at **{formatLocalDateTime(computedExpiresUTC, fmt='%b %d, %Y %H:%M', includeTZ=True)}**."
+            )
+        elif autoClearMode == "days":
+            clearDaysVal = st.number_input(
+                "Auto-clear after (days)",
+                min_value=1,
+                max_value=60,
+                value=3,
+                step=1,
+                key="adminSiteAlertDays",
+            )
+            computedExpiresUTC = nowUTC + timedelta(days=int(clearDaysVal))
+            st.caption(
+                f"Will hide automatically at **{formatLocalDateTime(computedExpiresUTC, fmt='%b %d, %Y %H:%M', includeTZ=True)}**."
+            )
+        elif autoClearMode == "datetime":
+            defaultLocalDT = (nowUTC + timedelta(days=1)).astimezone(userTZ)
+            colExpDate, colExpTime = st.columns(2)
+            with colExpDate:
+                pickedDate = st.date_input(
+                    f"Auto-clear Date ({tzLabel})",
+                    value=defaultLocalDT.date(),
+                    key="adminSiteAlertDate",
+                )
+            with colExpTime:
+                pickedTime = st.time_input(
+                    f"Auto-clear Time (24h {tzLabel})",
+                    value=defaultLocalDT.replace(minute=0, second=0, microsecond=0).time(),
+                    step=900,
+                    key="adminSiteAlertTime",
+                )
+            localTargetDT = datetime.combine(pickedDate, pickedTime, tzinfo=userTZ)
+            computedExpiresUTC = localTargetDT.astimezone(timezone.utc)
+            if computedExpiresUTC <= nowUTC:
+                expiryErrorMsg = "Selected date and time is in the past. Please choose a future time."
+                st.warning(expiryErrorMsg)
+            else:
+                st.caption(
+                    f"Will hide automatically at **{formatLocalDateTime(computedExpiresUTC, fmt='%b %d, %Y %H:%M', includeTZ=True)}** "
+                    f"(`{computedExpiresUTC.strftime('%Y-%m-%d %H:%M UTC')}`)."
+                )
+
+        alertTitleInput = st.text_input(
+            "Alert Title (optional)",
+            value="",
+            placeholder="e.g. Lifetime Challenges Fix - Action Needed",
+            key="adminSiteAlertTitle",
+        )
+        alertMessageInput = st.text_area(
+            "Alert Message",
+            value="",
+            placeholder=(
+                "e.g. Fixed a multi-language bug affecting Lifetime Challenge titles. "
+                "If any of your challenges appeared in another language, please re-upload your Terminal76_Challenges.json once."
+            ),
+            height=105,
+            key="adminSiteAlertMessage",
+        )
+
+        # Live visual preview matching exact public header rendering (no countdown)
+        previewTitle = alertTitleInput.strip()
+        previewMsg = alertMessageInput.strip()
+        if previewTitle or previewMsg:
+            sevMetaPreview = alertSeverityMeta[alertSeverity]
+            previewHTML = buildSiteAlertBannerHTML(
+                {
+                    "isVisible": True,
+                    "severity": alertSeverity,
+                    "badge": sevMetaPreview["badge"],
+                    "pillVariant": sevMetaPreview["pillVariant"],
+                    "cssClass": sevMetaPreview["cssClass"],
+                    "title": previewTitle,
+                    "message": previewMsg,
+                }
+            )
+            if previewHTML:
+                st.caption("Live Visitor Preview (exact styling, no expiry shown):")
+                st.markdown(previewHTML, unsafe_allow_html=True)
+
+        if scopeErrorMsg:
+            st.warning(scopeErrorMsg)
+
+        if st.button(
+            "Publish Site Alert",
+            type="primary",
+            width="stretch",
+            disabled=bool(expiryErrorMsg or scopeErrorMsg),
+            key="btnPublishSiteAlert",
+        ):
+            if not previewTitle and not previewMsg:
+                st.error("Please enter a title or message before publishing.")
+            else:
+                effectiveTargetPages = selectedTargetPages if pageScopeMode == "selected" else []
+                savedAlert = saveSiteAlert(
+                    active=True,
+                    severity=alertSeverity,
+                    title=previewTitle,
+                    message=previewMsg,
+                    expiresAtUTC=computedExpiresUTC,
+                    targetPages=effectiveTargetPages,
+                    updatedBy=actorDisplayName,
+                )
+                expAuditStr = (
+                    f"Auto-clear: {computedExpiresUTC.strftime('%Y-%m-%d %H:%M UTC')}"
+                    if computedExpiresUTC
+                    else "Auto-clear: Manual"
+                )
+                scopeAuditStr = formatAlertScopeSummary(savedAlert.get("target_pages"))
+                summaryLabel = savedAlert["title"] or savedAlert["message"][:70]
+                db.logAdminAction(
+                    actorDiscordID=actorDiscordID,
+                    actorName=actorDisplayName,
+                    actorRole=actorRoleLabel,
+                    actionType="ALERT_SET",
+                    targetSummary=f"[{alertSeverity.upper()}] {summaryLabel}",
+                    details=f"{scopeAuditStr} • {expAuditStr} • {savedAlert['message'][:180]}",
+                )
+                st.toast("Site Alert published!")
+                st.rerun()
 
 # ==============================================================================
 # SECTION 2: ATOMIC SHOP DAILY & BONUS FREEBIES (Admins & Moderators)

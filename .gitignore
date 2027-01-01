@@ -232,6 +232,7 @@ data/atomic_shop.json
 data/atomic_shop_freebies.json
 data/game_catalog_supplement.json
 data/maintenance.json
+data/site_alert.json
 data/update_state.json
 data/watchdog_state.json
 data/challenges.json
