@@ -41,8 +41,8 @@ from utils.lifetime_challenge_helper import (
 )
 from utils.plan_gap_helper import analyzePlanGap
 
-# Paste the live Nexus Mods URL here once Terminal76 Challenge Exporter is published
-nexusModURL = ""
+# Live Nexus Mods URL for Terminal76 Lifetime Challenge Exporter (xScal plugin)
+nexusModURL = "https://www.nexusmods.com/fallout76/mods/4740"
 xscalNexusURL = "https://www.nexusmods.com/fallout76/mods/4183"
 
 
@@ -291,10 +291,10 @@ def renderLifetimeChallengesTab(
 
         with colHow:
             modStepText = (
-                f"1. Install **[xScal]({xscalNexusURL})** and **[Terminal76 Challenge Exporter]({nexusModURL})** "
+                f"1. Install **[xScal]({xscalNexusURL})** and **[Terminal76 Lifetime Challenge Exporter]({nexusModURL})** "
                 "into `Fallout76\\Data\\XSCAL\\Plugins\\`.\n"
                 if nexusModURL
-                else f"1. Install **[xScal]({xscalNexusURL})** and **Terminal76 Challenge Exporter** "
+                else f"1. Install **[xScal]({xscalNexusURL})** and **Terminal76 Lifetime Challenge Exporter** "
                 "*(Nexus Mods link coming soon)* into `Fallout76\\Data\\XSCAL\\Plugins\\`.\n"
             )
             st.markdown(
