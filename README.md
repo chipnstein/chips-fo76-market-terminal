@@ -131,7 +131,8 @@ fo76-market-terminal/
 │   ├── plan_gap_helper.py           # Curated Weapon & Armor workbench missing-plan resolver + Minerva hints
 │   ├── price_guard.py               # 90-day IQR market reference engine
 │   ├── screenshot_ocr.py            # Tesseract + RapidFuzz screenshot OCR pipeline
-│   └── stash_storage.py             # Unified SQLite / browser localStorage dual-storage adapter
+│   ├── stash_storage.py             # Unified SQLite / browser localStorage dual-storage adapter
+│   └── timezone_helper.py           # Pure-Python visitor-local 24-hour timezone formatter
 ├── .streamlit/
 │   └── config.toml                  # Vault-Tec dark theme, static serving & reverse-proxy config
 ├── config.py                        # Polling intervals & shared constants

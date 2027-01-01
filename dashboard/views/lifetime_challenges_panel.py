@@ -40,6 +40,7 @@ from utils.lifetime_challenge_helper import (
     resolveLifetimeMarkersAndTopSpots,
 )
 from utils.plan_gap_helper import analyzePlanGap
+from utils.timezone_helper import formatLocalDateTime
 
 # Live Nexus Mods URL for Terminal76 Lifetime Challenge Exporter (xScal plugin)
 nexusModURL = "https://www.nexusmods.com/fallout76/mods/4740"
@@ -381,7 +382,12 @@ def renderLifetimeChallengesTab(
 
     totalChallenges = len(allChallengesFlat)
     pctDone = (effCompletedCount / totalChallenges * 100.0) if totalChallenges > 0 else 0.0
-    exportedAtShort = str(snapshot.get("exported_at_utc") or "").replace("T", " ").replace("Z", " UTC")
+    exportedAtShort = formatLocalDateTime(
+        snapshot.get("exported_at_utc"),
+        fmt="%Y-%m-%d %H:%M",
+        includeTZ=True,
+        fallback="",
+    )
     playerLevel = int((snapshot.get("player") or {}).get("level") or 0)
 
     # --- Top Progress KPIs ---

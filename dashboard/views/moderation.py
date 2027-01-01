@@ -31,6 +31,11 @@ from utils.maintenance import (
     saveMaintenanceBanner,
     validBannerLevels,
 )
+from utils.timezone_helper import (
+    formatLocalDailyResetTime,
+    formatLocalDateTime,
+    formatLocalTimeOnly,
+)
 
 db = ListingsDB()
 sessionUser = handle_discord_callback()
@@ -51,10 +56,8 @@ actorDisplayName = str(liveUser.get("global_name") or liveUser.get("username") o
 actorRoleLabel = "ADMIN" if isAdmin else "MODERATOR"
 
 
-def formatTimestampUTC(isoText: str | None) -> str:
-    if not isoText:
-        return "N/A"
-    return str(isoText)[:16].replace("T", " ") + " UTC"
+def formatTimestampLocal(isoText: str | None) -> str:
+    return formatLocalDateTime(isoText, fmt="%Y-%m-%d %H:%M", includeTZ=True, fallback="N/A")
 
 
 def buildRoleBadgeHTML(isAdminRole: bool, isModeratorRole: bool) -> str:
@@ -136,7 +139,7 @@ if selectedSection == "Site Banner":
                     liveMaint["level"], "partial"
                 )
                 expInfo = (
-                    f"Auto-clears {liveMaint['endsAtUTC'].strftime('%b %d, %H:%M UTC')}"
+                    f"Auto-clears {formatLocalDateTime(liveMaint['endsAtUTC'], fmt='%b %d, %H:%M', includeTZ=True)}"
                     if liveMaint["endsAtUTC"]
                     else "Active until manually cleared"
                 )
@@ -183,11 +186,13 @@ if selectedSection == "Site Banner":
 
     st.markdown("#### Quick 1-Click Presets")
     tueStart, tueEnd = getNextTuesdayPatchWindow(nowUTC=nowUTC)
+    tueStartLocalStr = formatLocalDateTime(tueStart, fmt="%b %d %H:%M", includeTZ=False)
+    tueEndLocalStr = formatLocalTimeOnly(tueEnd, includeTZ=True)
     colPreTue, colPreHotfix, colPreOutage = st.columns(3)
     with colPreTue:
         if st.button(
-            f"Tuesday Patch ({tueStart.strftime('%b %d')})",
-            help=f"Sets Scheduled Maintenance for {tueStart.strftime('%b %d %H:%M UTC')} – {tueEnd.strftime('%H:%M UTC')} (10am–2pm ET)",
+            f"Tuesday Patch ({formatLocalDateTime(tueStart, fmt='%b %d', includeTZ=False)})",
+            help=f"Sets Scheduled Maintenance for {tueStartLocalStr} - {tueEndLocalStr} (10:00-14:00 ET)",
             width="stretch",
             key="btnPresetTuesdayPatch",
         ):
@@ -359,9 +364,14 @@ elif selectedSection == "Daily Freebies":
     shopDay = freebiesState["shopDay"]
     liveDaily = freebiesState["daily"]
     liveBonus = freebiesState["bonus"]
+    dailyResetLocal = formatLocalTimeOnly(
+        shopDay.get("endUTC"),
+        includeTZ=True,
+        fallback=formatLocalDailyResetTime(nowUTC),
+    )
 
     st.caption(
-        "Report **Today's Daily Freebie** (auto-expires at **12:00 PM ET**) and an optional **Bonus / Weekly Freebie** "
+        f"Report **Today's Daily Freebie** (auto-expires at **{dailyResetLocal}**) and an optional **Bonus / Weekly Freebie** "
         "(e.g. surprise weekly cosmetic or `freebundle.bethesda.net` promo) shown on **`/atomic-shop`**. "
         "All updates are recorded in the **Audit Log**."
     )
@@ -381,7 +391,7 @@ elif selectedSection == "Daily Freebies":
                     else ""
                 )
                 expText = (
-                    f"Auto-expires in {liveDaily['countdownText']} (12:00 PM ET)"
+                    f"Auto-expires in {liveDaily['countdownText']} ({dailyResetLocal})"
                     + (f" • Set by {liveDaily['updatedBy']}" if liveDaily.get("updatedBy") else "")
                 )
                 st.markdown(
@@ -398,7 +408,7 @@ elif selectedSection == "Daily Freebies":
                     f"{buildPillHTML('NOT REPORTED', 'partial')} &nbsp;"
                     f"<strong>No daily freebie reported for {escape(shopDay['cycleDate'])}.</strong><br/>"
                     f"<span style='opacity:0.72; font-size:0.84rem;'>Current shop window resets in "
-                    f"{escape(shopDay['countdownText'])} (12:00 PM ET).</span>"
+                    f"{escape(shopDay['countdownText'])} ({escape(dailyResetLocal)}).</span>"
                     f"</div>",
                     unsafe_allow_html=True,
                 )
@@ -422,7 +432,9 @@ elif selectedSection == "Daily Freebies":
                 st.toast("Today's daily freebie cleared.")
                 st.rerun()
 
-    st.caption("Quick 1-Click Daily Utility Presets (publishes immediately for today's 12:00 PM ET window):")
+    st.caption(
+        f"Quick 1-Click Daily Utility Presets (publishes immediately for today's {dailyResetLocal} window):"
+    )
     quickUtilityPicks = (
         "Lunchbox",
         "Basic Repair Kit",
@@ -566,7 +578,7 @@ elif selectedSection == "Daily Freebies":
                 bExpText = (
                     f"Expires in {liveBonus['countdownText']}"
                     + (
-                        f" ({liveBonus['endsAtUTC'].strftime('%b %d, %H:%M UTC')})"
+                        f" ({formatLocalDateTime(liveBonus['endsAtUTC'], fmt='%b %d, %H:%M', includeTZ=True)})"
                         if liveBonus["endsAtUTC"]
                         else ""
                     )
@@ -636,7 +648,7 @@ elif selectedSection == "Daily Freebies":
             "14d",
         ]
         expiryLabels = {
-            "next_tuesday": f"Next Weekly Reset ({nextTueUTC.strftime('%a %b %d, %H:%M UTC')})",
+            "next_tuesday": f"Next Weekly Reset ({formatLocalDateTime(nextTueUTC, fmt='%a %b %d, %H:%M', includeTZ=True)})",
             "24h": "24 Hours from now",
             "3d": "3 Days from now",
             "7d": "7 Days from now",
@@ -804,7 +816,7 @@ elif selectedSection == "Audit Log":
                 if detailsText:
                     st.caption(detailsText)
                 st.caption(
-                    f"{formatTimestampUTC(entry.get('created_at'))} • Actor ID: `{entry.get('actor_discord_id')}`"
+                    f"{formatTimestampLocal(entry.get('created_at'))} • Actor ID: `{entry.get('actor_discord_id')}`"
                 )
 
 # ==============================================================================
@@ -871,7 +883,7 @@ elif selectedSection == "Manage Moderators":
                         unsafe_allow_html=True,
                     )
                     st.caption(
-                        f"Discord ID: `{uID}` • Last login: {formatTimestampUTC(uRow.get('last_login'))}"
+                        f"Discord ID: `{uID}` • Last login: {formatTimestampLocal(uRow.get('last_login'))}"
                     )
                 with colUserAction:
                     if isRowAdmin:

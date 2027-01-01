@@ -2,6 +2,19 @@
 
 All notable changes to **Terminal76.trade** (`terminal76.trade`) are documented here.
 
+## [1.14.1] - 2027-01-01
+
+### Added
+- **Browser-Local 24-Hour Timezone Display (`utils/timezone_helper.py`):**
+  - Added a lightweight stdlib (`zoneinfo`) helper resolving each visitor's local timezone via Streamlit's `st.context.timezone` (with automatic `st.context.timezone_offset` and `UTC` fallbacks) while keeping all server caches and SQLite/JSON storage strictly in UTC.
+  - Updated all user-facing game reset windows, schedules, and timestamps across the Global Header (`dashboard/layout.py`), Minerva Tracker (`dashboard/views/minerva.py`), Seasons & Events (`dashboard/views/events.py`), Atomic Shop (`dashboard/views/atomic_shop.py`), Daily/Weekly & Lifetime Challenges (`dashboard/views/challenges.py`, `dashboard/views/lifetime_challenges_panel.py`), Server Status (`dashboard/views/status.py`), Moderation Console (`dashboard/views/moderation.py`), and My Stash Trade History (`dashboard/views/stash.py`) to render cleanly in each visitor's local 24-hour clock (including DST shifts and cross-day Asia/Oceania schedules).
+
+### Changed
+- **Lifetime Challenges Performance & Polish (`utils/lifetime_challenge_helper.py`, `utils/challenge_detector.py`, `dashboard/views/lifetime_challenges_panel.py`):**
+  - Pre-indexed the 463 Appalachia POIs, added fast substring pre-checks before word-boundary regexes, replaced repeated SQLite lookups with in-memory lookups, and added lightweight in-memory memoization (cutting repeat load times on Raspberry Pi 4 from ~60s+ to `<5 ms`).
+  - Aligned the **Earnable Atoms Left** KPI card height with sibling metrics and linked the published Nexus Mods page for **Terminal76 Lifetime Challenge Exporter** (`mods/4740`).
+  - Bumped Global Footer version to `v1.14.1`.
+
 ## [1.14.0] - 2027-01-01
 
 ### Added

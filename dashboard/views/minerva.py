@@ -15,6 +15,11 @@ from utils.minerva_schedule import (
     getSourceListsForSale,
     getUpcomingMinervaSchedule,
 )
+from utils.timezone_helper import (
+    formatLocalDateRange,
+    formatLocalDateTime,
+    getCurrentTimezoneLabel,
+)
 
 rootDir = Path(__file__).resolve().parent.parent.parent
 minervaListsPath = rootDir / "data" / "minerva_lists.json"
@@ -35,7 +40,7 @@ def buildWikiItemURL(wikiTitle: str, displayName: str) -> str:
 
 
 def formatSaleWindow(startUTC: datetime, endUTC: datetime) -> str:
-    return f"{startUTC.strftime('%a %b %d')} – {endUTC.strftime('%a %b %d, %Y')}"
+    return formatLocalDateRange(startUTC, endUTC, includeYear=True, includeTime=False)
 
 
 def buildInventoryRows(
@@ -134,10 +139,13 @@ with st.container(border=True):
 
     colWindowNote, colMapLink = st.columns([3.0, 1.3], vertical_alignment="center")
     with colWindowNote:
-        st.caption(
-            f"Sale window: **{formatSaleWindow(minervaStatus['startUTC'], minervaStatus['endUTC'])}** "
-            f"({minervaStatus['startUTC'].strftime('%H:%M UTC')} – {minervaStatus['endUTC'].strftime('%H:%M UTC')} / 12:00 PM ET)"
+        heroWindowLocal = formatLocalDateRange(
+            minervaStatus["startUTC"],
+            minervaStatus["endUTC"],
+            includeYear=True,
+            includeTime=True,
         )
+        st.caption(f"Sale window: **{heroWindowLocal}**")
     with colMapLink:
         mapExplorerPage = st.session_state.get("mapExplorerPage")
         if mapExplorerPage is not None:
@@ -152,13 +160,18 @@ with st.container(border=True):
 # --- Upcoming Rotation Preview ---
 with st.expander("📅 Upcoming Minerva Schedule (Next 6 Visits)", expanded=False):
     upcomingVisits = getUpcomingMinervaSchedule(count=6, nowUTC=nowUTC)
+    tzLabel = getCurrentTimezoneLabel(nowUTC)
     scheduleRows = [
         {
             "Sale": ev["saleLabel"],
             "Type": "Big Sale (Combined)" if ev["isBigSale"] else "Regular Emporium",
             "Location": ev["location"],
-            "Starts (UTC)": ev["startUTC"].strftime("%a %b %d, %Y %H:%M"),
-            "Ends (UTC)": ev["endUTC"].strftime("%a %b %d, %Y %H:%M"),
+            f"Starts ({tzLabel})": formatLocalDateTime(
+                ev["startUTC"], fmt="%a %b %d, %Y %H:%M", includeTZ=False
+            ),
+            f"Ends ({tzLabel})": formatLocalDateTime(
+                ev["endUTC"], fmt="%a %b %d, %Y %H:%M", includeTZ=False
+            ),
         }
         for ev in upcomingVisits
     ]

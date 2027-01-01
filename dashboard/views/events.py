@@ -136,18 +136,22 @@ def getCachedSeasonsCalendar() -> dict:
     return loadSeasonsCalendar(allowNetworkRefresh=True, maxAgeSeconds=86400)
 
 
+from utils.timezone_helper import (
+    formatLocalDailyResetTime,
+    formatLocalDateRange,
+    formatLocalDateTime,
+    toUserLocal,
+)
+
+
 def formatEventWindowText(startUTC: datetime, endUTC: datetime) -> str:
-    """Formats start/end dates concisely with Fallout 76's 12:00 PM ET reset note."""
-    if startUTC.year == endUTC.year:
-        return f"{startUTC.strftime('%a %b %d')} – {endUTC.strftime('%a %b %d, %Y')} (12:00 PM ET)"
-    return (
-        f"{startUTC.strftime('%a %b %d, %Y')} – "
-        f"{endUTC.strftime('%a %b %d, %Y')} (12:00 PM ET)"
-    )
+    """Formats start/end dates concisely in the visitor's local 24-hour timezone."""
+    return formatLocalDateRange(startUTC, endUTC, includeYear=True, includeTime=True)
 
 
 def formatMonthBucket(startUTC: datetime) -> str:
-    return startUTC.strftime("%b %Y")
+    localDT = toUserLocal(startUTC) or startUTC
+    return localDT.strftime("%b %Y")
 
 
 def buildICSFilename(eventObj: dict) -> str:
@@ -184,11 +188,13 @@ def renderHighlightCard(eventObj: dict, isLive: bool) -> None:
 
 
 # --- Page Entry ---
+nowUTC = datetime.now(timezone.utc)
+dailyResetLocalLabel = formatLocalDailyResetTime(nowUTC)
 renderPageHeading(
     "events",
     "Seasons & Community Events",
-    "Live Fallout 76 Season overview and official Community Calendar synced daily from Bethesda. "
-    "All in-game events start and end at 12:00 PM ET (US Eastern).",
+    f"Live Fallout 76 Season overview and official Community Calendar synced daily from Bethesda. "
+    f"All in-game events start and end at {dailyResetLocalLabel}.",
 )
 
 calendarData = getCachedSeasonsCalendar()
@@ -196,7 +202,6 @@ seasonInfo = calendarData.get("season") or {}
 rawEvents = calendarData.get("events") or []
 fetchedAtRaw = calendarData.get("fetched_at")
 
-nowUTC = datetime.now(timezone.utc)
 classifiedEvents = [classifyEventWindow(ev, nowUTC=nowUTC) for ev in rawEvents]
 
 # --- 1. Active Season Hero Card ---
@@ -225,7 +230,7 @@ with st.container(border=True):
             width="stretch",
         )
         if fetchedAtRaw:
-            syncedLabel = fetchedAtRaw[:16].replace("T", " ") + " UTC"
+            syncedLabel = formatLocalDateTime(fetchedAtRaw, fmt="%Y-%m-%d %H:%M", includeTZ=True)
             st.caption(f"Last synced: {syncedLabel}")
         else:
             st.caption("Waiting for initial calendar sync.")
@@ -396,7 +401,7 @@ else:
                     data=buildEventICS(ev),
                     file_name=buildICSFilename(ev),
                     mime="text/calendar",
-                    help="Download calendar invite (.ics) aligned to 12:00 PM ET",
+                    help=f"Download calendar invite (.ics) aligned to {dailyResetLocalLabel}",
                     width="stretch",
                     key=f"btnICS_{ev['start_date']}_{ev['end_date']}_{idx}",
                 )

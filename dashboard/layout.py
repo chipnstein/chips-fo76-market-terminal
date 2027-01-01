@@ -26,8 +26,9 @@ from dashboard.quick_guide import openQuickGuideTour
 from dashboard.theme import buildPillHTML, isMobileRequest, listSelectableThemes
 from utils.maintenance import bethesdaStatusURL, loadMaintenanceState
 from utils.minerva_schedule import formatDurationCountdown, getMinervaStatus
+from utils.timezone_helper import formatLocalDateRange, formatLocalWeekdayTime
 
-appVersion = "v1.14.0"
+appVersion = "v1.14.1"
 defaultGitHubRepoURL = "https://github.com/chipnstein/chips-fo76-market-terminal"
 defaultBugReportURL = f"{defaultGitHubRepoURL}/issues"
 
@@ -609,8 +610,13 @@ def renderGlobalHeader(eventsPage=None, showEventsLink: bool = True) -> None:
     bravoStr = formatNukeCode(nukeData.get("bravo"))
     charlieStr = formatNukeCode(nukeData.get("charlie"))
 
-    startDateLabel = minervaInfo["startUTC"].strftime("%a %b %d")
-    endDateLabel = minervaInfo["endUTC"].strftime("%a %b %d")
+    nukeResetLocalLabel = formatLocalWeekdayTime(resetUTC, includeTZ=True)
+    minervaWindowLocalLabel = formatLocalDateRange(
+        minervaInfo["startUTC"],
+        minervaInfo["endUTC"],
+        includeYear=False,
+        includeTime=True,
+    )
 
     nukeIconHTML = getIconSVG("nuke", size=22)
     minervaIconHTML = getIconSVG("minerva", size=22)
@@ -652,7 +658,7 @@ def renderGlobalHeader(eventsPage=None, showEventsLink: bool = True) -> None:
         with colNukes:
             st.markdown(nukeBarHTML, unsafe_allow_html=True)
             st.caption(
-                f"Resets in {resetCountdown} (Tue 00:00 UTC) • Codes via [NukaCrypt](https://nukacrypt.com/)"
+                f"Resets in {resetCountdown} ({nukeResetLocalLabel}) • Codes via [NukaCrypt](https://nukacrypt.com/)"
             )
         with colMinerva:
             st.markdown(
@@ -661,7 +667,7 @@ def renderGlobalHeader(eventsPage=None, showEventsLink: bool = True) -> None:
             )
             st.markdown(
                 f"<div class='m76-align-right-desktop' style='opacity:0.7; font-size:0.82rem; margin-top:0.2rem;'>"
-                f"{startDateLabel} – {endDateLabel} (12:00 PM ET)</div>",
+                f"{escape(minervaWindowLocalLabel)}</div>",
                 unsafe_allow_html=True,
             )
 

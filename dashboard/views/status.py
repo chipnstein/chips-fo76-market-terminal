@@ -12,10 +12,18 @@ from dashboard.theme import buildPillHTML
 from database.builds_db import BuildsDB
 from database.kitchen_db import KitchenDB
 from database.map_spawns_db import MapSpawnsDB
+from collectors.sync_nuke_codes import getNextNukeResetUTC
 from utils.maintenance import (
     bethesdaStatusURL,
     bethesdaSupportURL,
+    getNextTuesdayPatchWindow,
     loadMaintenanceState,
+)
+from utils.timezone_helper import (
+    formatLocalDailyResetTime,
+    formatLocalDateTime,
+    formatLocalTimeOnly,
+    formatLocalWeekdayTime,
 )
 from utils.minerva_schedule import formatDurationCountdown
 
@@ -166,12 +174,13 @@ def _collectFeedHealthCards(nowUTC: datetime) -> list[dict]:
     nukeData, nukeDT = _readJSONTimestamp(dataDir / "nuke_codes.json", "fetched_at")
     if nukeData:
         hasCodes = all(nukeData.get(silo) for silo in ("alpha", "bravo", "charlie"))
+        nukeResetLocal = formatLocalWeekdayTime(getNextNukeResetUTC(nowUTC), includeTZ=True)
         cards.append(
             {
                 "name": "Weekly Nuke Codes",
                 "variant": "completed" if hasCodes else "partial",
                 "badge": "OPERATIONAL" if hasCodes else "PENDING RESET",
-                "detail": f"Synced {_formatAgeText(nukeDT, nowUTC)} • Resets Tue 00:00 UTC.",
+                "detail": f"Synced {_formatAgeText(nukeDT, nowUTC)} • Resets {nukeResetLocal}.",
             }
         )
     else:
@@ -336,9 +345,13 @@ with st.container(border=True):
 
             windowParts: list[str] = []
             if maintState["startsAtUTC"]:
-                windowParts.append(f"Starts: {maintState['startsAtUTC'].strftime('%b %d, %H:%M UTC')}")
+                windowParts.append(
+                    f"Starts: {formatLocalDateTime(maintState['startsAtUTC'], fmt='%b %d, %H:%M', includeTZ=True)}"
+                )
             if maintState["endsAtUTC"]:
-                windowParts.append(f"Est. End: {maintState['endsAtUTC'].strftime('%b %d, %H:%M UTC')}")
+                windowParts.append(
+                    f"Est. End: {formatLocalDateTime(maintState['endsAtUTC'], fmt='%b %d, %H:%M', includeTZ=True)}"
+                )
             if maintState["countdownText"]:
                 prefix = "Starts in" if maintState["state"] == "scheduled" else "Est. ends in"
                 windowParts.append(f"{prefix} {maintState['countdownText']}")
@@ -360,14 +373,18 @@ with st.container(border=True):
                 unsafe_allow_html=True,
             )
         else:
+            dailyResetLocal = formatLocalDailyResetTime(nowUTC)
+            tuePatchStart, tuePatchEnd = getNextTuesdayPatchWindow(nowUTC=nowUTC)
+            patchStartLocal = formatLocalWeekdayTime(tuePatchStart, includeTZ=False)
+            patchEndLocal = formatLocalTimeOnly(tuePatchEnd, includeTZ=True)
             st.markdown(
                 f"<div style='margin-bottom:1rem;'>"
                 f"<div style='margin-bottom:0.4rem;'>{buildPillHTML('NO ACTIVE NOTICE', 'completed')}</div>"
                 f"<div style='font-size:1.22rem; font-weight:700; margin-bottom:0.2rem;'>"
                 f"No Active Fallout 76 Maintenance Notice</div>"
                 f"<div style='opacity:0.84; font-size:0.9rem;'>"
-                f"Daily/weekly in-game resets happen at <strong>12:00 PM ET</strong> without downtime. "
-                f"Scheduled patch maintenance typically runs Tuesdays <strong>10:00 AM – 2:00 PM ET</strong>. "
+                f"Daily/weekly in-game resets happen at <strong>{escape(dailyResetLocal)}</strong> without downtime. "
+                f"Scheduled patch maintenance typically runs <strong>{escape(patchStartLocal)} - {escape(patchEndLocal)}</strong>. "
                 f"For real-time official server status, check Bethesda directly via the links on the right.</div>"
                 f"</div>",
                 unsafe_allow_html=True,
@@ -390,7 +407,9 @@ st.divider()
 
 # --- Section 2: Terminal76.trade Live Feed & Data Health ---
 st.subheader("Terminal76.trade Live Feed Health")
-st.caption(f"Live read-only snapshot as of {nowUTC.strftime('%Y-%m-%d %H:%M UTC')}.")
+st.caption(
+    f"Live read-only snapshot as of {formatLocalDateTime(nowUTC, fmt='%Y-%m-%d %H:%M', includeTZ=True)}."
+)
 
 healthCards = _collectFeedHealthCards(nowUTC)
 for rowStart in range(0, len(healthCards), 2):

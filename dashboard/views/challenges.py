@@ -32,6 +32,7 @@ from dashboard.views.lifetime_challenges_panel import renderLifetimeChallengesTa
 from database.map_spawns_db import MapSpawnsDB
 from utils.challenge_detector import analyzeChallenge
 from utils.minerva_schedule import formatDurationCountdown
+from utils.timezone_helper import formatLocalTimeOnly, formatLocalWeekdayTime
 
 
 activeThemeKey = getActiveThemeKey()
@@ -279,6 +280,8 @@ def _renderDailyWeeklyChallengesTab(db: MapSpawnsDB, entityCatalog: list[dict]) 
     weeklyWin = getWeeklyResetWindow(nowUTC)
     dailyCountdown = formatDurationCountdown(dailyWin["nextResetUTC"] - nowUTC)
     weeklyCountdown = formatDurationCountdown(weeklyWin["nextResetUTC"] - nowUTC)
+    dailyResetLocal = formatLocalTimeOnly(dailyWin["nextResetUTC"], includeTZ=True)
+    weeklyResetLocal = formatLocalWeekdayTime(weeklyWin["nextResetUTC"], includeTZ=True)
 
     cacheMtime = challengesCachePath.stat().st_mtime if challengesCachePath.exists() else 0.0
     chalData = loadCachedChallengesPayload(str(challengesCachePath), cacheMtime)
@@ -310,15 +313,15 @@ def _renderDailyWeeklyChallengesTab(db: MapSpawnsDB, entityCatalog: list[dict]) 
         colDReset, colWReset, colOps = st.columns([1.15, 1.15, 1.7], vertical_alignment="center")
         with colDReset:
             st.metric(
-                f"Daily Reset ({dailyWin['cycleID']})",
+                f"Daily Reset ({dailyResetLocal})",
                 f"In {dailyCountdown}",
-                help="Daily challenges reset every day at 12:00 PM US Eastern (5:00 PM UK most of the year).",
+                help=f"Active cycle {dailyWin['cycleID']} • Resets every day at {dailyResetLocal} (12:00 PM US Eastern).",
             )
         with colWReset:
             st.metric(
-                f"Weekly Reset (Tue {weeklyWin['cycleID']})",
+                f"Weekly Reset ({weeklyResetLocal})",
                 f"In {weeklyCountdown}",
-                help="Weekly challenges reset every Tuesday at 12:00 PM US Eastern.",
+                help=f"Active cycle {weeklyWin['cycleID']} • Resets every week at {weeklyResetLocal} (Tue 12:00 PM US Eastern).",
             )
         with colOps:
             if dailyOpsInfo and (dailyOpsInfo.get("mode") or dailyOpsInfo.get("location")):
@@ -335,7 +338,7 @@ def _renderDailyWeeklyChallengesTab(db: MapSpawnsDB, entityCatalog: list[dict]) 
             else:
                 st.markdown(
                     f"<div style='margin-bottom:0.25rem;'>{buildPillHTML('DAILY OPS', 'platform')}</div>"
-                    "<div style='font-size:0.86rem; opacity:0.78;'>Awaiting today's Daily Ops update after 12:00 PM ET reset.</div>",
+                    f"<div style='font-size:0.86rem; opacity:0.78;'>Awaiting today's Daily Ops update after {escape(dailyResetLocal)} reset.</div>",
                     unsafe_allow_html=True,
                 )
 
@@ -369,7 +372,7 @@ def _renderDailyWeeklyChallengesTab(db: MapSpawnsDB, entityCatalog: list[dict]) 
         hideCompleted = st.toggle(
             "Hide Completed",
             value=False,
-            help="Hide challenges you have ticked off (saved locally in this browser; auto-resets at 12:00 PM ET)",
+            help=f"Hide challenges you have ticked off (saved locally in this browser; auto-resets at {dailyResetLocal})",
             key="chalHideDoneToggle",
         )
 
@@ -410,11 +413,12 @@ def _renderDailyWeeklyChallengesTab(db: MapSpawnsDB, entityCatalog: list[dict]) 
     with colListHost:
         if not isCurrentBucketReady:
             resetKind = "Daily" if activeBucket == "daily" else "Weekly"
+            resetTimeLabel = dailyResetLocal if activeBucket == "daily" else weeklyResetLocal
             with st.container(border=True):
                 st.markdown(
                     f"<div style='margin-bottom:0.45rem;'>{buildPillHTML('UPDATING NEW LIST', 'partial')}</div>"
                     f"<div style='font-size:1.12rem; font-weight:700; margin-bottom:0.35rem;'>"
-                    f"{resetKind} Challenges Just Reset (12:00 PM ET)</div>"
+                    f"{resetKind} Challenges Just Reset ({escape(resetTimeLabel)})</div>"
                     f"<div style='opacity:0.86; font-size:0.92rem; line-height:1.45;'>"
                     f"The new {resetKind.lower()} S.C.O.R.E. list for <strong>{escape(activeCycleID)}</strong> is currently being "
                     f"updated from our community feeds (<code>snooptodd</code> on Lemmy &amp; r/fo76). "
@@ -509,7 +513,7 @@ def _renderDailyWeeklyChallengesTab(db: MapSpawnsDB, entityCatalog: list[dict]) 
             srcURL = chalData.get("daily_source_url" if activeBucket == "daily" else "weekly_source_url") or ""
             if srcName and srcURL:
                 st.caption(
-                    f"List synced from [{srcName}]({srcURL}) • Checklist ticks are saved locally in your browser and auto-reset at 12:00 PM ET."
+                    f"List synced from [{srcName}]({srcURL}) • Checklist ticks are saved locally in your browser and auto-reset at {dailyResetLocal}."
                 )
 
     with colMapHost:

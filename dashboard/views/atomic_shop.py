@@ -13,6 +13,12 @@ from collectors.sync_atomic_shop import (
 from dashboard.icons import renderPageHeading
 from dashboard.theme import buildPillHTML, isMobileRequest
 from utils.atomic_freebies import loadAtomicFreebiesState
+from utils.timezone_helper import (
+    formatLocalDailyResetTime,
+    formatLocalDateTime,
+    formatLocalTimeOnly,
+    formatLocalWeeklyResetTime,
+)
 
 
 @st.cache_data(ttl=1800)
@@ -112,7 +118,7 @@ def _renderItemCardHTML(
     )
 
 
-def _renderDailyFreebieCardHTML(dailyFreebie: dict, shopDay: dict) -> str:
+def _renderDailyFreebieCardHTML(dailyFreebie: dict, shopDay: dict, resetLocalLabel: str) -> str:
     """Renders Today's Daily Freebie spotlight card (or subtle 'not yet reported' state)."""
     if dailyFreebie.get("isActive"):
         badges = [buildPillHTML("DAILY FREEBIE", "completed"), buildPillHTML("FREE", "wts")]
@@ -124,7 +130,7 @@ def _renderDailyFreebieCardHTML(dailyFreebie: dict, shopDay: dict) -> str:
             f"{escape(dailyFreebie['displayName'])} &#8599;</a>"
         )
         subParts = [
-            f"Leaves in <strong>{escape(dailyFreebie['countdownText'])}</strong> (12:00 PM ET)",
+            f"Leaves in <strong>{escape(dailyFreebie['countdownText'])}</strong> ({escape(resetLocalLabel)})",
         ]
         if dailyFreebie.get("note"):
             subParts.append(escape(dailyFreebie["note"]))
@@ -148,7 +154,7 @@ def _renderDailyFreebieCardHTML(dailyFreebie: dict, shopDay: dict) -> str:
         f"<div style='font-weight:700; font-size:1.02rem;'>Today's Daily Freebie - Not Yet Reported</div>"
         f"<div style='opacity:0.78; font-size:0.86rem; margin-top:0.25rem;'>"
         f"Check the in-game Atomic Shop Utility tab. Current shop day resets in "
-        f"<strong>{escape(shopDay['countdownText'])}</strong> (12:00 PM ET).</div>"
+        f"<strong>{escape(shopDay['countdownText'])}</strong> ({escape(resetLocalLabel)}).</div>"
         f"</div>"
     )
 
@@ -211,6 +217,8 @@ if not weeksRaw and not monthlyPerks:
     st.stop()
 
 nowUTC = datetime.now(timezone.utc)
+dailyResetLocalLabel = formatLocalDailyResetTime(nowUTC)
+weeklyResetLocalLabel = formatLocalWeeklyResetTime(nowUTC)
 classifiedWeeks = [classifyShopWeekWindow(w, nowUTC=nowUTC) for w in weeksRaw]
 activeWeek = next((w for w in classifiedWeeks if w["state"] == "active"), None)
 if activeWeek is None:
@@ -239,21 +247,19 @@ with st.container(border=True):
         heroTitle = shopData.get("title") or "Atomic Shop Schedule"
         if activeWeek and activeWeek["state"] == "active":
             weekBadge = buildPillHTML(f"ACTIVE WEEK • {activeWeek['label'].upper()}", "completed")
-            weekMeta = f"Resets in <strong>{escape(activeWeek['countdownText'])}</strong> (Tue 12:00 PM ET)"
+            weekMeta = f"Resets in <strong>{escape(activeWeek['countdownText'])}</strong> ({escape(weeklyResetLocalLabel)})"
         elif activeWeek and activeWeek["state"] == "upcoming":
             weekBadge = buildPillHTML(f"UPCOMING • {activeWeek['label'].upper()}", "wtb")
-            weekMeta = f"Starts in <strong>{escape(activeWeek['countdownText'])}</strong> (12:00 PM ET)"
+            weekMeta = f"Starts in <strong>{escape(activeWeek['countdownText'])}</strong> ({escape(dailyResetLocalLabel)})"
         else:
             weekBadge = buildPillHTML("MONTHLY ARCHIVE", "platform")
             weekMeta = "Showing latest synced monthly schedule"
 
         syncedLabel = ""
         if shopData.get("fetched_at"):
-            try:
-                fDT = datetime.fromisoformat(shopData["fetched_at"])
-                syncedLabel = f" • Synced {fDT.strftime('%b %d, %H:%M UTC')}"
-            except ValueError:
-                syncedLabel = ""
+            syncedLocal = formatLocalDateTime(shopData["fetched_at"], fmt="%b %d, %H:%M", includeTZ=True, fallback="")
+            if syncedLocal:
+                syncedLabel = f" • Synced {syncedLocal}"
 
         st.markdown(
             f"<div style='margin-bottom:0.35rem;'>{weekBadge}</div>"
@@ -278,20 +284,24 @@ with st.container(border=True):
 
 # --- SECTION 1: FREE & DISCOUNTED RIGHT NOW (Top Priority) ---
 st.subheader("Free & Discounted Right Now")
-st.caption("Daily freebies and 50%-off deals rotate every day at 12:00 PM ET. Click any item name to look it up on Fallout Wiki.")
+st.caption(
+    f"Daily freebies and 50%-off deals rotate every day at {dailyResetLocalLabel}. "
+    "Click any item name to look it up on Fallout Wiki."
+)
 
 # 1A. Today's Daily Freebie + Optional Bonus / Weekly Freebie (<1ms uncached read so staff edits appear live)
 freebiesState = loadAtomicFreebiesState(nowUTC=nowUTC)
 liveDailyFreebie = freebiesState["daily"]
 liveBonusFreebie = freebiesState["bonus"]
 activeShopDay = freebiesState["shopDay"]
+shopDayResetLocal = formatLocalTimeOnly(activeShopDay.get("endUTC"), includeTZ=True, fallback=dailyResetLocalLabel)
 
 if liveBonusFreebie["isActive"]:
     colDailyFree, colBonusFree = st.columns(2)
     with colDailyFree:
         with st.container(border=True, height="stretch"):
             st.markdown(
-                _renderDailyFreebieCardHTML(liveDailyFreebie, activeShopDay),
+                _renderDailyFreebieCardHTML(liveDailyFreebie, activeShopDay, shopDayResetLocal),
                 unsafe_allow_html=True,
             )
     with colBonusFree:
@@ -303,7 +313,7 @@ if liveBonusFreebie["isActive"]:
 else:
     with st.container(border=True):
         st.markdown(
-            _renderDailyFreebieCardHTML(liveDailyFreebie, activeShopDay),
+            _renderDailyFreebieCardHTML(liveDailyFreebie, activeShopDay, shopDayResetLocal),
             unsafe_allow_html=True,
         )
 
@@ -315,7 +325,7 @@ if todaysDeal or tomorrowsDeal:
             if todaysDeal:
                 subText = (
                     f"Available <strong>{escape(todaysDeal['available_label'])}</strong> • "
-                    f"Leaves in <strong>{escape(todaysDeal['countdownText'])}</strong> (12:00 PM ET)"
+                    f"Leaves in <strong>{escape(todaysDeal['countdownText'])}</strong> ({escape(dailyResetLocalLabel)})"
                 )
                 st.markdown(
                     _renderItemCardHTML(todaysDeal, statusLabel="active", subtitleLine=subText),
@@ -329,7 +339,7 @@ if todaysDeal or tomorrowsDeal:
             if tomorrowsDeal:
                 subText = (
                     f"Available <strong>{escape(tomorrowsDeal['available_label'])}</strong> • "
-                    f"Starts in <strong>{escape(tomorrowsDeal['countdownText'])}</strong> (12:00 PM ET)"
+                    f"Starts in <strong>{escape(tomorrowsDeal['countdownText'])}</strong> ({escape(dailyResetLocalLabel)})"
                 )
                 st.markdown(
                     _renderItemCardHTML(tomorrowsDeal, statusLabel="upcoming", subtitleLine=subText),

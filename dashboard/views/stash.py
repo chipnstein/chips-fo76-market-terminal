@@ -44,6 +44,7 @@ from utils.stash_storage import (
     queueClearBrowserStash,
     syncRedditAutoMatches,
 )
+from utils.timezone_helper import formatLocalDateTime
 
 itemCategories = [
     "Apparel",
@@ -1524,8 +1525,13 @@ with tabTracker:
                 if tr.get("price_total") is not None
                 else ("Swap / Unspecified" if tr["currency"] == "OTHER" else "N/A")
             )
-            dateShort = str(tr.get("traded_at") or "")[:16].replace("T", " ")
-            metaBits = [f"Acc {int(tr.get('account_slot') or 1)}", f"{dateShort} UTC"]
+            dateLocalStr = formatLocalDateTime(
+                tr.get("traded_at"),
+                fmt="%Y-%m-%d %H:%M",
+                includeTZ=True,
+                fallback="N/A",
+            )
+            metaBits = [f"Acc {int(tr.get('account_slot') or 1)}", dateLocalStr]
             if tr.get("counterparty"):
                 metaBits.append(f"With: {tr['counterparty']}")
             if tr.get("notes"):
