@@ -17,14 +17,21 @@ from __future__ import annotations
 import hashlib
 from html import escape
 import math
+from urllib.parse import urlencode
 
 import streamlit as st
 
-from dashboard.auth import getCurrentUser, logout_discord, renderDiscordLoginButton
+from dashboard.auth import (
+    encodeSyncLinkTag,
+    getCurrentUser,
+    getSharedListingsDB,
+    logout_discord,
+    renderDiscordLoginButton,
+)
 from dashboard.map_component import renderAppalachiaMap
 from dashboard.theme import buildPillHTML
-from database.listings_db import ListingsDB
 from database.map_spawns_db import MapSpawnsDB
+from database.personal_challenges_db import PersonalChallengesDB
 from utils.challenge_storage import (
     LifetimeChallengeStore,
     isExcludedRepeatableLifetimeChallenge,
@@ -45,6 +52,133 @@ from utils.timezone_helper import formatLocalDateTime
 # Live Nexus Mods URL for Terminal76 Lifetime Challenge Exporter (xScal plugin)
 nexusModURL = "https://www.nexusmods.com/fallout76/mods/4740"
 xscalNexusURL = "https://www.nexusmods.com/fallout76/mods/4183"
+
+# One-shot localhost redirect bridge triggered strictly after explicit user approval
+# when linking the optional Terminal76 Sync companion tray app.
+syncLinkRedirectJS = r"""
+export default function(component) {
+    const { data } = component;
+    if (!data || !data.callbackURL || !data.nonce) return;
+    if (!String(data.callbackURL).startsWith("http://127.0.0.1:")) return;
+    if (window.__t76LastSyncRedirectNonce === data.nonce) return;
+    window.__t76LastSyncRedirectNonce = data.nonce;
+    window.location.assign(data.callbackURL);
+}
+"""
+
+syncLinkRedirectComponent = st.components.v2.component(
+    "terminal76_sync_link_redirect",
+    js=syncLinkRedirectJS,
+)
+
+
+@st.cache_resource
+def _getSharedPersonalChallengesDB() -> PersonalChallengesDB:
+    return PersonalChallengesDB()
+
+
+def _renderPendingSyncLinkCard(ownerDiscordID: str | None, displayName: str) -> None:
+    """
+    Hidden companion-app device-link approval card. Renders ONLY when opened via the
+    tray app (`?link_port=...&link_nonce=...`) so regular visitors see zero UI change.
+    """
+    completedLink = st.session_state.get("completedSyncLink")
+    if isinstance(completedLink, dict) and completedLink.get("callbackURL"):
+        callbackURL = str(completedLink["callbackURL"])
+        rawToken = str(completedLink.get("rawToken") or "")
+        syncLinkRedirectComponent(
+            data={"callbackURL": callbackURL, "nonce": str(completedLink.get("nonce") or "")},
+            key="t76SyncLinkRedirectBridge",
+        )
+        with st.container(border=True):
+            st.markdown(
+                f"<div style='margin-bottom:0.35rem;'>{buildPillHTML('SYNC APP LINKED', 'completed')} "
+                f"<strong>Sending credentials to Terminal76 Sync App...</strong></div>"
+                f"<div style='font-size:0.88rem; opacity:0.86;'>"
+                f"Your browser should redirect to your local tray app automatically. "
+                f"If it did not redirect, <a href='{escape(callbackURL, quote=True)}'>click here to complete linking</a> "
+                f"or paste this token manually in the app's Settings window:</div>",
+                unsafe_allow_html=True,
+            )
+            if rawToken:
+                st.code(rawToken, language=None)
+            if st.button("Done", key="btnSyncLinkDone"):
+                st.session_state.pop("completedSyncLink", None)
+                st.rerun()
+        return
+
+    pendingLink = st.session_state.get("pendingSyncLink")
+    if not isinstance(pendingLink, dict) or not pendingLink.get("port") or not pendingLink.get("nonce"):
+        return
+
+    portVal = int(pendingLink["port"])
+    nonceVal = str(pendingLink["nonce"])
+
+    with st.container(border=True):
+        if ownerDiscordID:
+            st.markdown(
+                f"<div style='margin-bottom:0.35rem;'>{buildPillHTML('LINK REQUEST', 'bundle')} "
+                f"<strong>Connect Terminal76 Sync App to {escape(displayName)}?</strong></div>"
+                f"<div style='font-size:0.88rem; opacity:0.86; margin-bottom:0.65rem;'>"
+                f"Approving creates a revocable sync token scoped strictly to updating your own Lifetime Challenges "
+                f"on <code>terminal76.trade</code> and sends it to your local app on <code>127.0.0.1:{portVal}</code>. "
+                f"You can revoke access anytime from this page.</div>",
+                unsafe_allow_html=True,
+            )
+            colApprove, colCancel = st.columns([1.4, 0.9])
+            with colApprove:
+                if st.button(
+                    "Approve & Connect",
+                    type="primary",
+                    width="stretch",
+                    key="btnApproveSyncLink",
+                ):
+                    challengesDB = _getSharedPersonalChallengesDB()
+                    rawToken, _ = challengesDB.createSyncToken(
+                        ownerDiscordID=ownerDiscordID,
+                        ownerDisplayName=displayName,
+                        label="Terminal76 Sync App",
+                        scopes="challenges:write",
+                    )
+                    queryStr = urlencode(
+                        {
+                            "token": rawToken,
+                            "user": displayName,
+                            "nonce": nonceVal,
+                        }
+                    )
+                    st.session_state.pop("pendingSyncLink", None)
+                    st.session_state["completedSyncLink"] = {
+                        "callbackURL": f"http://127.0.0.1:{portVal}/callback?{queryStr}",
+                        "rawToken": rawToken,
+                        "nonce": nonceVal,
+                    }
+                    st.rerun()
+            with colCancel:
+                if st.button("Cancel", width="stretch", key="btnCancelSyncLink"):
+                    st.session_state.pop("pendingSyncLink", None)
+                    st.rerun()
+        else:
+            linkTag = encodeSyncLinkTag(portVal, nonceVal)
+            st.markdown(
+                f"<div style='margin-bottom:0.35rem;'>{buildPillHTML('LINK REQUEST', 'bundle')} "
+                f"<strong>Sign in with Discord to Connect Terminal76 Sync App</strong></div>"
+                f"<div style='font-size:0.88rem; opacity:0.86; margin-bottom:0.65rem;'>"
+                f"Sign in with Discord below and you will return right here to approve linking your local sync app.</div>",
+                unsafe_allow_html=True,
+            )
+            colSign, colCancelGuest = st.columns([1.5, 0.8])
+            with colSign:
+                renderDiscordLoginButton(
+                    "Sign in with Discord & Continue",
+                    fullWidth=True,
+                    returnTarget="challenges",
+                    syncLinkTag=linkTag,
+                )
+            with colCancelGuest:
+                if st.button("Cancel", width="stretch", key="btnCancelSyncLinkGuest"):
+                    st.session_state.pop("pendingSyncLink", None)
+                    st.rerun()
 
 
 @st.cache_data(ttl=300)
@@ -151,14 +285,23 @@ def renderLifetimeChallengesTab(
 ) -> None:
     """Renders the full Lifetime Challenges Tracker tab inside /challenges."""
     sessionUser = getCurrentUser()
-    liveUser = ListingsDB().getUserByID(sessionUser["discord_id"]) if sessionUser else None
+    liveUser = getSharedListingsDB().getUserByID(sessionUser["discord_id"]) if sessionUser else None
     if liveUser:
         st.session_state["discord_user"] = liveUser
     ownerDiscordID = str(liveUser["discord_id"]) if liveUser else None
+    displayNameForLink = (
+        str(liveUser.get("global_name") or liveUser.get("username") or "Vault Dweller")
+        if liveUser
+        else ""
+    )
+
+    # Hidden companion-app link approval card (only shown when opened via ?link_port=...&link_nonce=...)
+    _renderPendingSyncLinkCard(ownerDiscordID, displayNameForLink)
 
     # Mount the invisible localStorage bridge cleanly on every run of this tab
     unsyncedBrowserData = syncBrowserLifetimeChallenges(isSignedIn=bool(ownerDiscordID))
-    store = LifetimeChallengeStore(ownerDiscordID=ownerDiscordID)
+    challengesDB = _getSharedPersonalChallengesDB() if ownerDiscordID else None
+    store = LifetimeChallengeStore(ownerDiscordID=ownerDiscordID, db=challengesDB)
     snapshot, userState = store.loadData()
 
     poiCatalog = _getCachedPOICatalog(str(db.dbPath)) if db.isAvailable() else []
@@ -198,6 +341,26 @@ def renderLifetimeChallengesTab(
             with colOut:
                 if st.button("Sign Out", width="stretch", key="btnLifetimeSignOut"):
                     logout_discord()
+
+            # Show discreet Sync App revoke strip ONLY for accounts that have linked the companion app
+            activeSyncTokens = challengesDB.listActiveSyncTokens(ownerDiscordID) if challengesDB else []
+            if activeSyncTokens:
+                latestToken = activeSyncTokens[0]
+                lastUsedStr = (
+                    formatLocalDateTime(latestToken["last_used_at"], fmt="%b %d, %H:%M", includeTZ=True)
+                    if latestToken.get("last_used_at")
+                    else "Not synced yet"
+                )
+                colSyncMeta, colSyncRevoke = st.columns([3.8, 1.2], vertical_alignment="center")
+                with colSyncMeta:
+                    st.caption(
+                        f"Auto-Sync App linked ({len(activeSyncTokens)} active token{'s' if len(activeSyncTokens) != 1 else ''}) • Last upload: {lastUsedStr}"
+                    )
+                with colSyncRevoke:
+                    if st.button("Revoke Sync App", width="stretch", key="btnRevokeSyncTokens"):
+                        challengesDB.revokeUserSyncTokens(ownerDiscordID)
+                        st.toast("Revoked Sync App access.")
+                        st.rerun()
         else:
             colStat, colBackup, colClear, colLogin = st.columns(
                 [2.5, 1.0, 0.75, 1.35],

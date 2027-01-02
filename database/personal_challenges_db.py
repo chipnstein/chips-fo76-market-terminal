@@ -23,9 +23,11 @@ from __future__ import annotations
 
 from contextlib import closing
 from datetime import datetime, timezone
+import hashlib
 import json
 from pathlib import Path
 import re
+import secrets
 import sqlite3
 import zlib
 
@@ -397,6 +399,27 @@ class PersonalChallengesDB:
             )
             conn.execute(
                 """
+                CREATE TABLE IF NOT EXISTS sync_tokens (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    token_hash TEXT NOT NULL UNIQUE,
+                    owner_discord_id TEXT NOT NULL,
+                    owner_display_name TEXT NOT NULL DEFAULT '',
+                    label TEXT NOT NULL DEFAULT 'Terminal76 Sync App',
+                    scopes TEXT NOT NULL DEFAULT 'challenges:write',
+                    created_at TEXT NOT NULL,
+                    last_used_at TEXT,
+                    revoked_at TEXT
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_sync_tokens_owner
+                ON sync_tokens (owner_discord_id, revoked_at)
+                """
+            )
+            conn.execute(
+                """
                 CREATE TABLE IF NOT EXISTS challenge_profiles (
                     owner_discord_id TEXT PRIMARY KEY,
                     exporter_version TEXT NOT NULL DEFAULT '',
@@ -660,6 +683,180 @@ class PersonalChallengesDB:
                 (ownerKey,),
             )
             return cur.rowcount > 0
+
+    @staticmethod
+    def _hashSyncToken(rawToken: str) -> str:
+        return hashlib.sha256(str(rawToken).encode("utf-8")).hexdigest()
+
+    def createSyncToken(
+        self,
+        ownerDiscordID: str,
+        ownerDisplayName: str = "",
+        label: str = "Terminal76 Sync App",
+        scopes: str = "challenges:write",
+        maxActivePerUser: int = 5,
+    ) -> tuple[str, dict]:
+        """
+        Mints a new revocable companion-app sync token, storing only its SHA-256 hash
+        in SQLite (plaintext is returned once to the caller and never persisted).
+        """
+        ownerKey = str(ownerDiscordID or "").strip()
+        if not ownerKey:
+            raise ValueError("ownerDiscordID is required.")
+
+        rawToken = f"t76sync_{secrets.token_urlsafe(32)}"
+        tokenHash = self._hashSyncToken(rawToken)
+        nowISO = _utcNowISO()
+        cleanName = str(ownerDisplayName or "").strip()[:80]
+        cleanLabel = str(label or "Terminal76 Sync App").strip()[:80] or "Terminal76 Sync App"
+        cleanScopes = str(scopes or "challenges:write").strip()[:120] or "challenges:write"
+
+        with closing(self._connect()) as conn, conn:
+            cur = conn.execute(
+                """
+                INSERT INTO sync_tokens (
+                    token_hash, owner_discord_id, owner_display_name,
+                    label, scopes, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (tokenHash, ownerKey, cleanName, cleanLabel, cleanScopes, nowISO),
+            )
+            tokenID = int(cur.lastrowid or 0)
+
+            # Cap active tokens per account by revoking oldest overflow rows automatically
+            if maxActivePerUser > 0:
+                activeRows = conn.execute(
+                    """
+                    SELECT id FROM sync_tokens
+                    WHERE owner_discord_id = ? AND revoked_at IS NULL
+                    ORDER BY id DESC
+                    """,
+                    (ownerKey,),
+                ).fetchall()
+                overflowIDs = [int(r["id"]) for r in activeRows[maxActivePerUser:]]
+                if overflowIDs:
+                    placeholders = ",".join("?" for _ in overflowIDs)
+                    conn.execute(
+                        f"UPDATE sync_tokens SET revoked_at = ? WHERE id IN ({placeholders})",
+                        [nowISO, *overflowIDs],
+                    )
+
+        metaObj = {
+            "id": tokenID,
+            "owner_discord_id": ownerKey,
+            "owner_display_name": cleanName,
+            "label": cleanLabel,
+            "scopes": cleanScopes,
+            "created_at": nowISO,
+            "last_used_at": None,
+        }
+        return rawToken, metaObj
+
+    def verifySyncToken(
+        self,
+        rawToken: str | None,
+        requiredScope: str = "challenges:write",
+        touchLastUsed: bool = True,
+    ) -> dict | None:
+        """Validates a Bearer sync token against SHA-256 hash & scope; returns owner metadata or None."""
+        tokenStr = str(rawToken or "").strip()
+        if not tokenStr.startswith("t76sync_") or len(tokenStr) < 32:
+            return None
+
+        tokenHash = self._hashSyncToken(tokenStr)
+        with closing(self._connect()) as conn, conn:
+            row = conn.execute(
+                """
+                SELECT id, owner_discord_id, owner_display_name, label,
+                       scopes, created_at, last_used_at
+                FROM sync_tokens
+                WHERE token_hash = ? AND revoked_at IS NULL
+                """,
+                (tokenHash,),
+            ).fetchone()
+            if not row:
+                return None
+
+            grantedScopes = {s.strip() for s in str(row["scopes"] or "").split(",") if s.strip()}
+            if requiredScope and requiredScope not in grantedScopes:
+                return None
+
+            lastUsedVal = row["last_used_at"]
+            if touchLastUsed:
+                nowISO = _utcNowISO()
+                conn.execute(
+                    "UPDATE sync_tokens SET last_used_at = ? WHERE id = ?",
+                    (nowISO, int(row["id"])),
+                )
+                lastUsedVal = nowISO
+
+            return {
+                "id": int(row["id"]),
+                "owner_discord_id": str(row["owner_discord_id"]),
+                "owner_display_name": str(row["owner_display_name"] or ""),
+                "label": str(row["label"] or "Terminal76 Sync App"),
+                "scopes": str(row["scopes"] or ""),
+                "created_at": str(row["created_at"] or ""),
+                "last_used_at": str(lastUsedVal or ""),
+            }
+
+    def listActiveSyncTokens(self, ownerDiscordID: str) -> list[dict]:
+        """Lists active (non-revoked) sync app links for a Discord user (never returns hashes)."""
+        ownerKey = str(ownerDiscordID or "").strip()
+        if not ownerKey:
+            return []
+        with closing(self._connect()) as conn:
+            rows = conn.execute(
+                """
+                SELECT id, label, scopes, created_at, last_used_at
+                FROM sync_tokens
+                WHERE owner_discord_id = ? AND revoked_at IS NULL
+                ORDER BY id DESC
+                """,
+                (ownerKey,),
+            ).fetchall()
+            return [
+                {
+                    "id": int(r["id"]),
+                    "label": str(r["label"] or "Terminal76 Sync App"),
+                    "scopes": str(r["scopes"] or ""),
+                    "created_at": str(r["created_at"] or ""),
+                    "last_used_at": str(r["last_used_at"] or ""),
+                }
+                for r in rows
+            ]
+
+    def revokeUserSyncTokens(
+        self,
+        ownerDiscordID: str,
+        tokenID: int | None = None,
+    ) -> int:
+        """Revokes either one specific sync token or all active sync tokens for a Discord user."""
+        ownerKey = str(ownerDiscordID or "").strip()
+        if not ownerKey:
+            return 0
+        nowISO = _utcNowISO()
+        with closing(self._connect()) as conn, conn:
+            if tokenID is not None:
+                cur = conn.execute(
+                    """
+                    UPDATE sync_tokens
+                    SET revoked_at = ?
+                    WHERE owner_discord_id = ? AND id = ? AND revoked_at IS NULL
+                    """,
+                    (nowISO, ownerKey, int(tokenID)),
+                )
+            else:
+                cur = conn.execute(
+                    """
+                    UPDATE sync_tokens
+                    SET revoked_at = ?
+                    WHERE owner_discord_id = ? AND revoked_at IS NULL
+                    """,
+                    (nowISO, ownerKey),
+                )
+            return int(cur.rowcount or 0)
 
     def getStats(self) -> dict:
         """Lightweight read-only stats summary."""

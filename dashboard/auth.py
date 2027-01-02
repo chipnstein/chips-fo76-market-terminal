@@ -2,6 +2,7 @@ import hashlib
 import hmac
 from html import escape
 import os
+import re
 import secrets
 import time
 from urllib.parse import unquote, urlencode
@@ -131,23 +132,69 @@ def verifySignedSessionToken(
     return rawToken
 
 
+_syncLinkNonceRegex = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+
+
+def parseSyncLinkParams(rawPort: object, rawNonce: object) -> dict | None:
+    """
+    Validates localhost companion-app link parameters (`link_port`, `link_nonce`).
+    Restricts ports strictly to unprivileged ephemeral range (1024-65535) and
+    alphanumeric nonces to prevent open-redirect or injection issues.
+    """
+    try:
+        portVal = int(str(rawPort or "").strip())
+    except (ValueError, TypeError):
+        return None
+    if portVal < 1024 or portVal > 65535:
+        return None
+    nonceVal = str(rawNonce or "").strip()
+    if not _syncLinkNonceRegex.fullmatch(nonceVal):
+        return None
+    return {"port": portVal, "nonce": nonceVal}
+
+
+def encodeSyncLinkTag(portVal: int, nonceVal: str) -> str:
+    parsed = parseSyncLinkParams(portVal, nonceVal)
+    if not parsed:
+        return ""
+    return f"{parsed['port']}_{parsed['nonce']}"
+
+
+def decodeSyncLinkTag(rawTag: str | None) -> dict | None:
+    tagStr = str(rawTag or "").strip()
+    if "_" not in tagStr:
+        return None
+    portPart, noncePart = tagStr.split("_", 1)
+    return parseSyncLinkParams(portPart, noncePart)
+
+
 def buildOAuthState(
     providerName: str,
     inviteCodeID: int | None = None,
     returnTarget: str = "listing",
     signingSecret: bytes | None = None,
+    syncLinkTag: str = "",
 ) -> str:
     """
     Creates a stateless, HMAC-signed OAuth state parameter tagged with the auth provider
     ('discord' or 'reddit'), optional validated inviteCodeID for Closed Beta activation,
-    and returnTarget ('listing' or 'stash'). Survives full-page browser redirects cleanly.
+    returnTarget ('listing', 'stash', or 'challenges'), and optional companion-app
+    syncLinkTag ('<port>_<nonce>'). Survives full-page browser redirects cleanly.
     """
     secretKey = signingSecret if signingSecret is not None else getSessionSigningSecret()
     issuedEpoch = int(time.time())
     nonceVal = secrets.token_urlsafe(8)
     inviteTag = str(int(inviteCodeID)) if inviteCodeID is not None else "0"
     safeTarget = returnTarget if returnTarget in ("listing", "stash", "challenges") else "listing"
-    payloadStr = f"{providerName}:{issuedEpoch}:{nonceVal}:{inviteTag}:{safeTarget}"
+    cleanLinkTag = ""
+    if syncLinkTag:
+        decoded = decodeSyncLinkTag(syncLinkTag)
+        if decoded:
+            cleanLinkTag = f"{decoded['port']}_{decoded['nonce']}"
+    if cleanLinkTag:
+        payloadStr = f"{providerName}:{issuedEpoch}:{nonceVal}:{inviteTag}:{safeTarget}:{cleanLinkTag}"
+    else:
+        payloadStr = f"{providerName}:{issuedEpoch}:{nonceVal}:{inviteTag}:{safeTarget}"
     sigHex = hmac.new(secretKey, payloadStr.encode("utf-8"), hashlib.sha256).hexdigest()[:20]
     return f"{payloadStr}:{sigHex}"
 
@@ -156,15 +203,16 @@ def verifyOAuthState(
     stateVal: str | None,
     signingSecret: bytes | None = None,
     maxAgeSeconds: int = oauthStateTTLSeconds,
-) -> tuple[str, int | None, str] | None:
+) -> tuple[str, int | None, str, str] | None:
     """
-    Validates an OAuth state token and returns (providerName, inviteCodeID_or_None, returnTarget).
+    Validates an OAuth state token and returns (providerName, inviteCodeID_or_None, returnTarget, syncLinkTag).
     Returns None if missing, tampered, or expired.
     """
     if not stateVal:
         return None
     parts = str(stateVal).split(":")
     returnTarget = "listing"
+    syncLinkTag = ""
     if len(parts) == 4:
         providerName, epochStr, nonceVal, providedSig = parts
         inviteTag = None
@@ -176,6 +224,11 @@ def verifyOAuthState(
         providerName, epochStr, nonceVal, inviteTag, rawTarget, providedSig = parts
         returnTarget = rawTarget if rawTarget in ("listing", "stash", "challenges") else "listing"
         payloadStr = f"{providerName}:{epochStr}:{nonceVal}:{inviteTag}:{rawTarget}"
+    elif len(parts) == 7:
+        providerName, epochStr, nonceVal, inviteTag, rawTarget, rawLinkTag, providedSig = parts
+        returnTarget = rawTarget if rawTarget in ("listing", "stash", "challenges") else "listing"
+        syncLinkTag = rawLinkTag if decodeSyncLinkTag(rawLinkTag) else ""
+        payloadStr = f"{providerName}:{epochStr}:{nonceVal}:{inviteTag}:{rawTarget}:{rawLinkTag}"
     else:
         return None
 
@@ -202,7 +255,7 @@ def verifyOAuthState(
         except ValueError:
             return None
 
-    return providerName, inviteCodeID, returnTarget
+    return providerName, inviteCodeID, returnTarget, syncLinkTag
 
 
 def _enqueueCookieOp(cookieOp: dict) -> None:
@@ -367,6 +420,7 @@ def restoreSessionFromCookie() -> dict | None:
 def get_discord_login_url(
     inviteCodeID: int | None = None,
     returnTarget: str = "listing",
+    syncLinkTag: str = "",
 ) -> str:
     cfg = st.secrets["discord"]
     params = {
@@ -374,7 +428,12 @@ def get_discord_login_url(
         "redirect_uri": cfg["redirect_uri"],
         "response_type": "code",
         "scope": "identify",
-        "state": buildOAuthState("discord", inviteCodeID=inviteCodeID, returnTarget=returnTarget),
+        "state": buildOAuthState(
+            "discord",
+            inviteCodeID=inviteCodeID,
+            returnTarget=returnTarget,
+            syncLinkTag=syncLinkTag,
+        ),
     }
     return f"https://discord.com/api/oauth2/authorize?{urlencode(params)}"
 
@@ -383,6 +442,7 @@ def _completeDiscordOAuth(
     authCode: str,
     inviteCodeID: int | None = None,
     returnTarget: str = "listing",
+    syncLinkTag: str = "",
 ) -> dict | None:
     cfg = st.secrets["discord"]
     tokenResp = requests.post(
@@ -471,6 +531,9 @@ def _completeDiscordOAuth(
     st.session_state["activeSessionTokenHash"] = tokenHash
     st.session_state["justLoggedOut"] = False
     st.session_state["routeAfterAuthTarget"] = returnTarget
+    decodedLink = decodeSyncLinkTag(syncLinkTag)
+    if decodedLink:
+        st.session_state["pendingSyncLink"] = decodedLink
     _queueCookieSet(signSessionToken(rawToken))
 
     st.query_params.clear()
@@ -497,12 +560,17 @@ def handleAuthSession() -> dict | None:
                 st.query_params.clear()
                 st.rerun()
                 return None
-            providerName, inviteCodeID, returnTarget = verifiedState
+            providerName, inviteCodeID, returnTarget, syncLinkTag = verifiedState
         else:
-            providerName, inviteCodeID, returnTarget = "discord", None, "listing"
+            providerName, inviteCodeID, returnTarget, syncLinkTag = "discord", None, "listing", ""
 
         if providerName == "discord":
-            return _completeDiscordOAuth(authCode, inviteCodeID=inviteCodeID, returnTarget=returnTarget)
+            return _completeDiscordOAuth(
+                authCode,
+                inviteCodeID=inviteCodeID,
+                returnTarget=returnTarget,
+                syncLinkTag=syncLinkTag,
+            )
 
     return restoreSessionFromCookie()
 
@@ -548,13 +616,18 @@ def renderDiscordLoginButton(
     inviteCodeID: int | None = None,
     fullWidth: bool = False,
     returnTarget: str = "listing",
+    syncLinkTag: str = "",
 ) -> None:
     """
     Renders a same-tab (target="_self") Discord OAuth2 sign-in button styled to match
     the active Vault-Tec primary button so OAuth completes cleanly in the current tab
     without opening an extra browser tab.
     """
-    loginURL = get_discord_login_url(inviteCodeID=inviteCodeID, returnTarget=returnTarget)
+    loginURL = get_discord_login_url(
+        inviteCodeID=inviteCodeID,
+        returnTarget=returnTarget,
+        syncLinkTag=syncLinkTag,
+    )
     widthClass = " m76-oauth-btn-full" if fullWidth else ""
     st.markdown(
         f"<div style='margin-bottom:1rem;'>"

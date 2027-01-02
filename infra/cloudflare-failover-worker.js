@@ -234,9 +234,10 @@ function isHTMLNavigation(request) {
   }
   const urlObj = new URL(request.url);
   const pathLower = urlObj.pathname.toLowerCase();
-  // Never replace internal Streamlit health/stream endpoints or static assets with HTML
+  // Never replace internal Streamlit health/stream endpoints, sync APIs, or static assets with HTML
   if (
     pathLower.startsWith("/_stcore/") ||
+    pathLower.startsWith("/api/") ||
     pathLower.startsWith("/static/") ||
     pathLower.startsWith("/app/static/") ||
     pathLower.startsWith("/media/") ||

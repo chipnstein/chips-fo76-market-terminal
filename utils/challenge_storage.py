@@ -16,8 +16,6 @@ import json
 import re
 import secrets
 
-import streamlit as st
-
 from database.personal_challenges_db import PersonalChallengesDB
 
 lifetimeStorageKey = "terminal76_lifetime_challenges_v1"
@@ -86,10 +84,20 @@ export default function(component) {{
 }}
 """
 
-lifetimeChallengesBridge = st.components.v2.component(
-    "terminal76_lifetime_challenges_storage",
-    js=lifetimeChallengesBridgeJS,
-)
+_lifetimeChallengesBridge = None
+
+
+def _getLifetimeChallengesBridge():
+    """Lazily initializes the Streamlit v2 bridge so headless services can import parsers without Streamlit."""
+    global _lifetimeChallengesBridge
+    if _lifetimeChallengesBridge is None:
+        import streamlit as st
+
+        _lifetimeChallengesBridge = st.components.v2.component(
+            "terminal76_lifetime_challenges_storage",
+            js=lifetimeChallengesBridgeJS,
+        )
+    return _lifetimeChallengesBridge
 
 
 def _utcNowISO() -> str:
@@ -528,6 +536,9 @@ def syncBrowserLifetimeChallenges(isSignedIn: bool) -> dict | None:
     - For signed-in Discord users: detects any leftover guest localStorage snapshot so the UI
       can offer a 1-click migration into their Discord-synced SQLite profile.
     """
+    import streamlit as st
+
+    bridgeComp = _getLifetimeChallengesBridge()
     if "lifetimeBrowserHydrated" not in st.session_state:
         st.session_state["lifetimeBrowserHydrated"] = False
     if "lifetimeBrowserReadNonce" not in st.session_state:
@@ -541,7 +552,7 @@ def syncBrowserLifetimeChallenges(isSignedIn: bool) -> dict | None:
 
     pendingOp = st.session_state.get("pendingLifetimeBrowserOp")
     if isinstance(pendingOp, dict) and pendingOp.get("opID"):
-        res = lifetimeChallengesBridge(
+        res = bridgeComp(
             data=pendingOp,
             key="t76LifetimeChallengesBridge",
             on_ackedOpID_change=lambda: None,
@@ -554,7 +565,7 @@ def syncBrowserLifetimeChallenges(isSignedIn: bool) -> dict | None:
                 st.session_state["guestLifetimeChallenges"] = _createEmptyGuestEnvelope()
     elif not st.session_state["lifetimeBrowserHydrated"]:
         readNonce = st.session_state["lifetimeBrowserReadNonce"]
-        res = lifetimeChallengesBridge(
+        res = bridgeComp(
             data={"readNonce": readNonce},
             key="t76LifetimeChallengesBridge",
             on_ackedOpID_change=lambda: None,
@@ -589,6 +600,8 @@ def syncBrowserLifetimeChallenges(isSignedIn: bool) -> dict | None:
 
 def queueClearBrowserLifetimeChallenges() -> None:
     """Queues removal of the guest localStorage snapshot after syncing to a Discord account."""
+    import streamlit as st
+
     st.session_state["unsyncedLifetimeBrowserData"] = None
     st.session_state["pendingLifetimeBrowserOp"] = {
         "opID": secrets.token_hex(8),
@@ -608,11 +621,15 @@ class LifetimeChallengeStore:
         self.db = db if db is not None else (PersonalChallengesDB() if self.isCloudSynced else None)
 
     def _guestEnvelope(self) -> dict:
+        import streamlit as st
+
         if "guestLifetimeChallenges" not in st.session_state:
             st.session_state["guestLifetimeChallenges"] = _createEmptyGuestEnvelope()
         return st.session_state["guestLifetimeChallenges"]
 
     def _saveGuestEnvelope(self, envelope: dict) -> None:
+        import streamlit as st
+
         st.session_state["guestLifetimeChallenges"] = envelope
         st.session_state["pendingLifetimeBrowserOp"] = {
             "opID": secrets.token_hex(8),

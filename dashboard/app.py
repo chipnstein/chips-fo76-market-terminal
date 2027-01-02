@@ -8,7 +8,13 @@ if str(ROOT_DIR) not in sys.path:
 
 from dotenv import load_dotenv
 import streamlit as st
-from dashboard.auth import getActiveThemeKey, handleAuthSession, isAdminUser, isApproverUser
+from dashboard.auth import (
+    getActiveThemeKey,
+    handleAuthSession,
+    isAdminUser,
+    isApproverUser,
+    parseSyncLinkParams,
+)
 from dashboard.layout import (
     renderCookieNoticeIfNeeded,
     renderGlobalFooter,
@@ -127,6 +133,27 @@ pg = st.navigation(
     navSections,
     position="top",
 )
+
+# Capture optional companion tray-app linking query params (?link_port=...&link_nonce=...)
+# and route smoothly to the Lifetime Challenges tab (invisible for regular visitors).
+incomingSyncLink = parseSyncLinkParams(
+    st.query_params.get("link_port"),
+    st.query_params.get("link_nonce"),
+)
+if incomingSyncLink:
+    st.session_state["pendingSyncLink"] = incomingSyncLink
+    st.session_state.pop("completedSyncLink", None)
+    st.session_state["chalPageMode"] = "lifetime"
+    try:
+        del st.query_params["link_port"]
+    except KeyError:
+        pass
+    try:
+        del st.query_params["link_nonce"]
+    except KeyError:
+        pass
+    if pg.url_path != "challenges":
+        st.switch_page(challengesPage)
 
 # If Discord OAuth redirected back to the root URL, route smoothly to the originating feature page.
 postAuthTarget = st.session_state.pop("routeAfterAuthTarget", None)
