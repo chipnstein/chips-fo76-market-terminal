@@ -289,7 +289,11 @@ def createSyncApp(
             groupedItems.setdefault(scopeKey, []).append(
                 {
                     "item_name": item["cleanName"],
-                    "item_type": mapParserTypeToStashCategory(item["itemType"], item["cleanName"]),
+                    "item_type": mapParserTypeToStashCategory(
+                        item["itemType"],
+                        item["cleanName"],
+                        starCount=int(item.get("starCount") or 0),
+                    ),
                     "star_count": int(item.get("starCount") or 0),
                     "qty": int(item.get("totalQty") or 1),
                     "notes": "",

@@ -39,8 +39,8 @@ itemTypeNormalizeMap: dict[str, str] = {
     "MODS": "MODS",
     "NOTE": "NOTES",
     "NOTES": "NOTES",
-    "PLAN": "NOTES",
-    "PLANS": "NOTES",
+    "PLAN": "PLANS",
+    "PLANS": "PLANS",
     "AID": "AID",
     "FOOD_WATER": "FOOD_WATER",
     "FOOD": "FOOD_WATER",
@@ -49,6 +49,39 @@ itemTypeNormalizeMap: dict[str, str] = {
     "MISC": "MISC",
     "JUNK": "JUNK",
 }
+
+stashItemCategories: tuple[str, ...] = (
+    "Weapon",
+    "Armor / PA",
+    "Apparel",
+    "Legendary Mod",
+    "Mod",
+    "Plan / Recipe",
+    "Note / Map",
+    "Bobblehead / Magazine",
+    "Aid / Chem / Serum",
+    "Food / Drink",
+    "Junk / Flux",
+    "Ammo",
+    "Holotape",
+    "Misc",
+    "Other",
+)
+
+magazineNameTokens: tuple[str, ...] = (
+    "bobblehead",
+    "live & love",
+    "backwoodsman",
+    "guns and bullets",
+    "tesla science",
+    "grognak",
+    "astoundingly",
+    "tumblers today",
+    "tales from the west virginia",
+    "u.s. covert",
+    "unstoppables",
+    "scouts' life",
+)
 
 
 def buildCleanLookupKey(rawText: str) -> str:
@@ -145,28 +178,92 @@ def _cleanMetaTag(rawVal: object) -> str | None:
     return textVal[:64]
 
 
-def mapParserTypeToStashCategory(parserType: str, itemName: str = "") -> str:
-    """Maps Invent-O-Matic-Stash itemType codes into My Stash display categories (zero Streamlit dep)."""
+def _itemTypeFromFilterFlag(rawFlag: object) -> str:
+    """
+    Decodes Fallout 76's Scaleform inventory filterFlag bitmask into a parser itemType code.
+    Bit 0x1 marks Favorited items, so bitwise tests are used rather than exact equality.
+    """
+    flagInt = _parseInt(rawFlag, defaultVal=0)
+    if flagInt <= 0:
+        return "OTHER"
+    if flagInt & 0x0800:
+        return "PLANS"
+    if flagInt & 0x0400:
+        return "NOTES"
+    if flagInt & 0x0004:
+        return "WEAPON"
+    if flagInt & 0x0008:
+        return "ARMOR"
+    if flagInt & 0x0010:
+        return "APPAREL"
+    if flagInt & 0x0020:
+        return "FOOD_WATER"
+    if flagInt & 0x0040:
+        return "AID"
+    if flagInt & 0x8000:
+        return "MODS"
+    if flagInt & 0x4000:
+        return "JUNK"
+    if flagInt & 0x10000:
+        return "AMMO"
+    if flagInt & 0x20000:
+        return "HOLO"
+    if flagInt & 0x2000:
+        return "MISC"
+    return "OTHER"
+
+
+def mapParserTypeToStashCategory(
+    parserType: str,
+    itemName: str = "",
+    starCount: int = 0,
+) -> str:
+    """Maps Invent-O-Matic-Stash itemType codes (CSV or JSON filterFlag) into My Stash display categories."""
     upperType = str(parserType or "").upper()
-    lowName = str(itemName or "").lower()
-    if lowName.startswith("plan:") or lowName.startswith("recipe:") or " plan" in lowName:
+    lowName = str(itemName or "").lower().strip()
+    starsInt = max(0, min(4, int(starCount or 0)))
+
+    if upperType == "PLANS" or lowName.startswith("plan:") or lowName.startswith("recipe:"):
         return "Plan / Recipe"
-    if any(tok in lowName for tok in ("bobblehead", "live & love", "backwoodsman", "guns and bullets", "tesla science", "grognak", "astoundingly", "tales from the west virginia", "u.s. covert", "unstoppables", "scouts' life")):
+    if upperType == "NOTES":
+        return "Note / Map"
+    if upperType == "MODS":
+        return "Legendary Mod" if starsInt > 0 else "Mod"
+    if upperType in ("AID", "OTHER") and any(tok in lowName for tok in magazineNameTokens):
         return "Bobblehead / Magazine"
+
     typeMap = {
-        "APPAREL": "Apparel",
-        "MODS": "Legendary Mod",
-        "NOTES": "Plan / Recipe",
         "WEAPON": "Weapon",
         "ARMOR": "Armor / PA",
-        "AID": "Aid / Food / Chem",
-        "FOOD_WATER": "Aid / Food / Chem",
+        "APPAREL": "Apparel",
+        "AID": "Aid / Chem / Serum",
+        "FOOD_WATER": "Food / Drink",
         "JUNK": "Junk / Flux",
         "AMMO": "Ammo",
-        "MISC": "Misc / Collectibles",
-        "HOLO": "Misc / Collectibles",
+        "HOLO": "Holotape",
+        "MISC": "Misc",
     }
-    return typeMap.get(upperType, "Other")
+    if upperType in typeMap:
+        return typeMap[upperType]
+
+    # Fallback name heuristics only when neither itemType nor filterFlag was provided
+    if "treasure map" in lowName or lowName.endswith(" note"):
+        return "Note / Map"
+    if "holotape" in lowName:
+        return "Holotape"
+    if any(k in lowName for k in ("serum", "stimpak", "radaway", "rad-x", "mentats", "psychobuff", "overdrive", "stealth boy", "lunchbox")):
+        return "Aid / Chem / Serum"
+    if any(k in lowName for k in ("nuka-", "company tea", "canned ", "soup", "water", "coffee", "honey", "bubblegum", "sugar bombs")):
+        return "Food / Drink"
+    if any(k in lowName for k in ("round", "cartridge", "ammo", "fusion cell", "plasma core", "fusion core", "railway spike", "camera film")):
+        return "Ammo"
+    if any(k in lowName for k in ("bait", "plushie", "card", "bobby pin", "key", "token", "ore")):
+        return "Misc"
+    if any(k in lowName for k in ("flux", "scrap", "junk", "bulk ")):
+        return "Junk / Flux"
+    if any(k in lowName for k in ("mask", "jumpsuit", "coat", "dress", "uniform", "hat", "hood", "outfit", "asylum", "jacket", "suit")):
+        return "Apparel"
+    return "Other"
 
 
 def _extractRawRecordsFromJSON(parsedObj) -> tuple[list[dict], str | None, str | None]:
@@ -205,7 +302,7 @@ def _extractRawRecordsFromJSON(parsedObj) -> tuple[list[dict], str | None, str |
                 records.append(enriched)
                 return
 
-            # Inspect optional characterInfo / playerInfo / meta headers if present
+            # Inspect optional characterInfo / playerInfo / meta / Scaleform InfoData headers
             charHint = (
                 _cleanMetaTag(node.get("char"))
                 or _cleanMetaTag(node.get("characterName"))
@@ -217,6 +314,16 @@ def _extractRawRecordsFromJSON(parsedObj) -> tuple[list[dict], str | None, str |
                 or _cleanMetaTag(node.get("accountName"))
                 or parentAccount
             )
+            accInfoObj = node.get("AccountInfoData")
+            if isinstance(accInfoObj, dict):
+                accHint = _cleanMetaTag(accInfoObj.get("name")) or accHint
+            charInfoObj = node.get("CharacterInfoData")
+            if isinstance(charInfoObj, dict):
+                charHint = (
+                    _cleanMetaTag(charInfoObj.get("name"))
+                    or _cleanMetaTag(charInfoObj.get("characterName"))
+                    or charHint
+                )
             for infoKey in ("characterInfo", "playerInfo", "meta"):
                 infoObj = node.get(infoKey)
                 if isinstance(infoObj, dict):
@@ -239,7 +346,7 @@ def _extractRawRecordsFromJSON(parsedObj) -> tuple[list[dict], str | None, str |
                 detectedAccount = accHint
 
             for key, val in node.items():
-                if key in ("apiMethods", "characterInfo", "playerInfo", "meta"):
+                if key in ("apiMethods", "characterInfo", "playerInfo", "meta", "AccountInfoData", "CharacterInfoData"):
                     continue
                 nextChar = charHint
                 nextAccount = accHint
@@ -390,7 +497,10 @@ def parseInventoryExport(
         if qtyVal <= 0:
             continue
 
-        itemType = _normalizeItemType(row.get("itemType") or row.get("itemCategory"))
+        rawTypeVal = row.get("itemType")
+        if not rawTypeVal and row.get("itemCategory") not in (None, "", 0, "0"):
+            rawTypeVal = row.get("itemCategory")
+        itemType = _normalizeItemType(rawTypeVal) if rawTypeVal else _itemTypeFromFilterFlag(row.get("filterFlag"))
         itemLevel = _parseInt(row.get("itemLevel"), defaultVal=0)
         explicitStars = _parseInt(row.get("numLegendaryStars"), defaultVal=0)
         isTradable = _parseBool(row.get("isTradable"), defaultVal=True)

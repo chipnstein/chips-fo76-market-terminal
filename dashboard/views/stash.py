@@ -26,7 +26,12 @@ from database.personal_stash_db import (
     validPlatforms,
     validTradeTypes,
 )
-from utils.inventory_parser import loadCatalogLookup, parseInventoryExport
+from utils.inventory_parser import (
+    loadCatalogLookup,
+    mapParserTypeToStashCategory,
+    parseInventoryExport,
+    stashItemCategories,
+)
 from utils.price_guard import buildMarketReferenceMap, normalizePriceKey
 from utils.screenshot_ocr import (
     findTesseractBinary,
@@ -47,19 +52,7 @@ from utils.stash_storage import (
 )
 from utils.timezone_helper import formatLocalDateTime
 
-itemCategories = [
-    "Apparel",
-    "Legendary Mod",
-    "Plan / Recipe",
-    "Weapon",
-    "Armor / PA",
-    "Bobblehead / Magazine",
-    "Aid / Food / Chem",
-    "Junk / Flux",
-    "Ammo",
-    "Misc / Collectibles",
-    "Other",
-]
+itemCategories = list(stashItemCategories)
 
 currencyLabels = {
     "L": "Leaders (L)",
@@ -81,28 +74,6 @@ def getCachedOCRCatalogIndex() -> dict:
 def getCachedCatalogNames() -> list[str]:
     _, sortedNames = getCachedCatalogData()
     return sortedNames
-
-
-def mapParserTypeToStashCategory(parserType: str, itemName: str = "") -> str:
-    """Maps Invent-O-Matic-Stash itemType codes into My Stash display categories."""
-    upperType = str(parserType or "").upper()
-    inferred = inferItemCategory(itemName)
-    if inferred in ("Plan / Recipe", "Bobblehead / Magazine"):
-        return inferred
-    typeMap = {
-        "APPAREL": "Apparel",
-        "MODS": "Legendary Mod",
-        "NOTES": "Plan / Recipe",
-        "WEAPON": "Weapon",
-        "ARMOR": "Armor / PA",
-        "AID": "Aid / Food / Chem",
-        "FOOD_WATER": "Aid / Food / Chem",
-        "JUNK": "Junk / Flux",
-        "AMMO": "Ammo",
-        "MISC": "Misc / Collectibles",
-        "HOLO": "Misc / Collectibles",
-    }
-    return typeMap.get(upperType, inferred)
 
 
 def buildWTSTradeListMarkdown(
@@ -204,23 +175,8 @@ def getCachedPriceRefMap(platformCode: str) -> dict:
 
 
 def inferItemCategory(itemName: str) -> str:
-    lowerName = str(itemName or "").lower()
-    if lowerName.startswith("plan:") or lowerName.startswith("recipe:"):
-        return "Plan / Recipe"
-    if "bobblehead" in lowerName or any(
-        mag in lowerName
-        for mag in ("live & love", "backwoodsman", "guns and bullets", "tesla science", "grognak", "astoundingly", "tumblers", "unstoppables", "scouts' life", "u.s. covert")
-    ):
-        return "Bobblehead / Magazine"
-    if any(k in lowerName for k in ("mask", "jumpsuit", "coat", "dress", "uniform", "hat", "hood", "outfit", "asylum", "jacket", "apparel", "suit")):
-        return "Apparel"
-    if any(k in lowerName for k in ("flux", "scrap", "junk", "adhesive", "lead", "acid", "oil", "steel", "copper", "aluminum")):
-        return "Junk / Flux"
-    if any(k in lowerName for k in ("ammo", "cell", "cartridge", "fuel", "core", ".45", ".50", "5.56", "2mm", "spike")):
-        return "Ammo"
-    if any(k in lowerName for k in ("mentats", "coffee", "nuka", "stimpak", "radaway", "sunshine", "honey", "serum", "stealth boy", "psychobuff", "overdrive")):
-        return "Aid / Food / Chem"
-    return "Other"
+    """Infers a default My Stash category from an item's name for manual + Add Item entry."""
+    return mapParserTypeToStashCategory("OTHER", itemName, starCount=0)
 
 
 def _formatCompactNumber(val: float | None) -> str:
@@ -1964,7 +1920,14 @@ with tabImport:
                     key="pcImportRevSearch",
                 )
             mappedCategories = sorted(
-                {mapParserTypeToStashCategory(it["itemType"], customOverrides.get(it["itemKey"], it["cleanName"])) for it in scopedImportItems}
+                {
+                    mapParserTypeToStashCategory(
+                        it["itemType"],
+                        customOverrides.get(it["itemKey"], it["cleanName"]),
+                        starCount=int(it.get("starCount") or 0),
+                    )
+                    for it in scopedImportItems
+                }
             )
             with colRevCat:
                 revCat = st.selectbox("Category", options=["All"] + mappedCategories, key="pcImportRevCat")
@@ -1972,7 +1935,11 @@ with tabImport:
             visibleImportItems = []
             for it in scopedImportItems:
                 resolvedName = customOverrides.get(it["itemKey"], it["cleanName"])
-                mappedCat = mapParserTypeToStashCategory(it["itemType"], resolvedName)
+                mappedCat = mapParserTypeToStashCategory(
+                    it["itemType"],
+                    resolvedName,
+                    starCount=int(it.get("starCount") or 0),
+                )
                 if revSearch.strip() and revSearch.strip().lower() not in resolvedName.lower():
                     continue
                 if revCat != "All" and mappedCat != revCat:
@@ -2060,7 +2027,11 @@ with tabImport:
                             "item_type": (
                                 ov["category"]
                                 if ov
-                                else mapParserTypeToStashCategory(it["itemType"], resolvedName)
+                                else mapParserTypeToStashCategory(
+                                    it["itemType"],
+                                    resolvedName,
+                                    starCount=int(it.get("starCount") or 0),
+                                )
                             ),
                             "notes": "",
                         }
