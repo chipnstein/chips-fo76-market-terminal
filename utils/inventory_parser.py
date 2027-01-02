@@ -135,41 +135,117 @@ def _detectDelimiter(headerLine: str) -> str:
     return bestDelim if bestCount > 0 else ","
 
 
-def _extractRawRecordsFromJSON(parsedObj) -> tuple[list[dict], str | None]:
+def _cleanMetaTag(rawVal: object) -> str | None:
+    """Extracts a clean non-placeholder account or character tag from an export field."""
+    if rawVal is None or isinstance(rawVal, bool):
+        return None
+    textVal = str(rawVal).strip()
+    if not textVal or textVal.lower() in ("---", "_", "null", "none", "n/a", "unknown", "default"):
+        return None
+    return textVal[:64]
+
+
+def mapParserTypeToStashCategory(parserType: str, itemName: str = "") -> str:
+    """Maps Invent-O-Matic-Stash itemType codes into My Stash display categories (zero Streamlit dep)."""
+    upperType = str(parserType or "").upper()
+    lowName = str(itemName or "").lower()
+    if lowName.startswith("plan:") or lowName.startswith("recipe:") or " plan" in lowName:
+        return "Plan / Recipe"
+    if any(tok in lowName for tok in ("bobblehead", "live & love", "backwoodsman", "guns and bullets", "tesla science", "grognak", "astoundingly", "tales from the west virginia", "u.s. covert", "unstoppables", "scouts' life")):
+        return "Bobblehead / Magazine"
+    typeMap = {
+        "APPAREL": "Apparel",
+        "MODS": "Legendary Mod",
+        "NOTES": "Plan / Recipe",
+        "WEAPON": "Weapon",
+        "ARMOR": "Armor / PA",
+        "AID": "Aid / Food / Chem",
+        "FOOD_WATER": "Aid / Food / Chem",
+        "JUNK": "Junk / Flux",
+        "AMMO": "Ammo",
+        "MISC": "Misc / Collectibles",
+        "HOLO": "Misc / Collectibles",
+    }
+    return typeMap.get(upperType, "Other")
+
+
+def _extractRawRecordsFromJSON(parsedObj) -> tuple[list[dict], str | None, str | None]:
     """
     Walks Invent-O-Matic-Stash JSON structures (list of items, {'items': [...]},
-    or nested character dicts) and returns (flatItemDicts, detectedCharacterName).
+    or nested character/account dicts) and returns (flatItemDicts, detectedCharacter, detectedAccount).
     """
     records: list[dict] = []
     detectedChar: str | None = None
+    detectedAccount: str | None = None
 
-    def _walk(node, parentChar: str | None = None) -> None:
-        nonlocal detectedChar
+    def _walk(node, parentChar: str | None = None, parentAccount: str | None = None) -> None:
+        nonlocal detectedChar, detectedAccount
         if isinstance(node, list):
             for entry in node:
                 if isinstance(entry, dict) and ("text" in entry or "name" in entry):
-                    if parentChar and not entry.get("char"):
-                        entry = {**entry, "char": parentChar}
-                    records.append(entry)
+                    enriched = entry
+                    if (parentChar and not entry.get("char")) or (parentAccount and not entry.get("account")):
+                        enriched = {**entry}
+                        if parentChar and not enriched.get("char"):
+                            enriched["char"] = parentChar
+                        if parentAccount and not enriched.get("account"):
+                            enriched["account"] = parentAccount
+                    records.append(enriched)
                 else:
-                    _walk(entry, parentChar=parentChar)
+                    _walk(entry, parentChar=parentChar, parentAccount=parentAccount)
         elif isinstance(node, dict):
             if "text" in node and ("count" in node or "itemType" in node or "filterFlag" in node):
-                if parentChar and not node.get("char"):
-                    node = {**node, "char": parentChar}
-                records.append(node)
+                enriched = node
+                if (parentChar and not node.get("char")) or (parentAccount and not node.get("account")):
+                    enriched = {**node}
+                    if parentChar and not enriched.get("char"):
+                        enriched["char"] = parentChar
+                    if parentAccount and not enriched.get("account"):
+                        enriched["account"] = parentAccount
+                records.append(enriched)
                 return
 
-            charHint = node.get("char") or node.get("characterName") or parentChar
-            if isinstance(charHint, str) and charHint.strip() and not detectedChar:
-                detectedChar = charHint.strip()
+            # Inspect optional characterInfo / playerInfo / meta headers if present
+            charHint = (
+                _cleanMetaTag(node.get("char"))
+                or _cleanMetaTag(node.get("characterName"))
+                or _cleanMetaTag(node.get("charName"))
+                or parentChar
+            )
+            accHint = (
+                _cleanMetaTag(node.get("account"))
+                or _cleanMetaTag(node.get("accountName"))
+                or parentAccount
+            )
+            for infoKey in ("characterInfo", "playerInfo", "meta"):
+                infoObj = node.get(infoKey)
+                if isinstance(infoObj, dict):
+                    charHint = (
+                        _cleanMetaTag(infoObj.get("char"))
+                        or _cleanMetaTag(infoObj.get("characterName"))
+                        or _cleanMetaTag(infoObj.get("charName"))
+                        or _cleanMetaTag(infoObj.get("name"))
+                        or charHint
+                    )
+                    accHint = (
+                        _cleanMetaTag(infoObj.get("account"))
+                        or _cleanMetaTag(infoObj.get("accountName"))
+                        or accHint
+                    )
+
+            if charHint and not detectedChar:
+                detectedChar = charHint
+            if accHint and not detectedAccount:
+                detectedAccount = accHint
 
             for key, val in node.items():
                 if key in ("apiMethods", "characterInfo", "playerInfo", "meta"):
                     continue
                 nextChar = charHint
+                nextAccount = accHint
                 if isinstance(val, dict) and ("playerInventory" in val or "stashInventory" in val or "items" in val):
-                    nextChar = key if key not in ("items", "data", "inventory") else charHint
+                    if key not in ("items", "data", "inventory"):
+                        nextChar = _cleanMetaTag(key) or charHint
                 if key in ("playerInventory", "stashInventory") and isinstance(val, list):
                     for itemRow in val:
                         if isinstance(itemRow, dict):
@@ -177,12 +253,14 @@ def _extractRawRecordsFromJSON(parsedObj) -> tuple[list[dict], str | None]:
                             enriched.setdefault("source", key)
                             if nextChar:
                                 enriched.setdefault("char", nextChar)
+                            if nextAccount:
+                                enriched.setdefault("account", nextAccount)
                             records.append(enriched)
                 else:
-                    _walk(val, parentChar=nextChar)
+                    _walk(val, parentChar=nextChar, parentAccount=nextAccount)
 
     _walk(parsedObj)
-    return records, detectedChar
+    return records, detectedChar, detectedAccount
 
 
 def _cleanItemNameAndStars(rawText: str, itemType: str, explicitStars: int) -> tuple[str, int, bool]:
@@ -268,6 +346,7 @@ def parseInventoryExport(
             "format": "empty",
             "delimiter": "",
             "detectedCharacter": None,
+            "detectedAccount": None,
             "rawRowCount": 0,
             "items": [],
         }
@@ -276,13 +355,14 @@ def parseInventoryExport(
     detectedFormat = "csv"
     detectedDelim = ""
     detectedChar: str | None = None
+    detectedAccount: str | None = None
     rawRows: list[dict] = []
 
     # 1. Auto-detect JSON vs delimited CSV/INI
     if textContent[0] in ("{", "["):
         try:
             jsonObj = json.loads(textContent)
-            rawRows, detectedChar = _extractRawRecordsFromJSON(jsonObj)
+            rawRows, detectedChar, detectedAccount = _extractRawRecordsFromJSON(jsonObj)
             detectedFormat = "json"
         except json.JSONDecodeError as err:
             raise ValueError(f"File looks like JSON but could not be parsed: {err}") from err
@@ -299,7 +379,7 @@ def parseInventoryExport(
             normRow = {str(k).strip(): v for k, v in row.items() if k is not None}
             rawRows.append(normRow)
 
-    # 2. Normalize & consolidate stackable rows (keep distinct star tiers/levels separate)
+    # 2. Normalize & consolidate stackable rows (keep distinct star tiers/levels/characters separate)
     consolidated: dict[tuple, dict] = {}
     for row in rawRows:
         rawName = str(row.get("text") or row.get("name") or "").strip()
@@ -315,9 +395,12 @@ def parseInventoryExport(
         explicitStars = _parseInt(row.get("numLegendaryStars"), defaultVal=0)
         isTradable = _parseBool(row.get("isTradable"), defaultVal=True)
         sourceLoc = str(row.get("source") or "stashInventory").strip()
-        rowChar = str(row.get("char") or "").strip()
-        if rowChar and rowChar not in ("---", "_") and not detectedChar:
+        rowChar = _cleanMetaTag(row.get("char") or row.get("characterName") or row.get("charName"))
+        rowAccount = _cleanMetaTag(row.get("account") or row.get("accountName"))
+        if rowChar and not detectedChar:
             detectedChar = rowChar
+        if rowAccount and not detectedAccount:
+            detectedAccount = rowAccount
 
         cleanName, starCount, looksCustom = _cleanItemNameAndStars(
             rawName,
@@ -329,12 +412,15 @@ def parseInventoryExport(
         isCustomOrUnmatched = looksCustom or (not isCatalogMatched)
 
         # Unique item key: merges identical stacks across playerInventory + stashInventory
+        # within the same (account, char) scope.
         itemKeyTuple = (
             buildCleanLookupKey(displayName),
             itemType,
             starCount,
             itemLevel,
             isTradable,
+            (rowAccount or "").lower(),
+            (rowChar or "").lower(),
         )
         itemKeyStr = "|".join(str(p) for p in itemKeyTuple)
 
@@ -360,6 +446,8 @@ def parseInventoryExport(
                 "totalQty": qtyVal,
                 "invQty": invQty,
                 "stashQty": stashQty,
+                "accountName": rowAccount,
+                "charName": rowChar,
             }
 
     itemsList = sorted(
@@ -371,6 +459,7 @@ def parseInventoryExport(
         "format": detectedFormat,
         "delimiter": detectedDelim,
         "detectedCharacter": detectedChar,
+        "detectedAccount": detectedAccount,
         "rawRowCount": len(rawRows),
         "items": itemsList,
     }

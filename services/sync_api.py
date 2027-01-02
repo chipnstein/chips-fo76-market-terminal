@@ -32,6 +32,7 @@ if str(rootDir) not in sys.path:
     sys.path.insert(0, str(rootDir))
 
 from database.personal_challenges_db import PersonalChallengesDB
+from database.personal_stash_db import PersonalStashDB
 from utils.challenge_storage import (
     _reconcileUserStateWithSnapshot,
     computeImportDiff,
@@ -39,13 +40,18 @@ from utils.challenge_storage import (
     normalizeUserState,
     parseModExportJSON,
 )
+from utils.inventory_parser import (
+    loadCatalogLookup,
+    mapParserTypeToStashCategory,
+    parseInventoryExport,
+)
 
-# Per-token upload cooldown (protects Pi 4 CPU & SD card against misbehaving loops)
+# Per-token+endpoint upload cooldown (protects Pi 4 CPU & SD card against misbehaving loops)
 minUploadIntervalSeconds: float = 15.0
 maxCompressedBodyBytes: int = maxUploadBytes
 
 _rateLimitLock = threading.Lock()
-_lastUploadMonoByTokenID: dict[int, float] = {}
+_lastUploadMonoByKey: dict[tuple[int, str], float] = {}
 
 
 def _noStoreJSON(payload: dict, statusCode: int = 200, extraHeaders: dict | None = None) -> JSONResponse:
@@ -97,28 +103,34 @@ def _safeDecompressGzip(rawBytes: bytes, maxOutputBytes: int) -> bytes:
     return b"".join(outParts)
 
 
-def _checkAndRecordRateLimit(tokenID: int) -> float:
+def _checkAndRecordRateLimit(tokenID: int, endpointKey: str = "challenges") -> float:
     """Returns 0.0 if allowed, or remaining cooldown seconds if rate-limited."""
     nowMono = time.monotonic()
+    bucketKey = (int(tokenID), str(endpointKey))
     with _rateLimitLock:
-        prevMono = _lastUploadMonoByTokenID.get(tokenID)
+        prevMono = _lastUploadMonoByKey.get(bucketKey)
         if prevMono is not None:
             elapsed = nowMono - prevMono
             if elapsed < minUploadIntervalSeconds:
                 return max(1.0, minUploadIntervalSeconds - elapsed)
-        _lastUploadMonoByTokenID[tokenID] = nowMono
+        _lastUploadMonoByKey[bucketKey] = nowMono
         # Prune old entries periodically so memory stays bounded indefinitely
-        if len(_lastUploadMonoByTokenID) > 5000:
+        if len(_lastUploadMonoByKey) > 5000:
             cutoff = nowMono - 3600.0
-            staleKeys = [k for k, ts in _lastUploadMonoByTokenID.items() if ts < cutoff]
+            staleKeys = [k for k, ts in _lastUploadMonoByKey.items() if ts < cutoff]
             for k in staleKeys:
-                _lastUploadMonoByTokenID.pop(k, None)
+                _lastUploadMonoByKey.pop(k, None)
     return 0.0
 
 
-def createSyncApp(challengesDB: PersonalChallengesDB | None = None) -> Starlette:
-    """Factory creating the Starlette ASGI app (accepts custom DB path for isolated testing)."""
+def createSyncApp(
+    challengesDB: PersonalChallengesDB | None = None,
+    stashDB: PersonalStashDB | None = None,
+) -> Starlette:
+    """Factory creating the Starlette ASGI app (accepts custom DB paths for isolated testing)."""
     dbHandle = challengesDB if challengesDB is not None else PersonalChallengesDB()
+    stashDBHandle = stashDB if stashDB is not None else PersonalStashDB()
+    catalogLookupMap, _ = loadCatalogLookup()
 
     async def healthEndpoint(_request: Request) -> JSONResponse:
         return _noStoreJSON({"ok": True, "service": "terminal76-sync-api", "version": 1})
@@ -148,7 +160,7 @@ def createSyncApp(challengesDB: PersonalChallengesDB | None = None) -> Starlette
         if not tokenInfo:
             return _noStoreJSON({"ok": False, "error": "unauthorized"}, statusCode=401)
 
-        retryAfterSec = _checkAndRecordRateLimit(tokenInfo["id"])
+        retryAfterSec = _checkAndRecordRateLimit(tokenInfo["id"], "challenges")
         if retryAfterSec > 0.0:
             retryInt = int(retryAfterSec + 0.99)
             return _noStoreJSON(
@@ -209,10 +221,143 @@ def createSyncApp(challengesDB: PersonalChallengesDB | None = None) -> Starlette
             }
         )
 
+    async def syncStashEndpoint(request: Request) -> JSONResponse:
+        bearerToken = _extractBearerToken(request)
+        tokenInfo = dbHandle.verifySyncToken(bearerToken, requiredScope="stash:write", touchLastUsed=True)
+        if not tokenInfo:
+            return _noStoreJSON(
+                {"ok": False, "error": "unauthorized_or_relink_required"},
+                statusCode=401,
+            )
+
+        retryAfterSec = _checkAndRecordRateLimit(tokenInfo["id"], "stash")
+        if retryAfterSec > 0.0:
+            retryInt = int(retryAfterSec + 0.99)
+            return _noStoreJSON(
+                {
+                    "ok": False,
+                    "error": "rate_limited",
+                    "retry_after_seconds": retryInt,
+                },
+                statusCode=429,
+                extraHeaders={"Retry-After": str(retryInt)},
+            )
+
+        try:
+            rawBody = await _readBoundedBody(request, maxCompressedBodyBytes)
+        except ValueError as sizeErr:
+            return _noStoreJSON({"ok": False, "error": str(sizeErr)}, statusCode=413)
+
+        if not rawBody:
+            return _noStoreJSON({"ok": False, "error": "Request body is empty."}, statusCode=400)
+
+        contentEncoding = str(request.headers.get("content-encoding") or "").strip().lower()
+        if contentEncoding == "gzip" or (len(rawBody) >= 2 and rawBody[0] == 0x1F and rawBody[1] == 0x8B):
+            try:
+                rawBody = _safeDecompressGzip(rawBody, maxUploadBytes)
+            except (zlib.error, ValueError) as gzErr:
+                return _noStoreJSON({"ok": False, "error": f"Invalid gzip payload: {gzErr}"}, statusCode=400)
+
+        try:
+            parsedExport = parseInventoryExport(rawBody, catalogLookup=catalogLookupMap)
+        except ValueError as parseErr:
+            return _noStoreJSON({"ok": False, "error": str(parseErr)}, statusCode=400)
+
+        rawItems = parsedExport.get("items") or []
+        if not rawItems:
+            return _noStoreJSON({"ok": False, "error": "No valid inventory items found in export."}, statusCode=400)
+
+        qParams = request.query_params
+        platformCode = str(qParams.get("platform") or "PC").strip().upper()
+        if platformCode not in ("PC", "PS", "XB"):
+            platformCode = "PC"
+        syncMode = str(qParams.get("mode") or "sync").strip().lower()
+        replaceExisting = syncMode != "merge"
+        tradableOnly = str(qParams.get("tradable_only") or "1").strip().lower() not in ("0", "false", "no")
+
+        # Group items by detected (accountName, charName) so even multi-character dumps
+        # automatically route each character cleanly to its own Account/Character slot.
+        fallbackAcc = parsedExport.get("detectedAccount")
+        fallbackChar = parsedExport.get("detectedCharacter")
+        groupedItems: dict[tuple[str | None, str | None], list[dict]] = {}
+        for item in rawItems:
+            if tradableOnly and not item.get("isTradable", True):
+                continue
+            accTag = item.get("accountName") or fallbackAcc
+            charTag = item.get("charName") or fallbackChar
+            scopeKey = (accTag, charTag)
+            groupedItems.setdefault(scopeKey, []).append(
+                {
+                    "item_name": item["cleanName"],
+                    "item_type": mapParserTypeToStashCategory(item["itemType"], item["cleanName"]),
+                    "star_count": int(item.get("starCount") or 0),
+                    "qty": int(item.get("totalQty") or 1),
+                    "notes": "",
+                }
+            )
+
+        if not groupedItems:
+            return _noStoreJSON(
+                {"ok": False, "error": "No tradable items found in export."},
+                statusCode=400,
+            )
+
+        ownerDiscordID = tokenInfo["owner_discord_id"]
+        slotsSynced: list[dict] = []
+        totalItemsSynced = 0
+        for (accTag, charTag), batchList in groupedItems.items():
+            accSlot, charSlot, resolvedCharName = stashDBHandle.resolveAutoImportSlot(
+                ownerID=ownerDiscordID,
+                platform=platformCode,
+                detectedAccount=accTag,
+                detectedCharacter=charTag,
+            )
+            impSummary = stashDBHandle.importCharacterItems(
+                ownerID=ownerDiscordID,
+                platform=platformCode,
+                accountSlot=accSlot,
+                charSlot=charSlot,
+                itemsList=batchList,
+                replaceExisting=replaceExisting,
+            )
+            slotTotal = len(batchList)
+            totalItemsSynced += slotTotal
+            slotsSynced.append(
+                {
+                    "account_slot": accSlot,
+                    "account_name": accTag or f"Account {accSlot}",
+                    "char_slot": charSlot,
+                    "char_name": resolvedCharName,
+                    "item_count": slotTotal,
+                    "added": int(impSummary.get("added") or 0),
+                    "updated": int(impSummary.get("updated") or 0),
+                    "removed": int(impSummary.get("removed") or 0),
+                }
+            )
+
+        firstSlot = slotsSynced[0]
+        return _noStoreJSON(
+            {
+                "ok": True,
+                "format": str(parsedExport.get("format") or "json"),
+                "mode": "sync" if replaceExisting else "merge",
+                "total_items": totalItemsSynced,
+                "slot_count": len(slotsSynced),
+                "account_slot": firstSlot["account_slot"],
+                "char_slot": firstSlot["char_slot"],
+                "char_name": firstSlot["char_name"],
+                "added": sum(s["added"] for s in slotsSynced),
+                "updated": sum(s["updated"] for s in slotsSynced),
+                "removed": sum(s["removed"] for s in slotsSynced),
+                "slots_synced": slotsSynced,
+            }
+        )
+
     routes = [
         Route("/api/sync/health", healthEndpoint, methods=["GET"]),
         Route("/api/sync/me", meEndpoint, methods=["GET"]),
         Route("/api/sync/challenges", syncChallengesEndpoint, methods=["POST"]),
+        Route("/api/sync/stash", syncStashEndpoint, methods=["POST"]),
     ]
     return Starlette(debug=False, routes=routes)
 

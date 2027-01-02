@@ -154,6 +154,18 @@ class PersonalStashDB:
             )
             conn.execute(
                 """
+                CREATE TABLE IF NOT EXISTS stash_account_aliases (
+                    owner_discord_id TEXT NOT NULL,
+                    platform TEXT NOT NULL,
+                    account_slot INTEGER NOT NULL,
+                    account_name TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY (owner_discord_id, platform, account_slot)
+                )
+                """
+            )
+            conn.execute(
+                """
                 CREATE INDEX IF NOT EXISTS idx_pstash_items_scope
                 ON stash_items (owner_discord_id, platform, account_slot, char_slot)
                 """
@@ -658,6 +670,122 @@ class PersonalStashDB:
                 (itemID, ownerID),
             )
             return cur.rowcount > 0
+
+    def resolveAutoImportSlot(
+        self,
+        ownerID: str,
+        platform: str = "PC",
+        detectedAccount: str | None = None,
+        detectedCharacter: str | None = None,
+    ) -> tuple[int, int, str]:
+        """
+        Automatically resolves (accountSlot, charSlot, resolvedCharName) from an
+        Invent-O-Matic-Stash export's optional `account` and `char` tags:
+        - Matches existing account aliases (case-insensitive) or claims the first
+          unassigned account slot (1..3); defaults to Account 1 if omitted.
+        - Matches existing character names (case-insensitive) within that account,
+          renames untouched empty 'Main' in Slot 1, or claims the first free slot (1..5);
+          defaults to Character 1 if omitted or if all 5 slots are already named.
+        """
+        safePlatform = platform if platform in validPlatforms else "PC"
+        cleanAcc = str(detectedAccount or "").strip()[:64]
+        cleanChar = str(detectedCharacter or "").strip()[:48]
+        nowISO = _utcNowISO()
+
+        with closing(self._connect()) as conn, conn:
+            # 1. Resolve account_slot (1..3)
+            accountSlot = 1
+            if cleanAcc:
+                aliasRows = conn.execute(
+                    """
+                    SELECT account_slot, account_name FROM stash_account_aliases
+                    WHERE owner_discord_id = ? AND platform = ?
+                    ORDER BY account_slot ASC
+                    """,
+                    (ownerID, safePlatform),
+                ).fetchall()
+                matchedAccSlot: int | None = None
+                usedAccSlots: set[int] = set()
+                for row in aliasRows:
+                    slotNum = int(row["account_slot"])
+                    usedAccSlots.add(slotNum)
+                    if str(row["account_name"] or "").strip().lower() == cleanAcc.lower():
+                        matchedAccSlot = slotNum
+                        break
+
+                if matchedAccSlot is not None:
+                    accountSlot = matchedAccSlot
+                else:
+                    freeSlot = next(
+                        (s for s in range(1, maxAccountSlots + 1) if s not in usedAccSlots),
+                        1,
+                    )
+                    accountSlot = freeSlot
+                    if freeSlot not in usedAccSlots:
+                        conn.execute(
+                            """
+                            INSERT OR REPLACE INTO stash_account_aliases
+                                (owner_discord_id, platform, account_slot, account_name, updated_at)
+                            VALUES (?, ?, ?, ?, ?)
+                            """,
+                            (ownerID, safePlatform, accountSlot, cleanAcc, nowISO),
+                        )
+
+            # 2. Resolve char_slot (1..5) within accountSlot
+            self._ensureMainCharacter(conn, ownerID, safePlatform, accountSlot)
+            charRows = conn.execute(
+                """
+                SELECT char_slot, char_name FROM stash_characters
+                WHERE owner_discord_id = ? AND platform = ? AND account_slot = ?
+                ORDER BY char_slot ASC
+                """,
+                (ownerID, safePlatform, accountSlot),
+            ).fetchall()
+            charsBySlot = {int(r["char_slot"]): str(r["char_name"] or "") for r in charRows}
+
+            if not cleanChar:
+                return accountSlot, 1, charsBySlot.get(1, "Main")
+
+            # 2a. Exact case-insensitive character name match
+            for slotNum, existingName in charsBySlot.items():
+                if existingName.strip().lower() == cleanChar.lower():
+                    return accountSlot, slotNum, existingName
+
+            # 2b. If Slot 1 is still default 'Main' with 0 items, adopt detectedCharacter cleanly
+            if charsBySlot.get(1, "").strip().lower() == "main":
+                slot1CntRow = conn.execute(
+                    """
+                    SELECT COUNT(*) AS cnt FROM stash_items
+                    WHERE owner_discord_id = ? AND platform = ? AND account_slot = ? AND char_slot = 1
+                    """,
+                    (ownerID, safePlatform, accountSlot),
+                ).fetchone()
+                if slot1CntRow and int(slot1CntRow["cnt"] or 0) == 0:
+                    conn.execute(
+                        """
+                        UPDATE stash_characters
+                        SET char_name = ?
+                        WHERE owner_discord_id = ? AND platform = ? AND account_slot = ? AND char_slot = 1
+                        """,
+                        (cleanChar, ownerID, safePlatform, accountSlot),
+                    )
+                    return accountSlot, 1, cleanChar
+
+            # 2c. Claim first unused character slot (1..5)
+            for candSlot in range(1, maxCharacterSlots + 1):
+                if candSlot not in charsBySlot:
+                    conn.execute(
+                        """
+                        INSERT INTO stash_characters
+                            (owner_discord_id, platform, account_slot, char_slot, char_name, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        """,
+                        (ownerID, safePlatform, accountSlot, candSlot, cleanChar, nowISO),
+                    )
+                    return accountSlot, candSlot, cleanChar
+
+            # 2d. All 5 character slots already named -> fall back cleanly to Slot 1
+            return accountSlot, 1, charsBySlot.get(1, "Main")
 
     def importCharacterItems(
         self,

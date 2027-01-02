@@ -693,7 +693,7 @@ class PersonalChallengesDB:
         ownerDiscordID: str,
         ownerDisplayName: str = "",
         label: str = "Terminal76 Sync App",
-        scopes: str = "challenges:write",
+        scopes: str = "challenges:write,stash:write",
         maxActivePerUser: int = 5,
     ) -> tuple[str, dict]:
         """

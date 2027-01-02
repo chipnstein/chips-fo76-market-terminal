@@ -121,8 +121,8 @@ def _renderPendingSyncLinkCard(ownerDiscordID: str | None, displayName: str) -> 
                 f"<strong>Connect Terminal76 Sync App to {escape(displayName)}?</strong></div>"
                 f"<div style='font-size:0.88rem; opacity:0.86; margin-bottom:0.65rem;'>"
                 f"Approving creates a revocable sync token scoped strictly to updating your own Lifetime Challenges "
-                f"on <code>terminal76.trade</code> and sends it to your local app on <code>127.0.0.1:{portVal}</code>. "
-                f"You can revoke access anytime from this page.</div>",
+                f"and My Stash exports on <code>terminal76.trade</code> and sends it to your local app on "
+                f"<code>127.0.0.1:{portVal}</code>. You can revoke access anytime from this page.</div>",
                 unsafe_allow_html=True,
             )
             colApprove, colCancel = st.columns([1.4, 0.9])
@@ -138,7 +138,7 @@ def _renderPendingSyncLinkCard(ownerDiscordID: str | None, displayName: str) -> 
                         ownerDiscordID=ownerDiscordID,
                         ownerDisplayName=displayName,
                         label="Terminal76 Sync App",
-                        scopes="challenges:write",
+                        scopes="challenges:write,stash:write",
                     )
                     queryStr = urlencode(
                         {
