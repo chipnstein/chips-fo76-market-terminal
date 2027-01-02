@@ -296,6 +296,89 @@ def _formatStarsBadge(starCount: int) -> str:
     return buildPillHTML("★" * stars, "bundle")
 
 
+@st.fragment
+def renderItemPriceCurrencyFragment(
+    stashStore: StashStore,
+    itemIDInt: int,
+    itemName: str,
+    initialAskingVal: int | None,
+    initialAskingCurr: str,
+    askScopeTag: str,
+) -> None:
+    """
+    Isolated per-row fragment for My Price + Currency controls so editing a price
+    or toggling Leaders/Caps persists to SQLite without refreshing the rest of the page.
+    """
+    askWidgetKey = f"stashAskInput_{askScopeTag}_{itemIDInt}"
+    validStateKey = f"stashAskValid_{askScopeTag}_{itemIDInt}"
+    currStateKey = f"stashAskCurr_{askScopeTag}_{itemIDInt}"
+
+    if askWidgetKey not in st.session_state:
+        st.session_state[askWidgetKey] = "" if initialAskingVal is None else str(initialAskingVal)
+    if validStateKey not in st.session_state:
+        st.session_state[validStateKey] = "" if initialAskingVal is None else str(initialAskingVal)
+    if currStateKey not in st.session_state:
+        st.session_state[currStateKey] = sanitizeAskingCurrency(initialAskingCurr)
+
+    # Flush Guest Mode browser cache safely outside widget callbacks when needed
+    if st.session_state.pop("_stashGuestNeedsBridgeFlush", False):
+        st.rerun(scope="app")
+
+    def _onPriceEdit() -> None:
+        rawInput = str(st.session_state.get(askWidgetKey) or "").strip()
+        if rawInput == "":
+            stashStore.updateItemAskingPrice(itemIDInt, None)
+            st.session_state[validStateKey] = ""
+            if not stashStore.isCloudSynced:
+                st.session_state["_stashGuestNeedsBridgeFlush"] = True
+            return
+        if not rawInput.isdigit():
+            # Strictly whole numbers (0..40000) only - restore last valid value
+            st.session_state[askWidgetKey] = str(st.session_state.get(validStateKey) or "")
+            st.toast(f"Enter whole numbers only (0–{maxAskingPrice:,}).")
+            return
+        parsedVal = int(rawInput)
+        if parsedVal > maxAskingPrice:
+            parsedVal = maxAskingPrice
+            st.session_state[askWidgetKey] = str(maxAskingPrice)
+            st.toast(f"Max expected price is {maxAskingPrice:,}.")
+        else:
+            # Normalize leading zeros (e.g. "0050" -> "50", "00" -> "0")
+            st.session_state[askWidgetKey] = str(parsedVal)
+        st.session_state[validStateKey] = st.session_state[askWidgetKey]
+        stashStore.updateItemAskingPrice(itemIDInt, parsedVal)
+        if not stashStore.isCloudSynced:
+            st.session_state["_stashGuestNeedsBridgeFlush"] = True
+
+    def _onCurrencyToggle() -> None:
+        nextCurrVal = "c" if sanitizeAskingCurrency(st.session_state.get(currStateKey)) == "L" else "L"
+        st.session_state[currStateKey] = nextCurrVal
+        stashStore.updateItemAskingCurrency(itemIDInt, nextCurrVal)
+        if not stashStore.isCloudSynced:
+            st.session_state["_stashGuestNeedsBridgeFlush"] = True
+
+    curAskCurr = sanitizeAskingCurrency(st.session_state.get(currStateKey))
+    colInp, colBtn = st.columns([0.88, 0.82], vertical_alignment="center")
+    with colInp:
+        st.text_input(
+            f"My Price for {itemName}",
+            label_visibility="collapsed",
+            placeholder="0–40000",
+            max_chars=5,
+            key=askWidgetKey,
+            on_change=_onPriceEdit,
+        )
+    with colBtn:
+        currBtnLabel = "Leaders" if curAskCurr == "L" else "Caps"
+        st.button(
+            currBtnLabel,
+            width="stretch",
+            help="Click to switch between Leaders (L) and Caps (c)",
+            key=f"stCurr_{askScopeTag}_{itemIDInt}",
+            on_click=_onCurrencyToggle,
+        )
+
+
 # --- Auth & Dual Storage Boot ---
 sessionUser = handle_discord_callback()
 listingsDB = ListingsDB()
@@ -641,11 +724,12 @@ def editStashItemDialog(itemRow: dict) -> None:
                     updateAskingPrice=True,
                     askingCurrency=newAskCurr,
                 )
-                # Keep inline row price widget synced immediately on rerun
+                # Keep inline row price & currency fragment synced immediately on rerun
                 askScopeTag = "cloud" if ownerDiscordID else "guest"
-                st.session_state[f"stashAskInput_{askScopeTag}_{itemRow['id']}"] = (
-                    "" if parsedAsk is None else str(parsedAsk)
-                )
+                askStr = "" if parsedAsk is None else str(parsedAsk)
+                st.session_state[f"stashAskInput_{askScopeTag}_{itemRow['id']}"] = askStr
+                st.session_state[f"stashAskValid_{askScopeTag}_{itemRow['id']}"] = askStr
+                st.session_state[f"stashAskCurr_{askScopeTag}_{itemRow['id']}"] = newAskCurr
                 st.toast("Stash item updated!")
                 st.rerun()
     with colDel:
@@ -1233,7 +1317,7 @@ with tabStash:
         # Pagination state (keeps DOM light & responsive when full exports contain hundreds of items)
         isMobileView = isMobileRequest()
         perPageOptions = [25, 50, 100]
-        defaultPerPage = 25 if isMobileView else 50
+        defaultPerPage = 25
         if "stashItemsPerPage" not in st.session_state:
             st.session_state["stashItemsPerPage"] = defaultPerPage
 
@@ -1244,7 +1328,7 @@ with tabStash:
                 options=perPageOptions,
                 index=perPageOptions.index(st.session_state["stashItemsPerPage"])
                 if st.session_state["stashItemsPerPage"] in perPageOptions
-                else 1,
+                else 0,
                 label_visibility="collapsed",
                 format_func=lambda n: f"{n} / page",
                 key="stashPerPageSelect",
@@ -1321,30 +1405,11 @@ with tabStash:
                 selSet.discard(itemID)
             st.session_state[mKey] = bool(vIDs) and all(vid in selSet for vid in vIDs)
 
-        def _onAskingPriceChange(itemID: int, wKey: str, prevPrice: int | None) -> None:
-            rawInput = str(st.session_state.get(wKey) or "").strip()
-            if rawInput == "":
-                store.updateItemAskingPrice(itemID, None)
-                return
-            if not rawInput.isdigit():
-                # Strictly positive integers (0..40000) only — restore previous valid value
-                st.session_state[wKey] = "" if prevPrice is None else str(prevPrice)
-                st.toast(f"Enter whole numbers only (0–{maxAskingPrice:,}).")
-                return
-            parsedVal = int(rawInput)
-            if parsedVal > maxAskingPrice:
-                parsedVal = maxAskingPrice
-                st.session_state[wKey] = str(maxAskingPrice)
-                st.toast(f"Max expected price is {maxAskingPrice:,}.")
-            else:
-                # Normalize leading zeros (e.g. "0050" -> "50", "00" -> "0")
-                st.session_state[wKey] = str(parsedVal)
-            store.updateItemAskingPrice(itemID, parsedVal)
-
         # Column headers with master Select All checkbox (Desktop & Mobile)
-        rowColWidths = [0.38, 2.38, 0.56, 1.16, 0.88, 0.82, 1.72]
+        headerColWidths = [0.38, 2.38, 0.56, 1.16, 0.88, 0.82, 1.72]
+        rowColWidths = [0.38, 2.38, 0.56, 1.16, 1.70, 1.72]
         if not isMobileView:
-            hSel, hItem, hQty, hPrice, hMyPrice, hCurr, hAct = st.columns(rowColWidths, vertical_alignment="center")
+            hSel, hItem, hQty, hPrice, hMyPrice, hCurr, hAct = st.columns(headerColWidths, vertical_alignment="center")
             with hSel:
                 st.checkbox(
                     "All",
@@ -1368,6 +1433,7 @@ with tabStash:
                 args=(visibleItemIDs, masterSelKey),
             )
 
+        askScopeTag = "cloud" if ownerDiscordID else "guest"
         for it in pageItems:
             itemIDInt = int(it["id"])
             rowSelKey = f"stashSelItem_{itemIDInt}"
@@ -1375,10 +1441,6 @@ with tabStash:
 
             curAskingVal = sanitizeAskingPrice(it.get("asking_price"))
             curAskingCurr = sanitizeAskingCurrency(it.get("asking_currency"))
-            askScopeTag = "cloud" if ownerDiscordID else "guest"
-            askWidgetKey = f"stashAskInput_{askScopeTag}_{itemIDInt}"
-            if askWidgetKey not in st.session_state:
-                st.session_state[askWidgetKey] = "" if curAskingVal is None else str(curAskingVal)
 
             medVal, maxVal, currCode = lookupItemMedianMax(it["item_name"], selectedPlatform)
             medMaxText = formatMedianMaxCell(medVal, maxVal, currCode)
@@ -1396,7 +1458,7 @@ with tabStash:
             )
 
             with st.container(border=True):
-                cSel, cItem, cQty, cVal, cMyPrice, cCurr, cAct = st.columns(
+                cSel, cItem, cQty, cVal, cPriceCtrl, cAct = st.columns(
                     rowColWidths, vertical_alignment="center"
                 )
                 with cSel:
@@ -1428,27 +1490,15 @@ with tabStash:
                         f"{escape(medMaxText)}</div>",
                         unsafe_allow_html=True,
                     )
-                with cMyPrice:
-                    st.text_input(
-                        f"My Price for {it['item_name']}",
-                        label_visibility="collapsed",
-                        placeholder="0–40000",
-                        max_chars=5,
-                        key=askWidgetKey,
-                        on_change=_onAskingPriceChange,
-                        args=(itemIDInt, askWidgetKey, curAskingVal),
+                with cPriceCtrl:
+                    renderItemPriceCurrencyFragment(
+                        store,
+                        itemIDInt,
+                        it["item_name"],
+                        curAskingVal,
+                        curAskingCurr,
+                        askScopeTag,
                     )
-                with cCurr:
-                    currBtnLabel = "Leaders" if curAskingCurr == "L" else "Caps"
-                    nextCurrVal = "c" if curAskingCurr == "L" else "L"
-                    if st.button(
-                        currBtnLabel,
-                        width="stretch",
-                        help="Click to switch between Leaders (L) and Caps (c)",
-                        key=f"stCurr_{askScopeTag}_{itemIDInt}",
-                    ):
-                        store.updateItemAskingCurrency(itemIDInt, nextCurrVal)
-                        st.rerun()
                 with cAct:
                     bSell, bMove, bEdit = st.columns([1.0, 1.0, 0.9], gap="small")
                     with bSell:
