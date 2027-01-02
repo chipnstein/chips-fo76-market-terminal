@@ -671,6 +671,43 @@ class PersonalStashDB:
             )
             return cur.rowcount > 0
 
+    def clearCharacterItems(
+        self,
+        ownerID: str,
+        platform: str,
+        accountSlot: int,
+        charSlot: int,
+        removeCharTab: bool = False,
+    ) -> dict:
+        """
+        Permanently deletes all stash items scoped strictly to one character slot
+        (never touches other characters, accounts, or trade_ledger).
+        Optionally removes the character tab itself when charSlot > 1.
+        """
+        safePlatform = platform if platform in validPlatforms else "PC"
+        safeAccount = max(1, min(maxAccountSlots, int(accountSlot)))
+        safeChar = max(1, min(maxCharacterSlots, int(charSlot)))
+        removedTab = False
+        with closing(self._connect()) as conn, conn:
+            cur = conn.execute(
+                """
+                DELETE FROM stash_items
+                WHERE owner_discord_id = ? AND platform = ? AND account_slot = ? AND char_slot = ?
+                """,
+                (ownerID, safePlatform, safeAccount, safeChar),
+            )
+            deletedCount = int(cur.rowcount or 0)
+            if removeCharTab and safeChar > 1:
+                tabCur = conn.execute(
+                    """
+                    DELETE FROM stash_characters
+                    WHERE owner_discord_id = ? AND platform = ? AND account_slot = ? AND char_slot = ?
+                    """,
+                    (ownerID, safePlatform, safeAccount, safeChar),
+                )
+                removedTab = bool(tabCur.rowcount and tabCur.rowcount > 0)
+        return {"deletedItems": deletedCount, "removedTab": removedTab}
+
     def resolveAutoImportSlot(
         self,
         ownerID: str,

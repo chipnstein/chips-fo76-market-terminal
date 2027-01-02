@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from html import escape
 import io
 import json
+import math
 
 import pandas as pd
 from PIL import Image
@@ -379,6 +380,72 @@ def importBackupDialog() -> None:
                 st.rerun()
             except Exception as err:
                 st.error(f"Could not import backup: {err}")
+
+
+@st.dialog("Clear Character Data", width="small")
+def clearCharacterDialog(
+    platformCode: str,
+    accountSlot: int,
+    charSlot: int,
+    charName: str,
+    itemCount: int,
+    totalUnits: int,
+) -> None:
+    st.markdown(
+        f"**Target:** {escape(platformCode)} • Account {accountSlot} • "
+        f"**{escape(charName)}** (Slot {charSlot})"
+    )
+    st.error(
+        f"Warning: This will permanently delete **{itemCount:,} item(s)** ({totalUnits:,} total qty), "
+        "including all custom asking prices and notes saved on this character. "
+        "**This action cannot be undone.**"
+    )
+    st.caption(
+        "Other characters, other accounts, and your Trade Tracker history will not be affected."
+    )
+
+    removeTabChoice = False
+    if charSlot > 1:
+        removeTabChoice = st.checkbox(
+            f"Also remove the '{charName}' character tab (Slot {charSlot})",
+            value=False,
+            key=f"chkClearRemoveTab_{platformCode}_{accountSlot}_{charSlot}",
+        )
+
+    confirmedClear = st.checkbox(
+        f"I understand this permanently clears {charName}'s inventory and cannot be undone",
+        value=False,
+        key=f"chkConfirmClearChar_{platformCode}_{accountSlot}_{charSlot}",
+    )
+
+    colConfirm, colCancel = st.columns(2)
+    with colConfirm:
+        if st.button(
+            "Permanently Clear",
+            type="primary",
+            disabled=not confirmedClear,
+            width="stretch",
+            key=f"btnConfirmClearChar_{platformCode}_{accountSlot}_{charSlot}",
+        ):
+            clearRes = store.clearCharacterItems(
+                platform=platformCode,
+                accountSlot=accountSlot,
+                charSlot=charSlot,
+                removeCharTab=removeTabChoice,
+            )
+            st.session_state["stashSelectedExportIDs"] = set()
+            st.session_state["stashInventoryPage"] = 1
+            if clearRes.get("removedTab"):
+                st.session_state["stashActiveCharSlot"] = "ALL"
+                st.toast(
+                    f"Cleared {clearRes['deletedItems']:,} item(s) and removed character tab '{charName}'."
+                )
+            else:
+                st.toast(f"Cleared {clearRes['deletedItems']:,} item(s) from '{charName}'.")
+            st.rerun()
+    with colCancel:
+        if st.button("Cancel", width="stretch", key=f"btnCancelClearChar_{platformCode}_{accountSlot}_{charSlot}"):
+            st.rerun()
 
 
 @st.dialog("Rename Character Tab", width="small")
@@ -1050,10 +1117,17 @@ with tabStash:
     selectedExportIDs: set[int] = st.session_state.setdefault("stashSelectedExportIDs", set())
     selectedExportIDs.intersection_update(fullAccountItemMap.keys())
 
-    # Search, Category filter, Export WTS, and + Add Item toolbar
-    colSearch, colCatFilter, colExportWTS, colAddBtn = st.columns(
-        [2.0, 1.15, 1.1, 0.95], vertical_alignment="bottom"
-    )
+    # Search, Category filter, Export WTS, + Add Item, and optional Clear Character toolbar
+    isSingleCharSelected = activeCharSlot != "ALL"
+    if isSingleCharSelected:
+        colSearch, colCatFilter, colExportWTS, colAddBtn, colClearBtn = st.columns(
+            [1.8, 1.05, 1.0, 0.9, 0.95], vertical_alignment="bottom"
+        )
+    else:
+        colSearch, colCatFilter, colExportWTS, colAddBtn = st.columns(
+            [2.0, 1.15, 1.1, 0.95], vertical_alignment="bottom"
+        )
+        colClearBtn = None
     with colSearch:
         stashSearch = st.text_input(
             "Search your stash",
@@ -1101,8 +1175,33 @@ with tabStash:
         if st.button("+ Add Item", type="primary", width="stretch", key="btnOpenAddStashItem"):
             defaultChar = 1 if activeCharSlot == "ALL" else int(activeCharSlot)
             addStashItemDialog(selectedPlatform, selectedAccountSlot, charactersList, defaultChar)
+    if colClearBtn is not None and isSingleCharSelected:
+        activeCharInt = int(activeCharSlot)
+        activeCharLabel = charNameBySlot.get(activeCharInt, f"Character {activeCharInt}")
+        charTotalUnits = sum(max(1, int(it.get("qty") or 1)) for it in allAccountItems)
+        canClearChar = bool(allAccountItems) or activeCharInt > 1
+        with colClearBtn:
+            if st.button(
+                "Clear Char",
+                width="stretch",
+                disabled=not canClearChar,
+                help=(
+                    f"Permanently clear all inventory items on '{activeCharLabel}'"
+                    if canClearChar
+                    else f"'{activeCharLabel}' has no items to clear"
+                ),
+                key=f"btnOpenClearChar_{selectedPlatform}_{selectedAccountSlot}_{activeCharInt}",
+            ):
+                clearCharacterDialog(
+                    selectedPlatform,
+                    selectedAccountSlot,
+                    activeCharInt,
+                    activeCharLabel,
+                    len(allAccountItems),
+                    charTotalUnits,
+                )
 
-    # Potential Value Totals Strip (Median / Max)
+    # Potential Value Totals Strip (Median / Max) across all matching items
     totals = computeStashTotals(filteredStashItems, selectedPlatform)
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Items Shown", f"{totals['uniqueItems']:,}")
@@ -1131,10 +1230,76 @@ with tabStash:
             else:
                 st.info("No stash items match your current search/category filter.")
     else:
-        visibleItemIDs = [int(it["id"]) for it in filteredStashItems]
-        masterSelKey = f"stashSelectAll_{selectedPlatform}_{selectedAccountSlot}_{activeCharSlot}"
+        # Pagination state (keeps DOM light & responsive when full exports contain hundreds of items)
+        isMobileView = isMobileRequest()
+        perPageOptions = [25, 50, 100]
+        defaultPerPage = 25 if isMobileView else 50
+        if "stashItemsPerPage" not in st.session_state:
+            st.session_state["stashItemsPerPage"] = defaultPerPage
+
+        colPageMeta, colPerPage, colTopPager = st.columns([2.2, 0.85, 1.45], vertical_alignment="center")
+        with colPerPage:
+            pageSize = st.selectbox(
+                "Per page",
+                options=perPageOptions,
+                index=perPageOptions.index(st.session_state["stashItemsPerPage"])
+                if st.session_state["stashItemsPerPage"] in perPageOptions
+                else 1,
+                label_visibility="collapsed",
+                format_func=lambda n: f"{n} / page",
+                key="stashPerPageSelect",
+            )
+            st.session_state["stashItemsPerPage"] = int(pageSize)
+
+        stashFilterSig = (
+            selectedPlatform,
+            int(selectedAccountSlot),
+            str(activeCharSlot),
+            stashSearch.strip().lower(),
+            stashCatFilter,
+            int(pageSize),
+        )
+        if st.session_state.get("stashLastFilterSig") != stashFilterSig:
+            st.session_state["stashLastFilterSig"] = stashFilterSig
+            st.session_state["stashInventoryPage"] = 1
+
+        totalFiltered = len(filteredStashItems)
+        totalPages = max(1, math.ceil(totalFiltered / int(pageSize)))
+        curPage = max(1, min(totalPages, int(st.session_state.get("stashInventoryPage", 1))))
+        st.session_state["stashInventoryPage"] = curPage
+
+        startIdx = (curPage - 1) * int(pageSize)
+        endIdx = min(totalFiltered, startIdx + int(pageSize))
+        pageItems = filteredStashItems[startIdx:endIdx]
+
+        selNote = f" • **{selectedCount} selected for WTS export**" if selectedCount > 0 else " • Tick items (or Select All) to enable **Export WTS**"
+        with colPageMeta:
+            st.caption(
+                f"Showing **{startIdx + 1}-{endIdx}** of **{totalFiltered:,}** item(s){selNote}. "
+                f"Static **Median / Max** shows read-only 90-day {selectedPlatform} unit values; "
+                f"**My Price** (0–40,000) & **Currency** (`Leaders` / `Caps`) feed into **Export WTS**."
+            )
+        with colTopPager:
+            if totalPages > 1:
+                pPrevTop, pLblTop, pNextTop = st.columns([1.0, 1.25, 1.0], vertical_alignment="center")
+                with pPrevTop:
+                    if st.button("Prev", disabled=(curPage <= 1), width="stretch", key="btnStashPrevTop"):
+                        st.session_state["stashInventoryPage"] = curPage - 1
+                        st.rerun()
+                with pLblTop:
+                    st.markdown(
+                        f"<div style='text-align:center; font-size:0.84rem; opacity:0.84;'>Page {curPage}/{totalPages}</div>",
+                        unsafe_allow_html=True,
+                    )
+                with pNextTop:
+                    if st.button("Next", disabled=(curPage >= totalPages), width="stretch", key="btnStashNextTop"):
+                        st.session_state["stashInventoryPage"] = curPage + 1
+                        st.rerun()
+
+        visibleItemIDs = [int(it["id"]) for it in pageItems]
+        masterSelKey = f"stashSelectAll_{selectedPlatform}_{selectedAccountSlot}_{activeCharSlot}_{curPage}"
         allVisibleChecked = bool(visibleItemIDs) and all(vid in selectedExportIDs for vid in visibleItemIDs)
-        # Keep master checkbox visual state synchronized when filters/tabs change
+        # Keep master checkbox visual state synchronized when filters/tabs/pages change
         st.session_state[masterSelKey] = allVisibleChecked
 
         def _onToggleAllVisible(vIDs: list[int], mKey: str) -> None:
@@ -1176,21 +1341,15 @@ with tabStash:
                 st.session_state[wKey] = str(parsedVal)
             store.updateItemAskingPrice(itemID, parsedVal)
 
-        selNote = f" • **{selectedCount} selected for WTS export**" if selectedCount > 0 else " • Tick items (or Select All) to enable **Export WTS**"
-        st.caption(
-            f"Showing {len(filteredStashItems):,} item(s) • Static **Median / Max** shows read-only 90-day {selectedPlatform} unit values; "
-            f"**My Price** (0–40,000) & **Currency** (`Leaders` / `Caps`) feed `- xxxL ea` / `- xxxc ea` into **Export WTS**{selNote}."
-        )
-
         # Column headers with master Select All checkbox (Desktop & Mobile)
         rowColWidths = [0.38, 2.38, 0.56, 1.16, 0.88, 0.82, 1.72]
-        if not isMobileRequest():
+        if not isMobileView:
             hSel, hItem, hQty, hPrice, hMyPrice, hCurr, hAct = st.columns(rowColWidths, vertical_alignment="center")
             with hSel:
                 st.checkbox(
                     "All",
                     label_visibility="collapsed",
-                    help="Select / deselect all visible items for WTS export",
+                    help="Select / deselect all items on this page for WTS export",
                     key=masterSelKey,
                     on_change=_onToggleAllVisible,
                     args=(visibleItemIDs, masterSelKey),
@@ -1203,13 +1362,13 @@ with tabStash:
             hAct.markdown("<div class='m76-grid-hdr'>Actions</div>", unsafe_allow_html=True)
         else:
             st.checkbox(
-                f"Select all visible ({len(visibleItemIDs)})",
+                f"Select all on this page ({len(visibleItemIDs)})",
                 key=masterSelKey,
                 on_change=_onToggleAllVisible,
                 args=(visibleItemIDs, masterSelKey),
             )
 
-        for it in filteredStashItems:
+        for it in pageItems:
             itemIDInt = int(it["id"])
             rowSelKey = f"stashSelItem_{itemIDInt}"
             st.session_state[rowSelKey] = itemIDInt in selectedExportIDs
@@ -1301,6 +1460,27 @@ with tabStash:
                     with bEdit:
                         if st.button("Edit", width="stretch", key=f"stEdit_{it['id']}"):
                             editStashItemDialog(it)
+
+        # Bottom pagination bar so users don't have to scroll back up after browsing a page
+        if totalPages > 1:
+            bSpacer, bPager = st.columns([2.8, 1.5], vertical_alignment="center")
+            with bSpacer:
+                st.caption(f"Page {curPage} of {totalPages} • Showing items {startIdx + 1}-{endIdx} of {totalFiltered:,}")
+            with bPager:
+                pPrevBot, pLblBot, pNextBot = st.columns([1.0, 1.25, 1.0], vertical_alignment="center")
+                with pPrevBot:
+                    if st.button("Prev", disabled=(curPage <= 1), width="stretch", key="btnStashPrevBot"):
+                        st.session_state["stashInventoryPage"] = curPage - 1
+                        st.rerun()
+                with pLblBot:
+                    st.markdown(
+                        f"<div style='text-align:center; font-size:0.84rem; opacity:0.84;'>Page {curPage}/{totalPages}</div>",
+                        unsafe_allow_html=True,
+                    )
+                with pNextBot:
+                    if st.button("Next", disabled=(curPage >= totalPages), width="stretch", key="btnStashNextBot"):
+                        st.session_state["stashInventoryPage"] = curPage + 1
+                        st.rerun()
 
 
 # ==============================================================================

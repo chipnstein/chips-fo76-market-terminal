@@ -715,6 +715,54 @@ class StashStore:
             return True
         return False
 
+    def clearCharacterItems(
+        self,
+        platform: str,
+        accountSlot: int,
+        charSlot: int,
+        removeCharTab: bool = False,
+    ) -> dict:
+        """Clears all stash items for one character slot (and optionally removes extra slot 2-5 tab)."""
+        if self.isCloudSynced and self.db and self.ownerID:
+            return self.db.clearCharacterItems(
+                self.ownerID,
+                platform=platform,
+                accountSlot=accountSlot,
+                charSlot=charSlot,
+                removeCharTab=removeCharTab,
+            )
+        safePlat = platform if platform in validPlatforms else "PC"
+        safeAcc = max(1, min(maxAccountSlots, int(accountSlot)))
+        safeChar = max(1, min(maxCharacterSlots, int(charSlot)))
+        data = self._guestData()
+        beforeItems = len(data["items"])
+        data["items"] = [
+            it
+            for it in data["items"]
+            if not (
+                it["platform"] == safePlat
+                and int(it["account_slot"]) == safeAcc
+                and int(it["char_slot"]) == safeChar
+            )
+        ]
+        deletedCount = beforeItems - len(data["items"])
+        removedTab = False
+        if removeCharTab and safeChar > 1:
+            beforeChars = len(data["characters"])
+            data["characters"] = [
+                ch
+                for ch in data["characters"]
+                if not (
+                    ch["platform"] == safePlat
+                    and int(ch["account_slot"]) == safeAcc
+                    and int(ch["char_slot"]) == safeChar
+                )
+            ]
+            removedTab = len(data["characters"]) != beforeChars
+        if deletedCount > 0 or removedTab:
+            self._saveGuestData(data)
+        return {"deletedItems": deletedCount, "removedTab": removedTab}
+
     def importCharacterItems(
         self,
         platform: str,
